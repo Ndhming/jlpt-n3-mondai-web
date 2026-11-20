@@ -1,0 +1,14 @@
+{
+  "name": "kanji-quiz",
+  "private": true,
+  "description": "Ứng dụng luyện Kanji (trắc nghiệm, gõ, SRS) — chạy tĩnh trên Firebase Hosting",
+  "scripts": {
+    "start": "npx serve public -l 3000",
+    "decks": "node scripts/build-decks.js",
+    "test": "node --test tests/*.test.js",
+    "deploy": "npx firebase-tools@13 deploy --only hosting"
+  },
+  "devDependencies": {
+    "xlsx": "0.18.5"
+  }
+}

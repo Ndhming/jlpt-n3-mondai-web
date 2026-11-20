@@ -1,0 +1,8 @@
+node_modules/
+.firebase/
+*.log
+# Tài liệu gốc riêng tư
+tai-nguyen/
+*.msi
+*.exe
+~$*

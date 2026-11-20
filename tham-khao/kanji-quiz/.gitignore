@@ -1,0 +1,12 @@
+# Thư viện & bộ nhớ đệm
+node_modules/
+.firebase/
+*.log
+
+# Tài liệu học riêng tư: chỉ các bộ khai báo trong scripts/build-decks.js được đưa lên web (public/data/)
+Vocab/
+
+# File cài đặt / tạm
+*.msi
+*.exe
+~$*
