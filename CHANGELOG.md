@@ -2,6 +2,10 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 1.1 — 20/11/2026 · Font Klee One, thông báo lỗi đăng nhập (chưa deploy)
+- Chữ tiếng Nhật dùng font **Klee One** (Google Fonts, 400/600) theo yêu cầu người dùng; BIZ UDMincho chỉ còn là font dự phòng hệ thống.
+- Lỗi `auth/configuration-not-found` (chưa bật Firebase Authentication) có hướng dẫn tiếng Việt.
+
 ## 1.0 — 20/11/2026 · Lưu tiến trình nhiều lớp + Firebase, lên web lần đầu
 Web: https://jlpt-n3-mondai.web.app (Firebase project `jlpt-n3-mondai`, gói Spark)
 Sao lưu bản trước (0.2): `_backup/v0.2-truoc-buoc4-luu-tien-trinh-2026-11-20/`

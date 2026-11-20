@@ -214,6 +214,7 @@
     const map = {
       'auth/unauthorized-domain': 'Tên miền này chưa được phép đăng nhập. Firebase Console → Authentication → Settings → Authorized domains → thêm tên miền.',
       'auth/operation-not-allowed': 'Chưa bật đăng nhập Google: Firebase Console → Authentication → Sign-in method → Google.',
+      'auth/configuration-not-found': 'Firebase Authentication chưa được bật: Firebase Console → Authentication → Get started → Sign-in method → Google → Enable → Save.',
       'auth/network-request-failed': 'Không có kết nối mạng.',
       'auth/popup-blocked': 'Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên (popup) cho trang này rồi bấm lại.'
     };
