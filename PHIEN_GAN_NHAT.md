@@ -4,7 +4,7 @@
 > "Nhật ký phiên bản" (giữ bản cũ), cập nhật "Việc còn mở". Chi tiết: `CHANGELOG.md`, `git log`.
 
 ## Trạng thái hiện tại
-- **Phiên bản trên web:** **1.3** (20/11/2026: furigana trên Hán tự) — https://jlpt-n3-mondai.web.app (đã deploy; curl: trang + data 200, file riêng tư 404;
+- **Phiên bản trên web:** **1.4** (20/11/2026: điện thoại — chữ Nhật to hơn, furigana sát chữ) — https://jlpt-n3-mondai.web.app (đã deploy; curl: trang + data 200, file riêng tư 404;
   smoke test trên trang thật đạt hết).
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
@@ -13,6 +13,9 @@
 - **Dữ liệu:** `npm run data` → phiên bản dữ liệu `ecf0d843b3`; progress bundle schema 1 (`n3mondai-progress`).
 
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### 1.4 — 20/11/2026 · Điện thoại: chữ to hơn, furigana sát Hán tự (đã deploy)
+- Người dùng: furigana bay cao, muốn chữ to hơn, chỉ trên điện thoại → CSS @media(max-width:600px). Soát bằng tests/e2e/shot-mobile.js.
 
 ### 1.3 — 20/11/2026 · Furigana (đã deploy; curl + smoke test trang thật đạt, sw v2)
 - Người dùng xác nhận đăng nhập Google + PWA đều chạy; yêu cầu thêm furigana trên kanji.

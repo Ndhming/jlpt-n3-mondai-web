@@ -2,7 +2,7 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## 1.4 — 20/11/2026 · Điện thoại: chữ Nhật to hơn, furigana sát chữ (chưa deploy)
+## 1.4 — 20/11/2026 · Điện thoại: chữ Nhật to hơn, furigana sát chữ
 - Chỉ màn hình ≤600px: câu hỏi 24→28px, phương án 20→23px, câu Mondai 5 17→19px, ví dụ 18–19px; furigana .42→.5em và kéo xuống sát Hán tự
   (Klee One có khoảng trống phía trên lớn). Máy tính không đổi.
 - `tests/e2e/shot-mobile.js`: chụp phóng to phần làm bài trên điện thoại để soát furigana / cỡ chữ.
