@@ -9,10 +9,15 @@
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
-- **Test:** `npm test` 42/42; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
+- **Test:** `npm test` 47/47; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
 - **Dữ liệu:** `npm run data` → phiên bản dữ liệu `ecf0d843b3`; progress bundle schema 1 (`n3mondai-progress`).
 
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### 1.2 — 20/11/2026 · Bước 5 (chưa deploy lúc ghi)
+- Người dùng nói "tiếp tục" → làm cả 4 mục theo thứ tự đề xuất: ôn câu sai / đánh dấu → PWA → giọng nữ → biểu đồ.
+- Biểu đồ: dùng skill dataviz; cặp xanh lá / hồng trượt kiểm tra CVD ở nền tối → dùng xanh biển / hồng.
+- `npm test` 47/47, smoke test đạt hết (thêm kiểm tra 🔖, ôn câu sai, biểu đồ, service worker).
 
 ### 1.1 — 20/11/2026 · Font Klee One cho chữ Nhật (đã deploy)
 - Người dùng yêu cầu đổi font tiếng Nhật sang Klee One. Thêm hướng dẫn lỗi auth/configuration-not-found (Authentication chưa bật).
@@ -29,8 +34,7 @@ Sao lưu bản 0.2: `_backup/v0.2-truoc-buoc4-luu-tien-trinh-2026-11-20/`
 ## Việc còn mở
 1. **Người dùng cần xác nhận:** đã tạo Firestore (asia-southeast1) và bật Google Sign-in trên Console chưa; thử đăng nhập trên
    web thật + điện thoại, xem chip ☁️ "Đã đồng bộ". (Headless không thử được đăng nhập Google.)
-2. **Bước 5 (đề xuất, chờ người dùng chọn):** PWA (manifest + sw.js, lưu sẵn data + nét viết KanjiVG), màn Thống kê có biểu đồ,
-   chế độ "Ôn câu sai" / "Ôn câu đã đánh dấu" (bundle đã có `flag`, chưa có nút), giọng đọc ưu tiên nữ tiếng Nhật.
+2. Bước 5 đã làm ở bản 1.2. Có thể thêm sau: tải sẵn toàn bộ nét viết KanjiVG cho mọi chữ trong đề (khoảng vài MB) để học offline hoàn toàn.
 3. Điểm đảo / thống kê từng câu của bản mẫu cũ không chuyển được (bản mẫu không có id câu) — đã báo người dùng.
 
 ## Lưu ý

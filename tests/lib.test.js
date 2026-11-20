@@ -108,3 +108,18 @@ test('Quiz: từ nên hiện nét viết', () => {
   assert.equal(Q.strokeWord({ mondai: 2, target: 'こまった', choices: ['因った', '困った', 'x', 'y'], answer: 2 }, null), '困った');
   assert.equal(Q.strokeWord({ mondai: 3, prompt: '…', choices: ['うそ', 'そっと', 'x', 'y'], answer: 2 }, null), '');
 });
+
+test('Voice: tự chọn giọng nữ tiếng Nhật, tôn trọng giọng người dùng chọn', () => {
+  const V = require('../public/js/lib/voice.js');
+  const voices = [
+    { name: 'Microsoft Ichiro', lang: 'ja-JP', voiceURI: 'ichiro' },
+    { name: 'Microsoft Ayumi', lang: 'ja-JP', voiceURI: 'ayumi' },
+    { name: 'Microsoft Nanami Online (Natural)', lang: 'ja-JP', voiceURI: 'nanami' },
+    { name: 'Google US English', lang: 'en-US', voiceURI: 'en' }
+  ];
+  assert.equal(V.auto(voices).voiceURI, 'nanami');
+  assert.equal(V.pick(voices, 'ichiro').voiceURI, 'ichiro');
+  assert.equal(V.pick(voices, 'khong-co').voiceURI, 'nanami');
+  assert.equal(V.auto([{ name: 'Otoya', lang: 'ja-JP' }, { name: 'Kyoko', lang: 'ja_JP' }]).name, 'Kyoko');
+  assert.equal(V.auto([{ name: 'Google US English', lang: 'en-US' }]), null);
+});

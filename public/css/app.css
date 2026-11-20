@@ -356,3 +356,33 @@ code{font-size:12px;background:var(--paper);border:1px solid var(--line);border-
 @media(max-width:490px){.hud .cloud-chip{padding-inline:6px}}
 /* Thêm chip ☁️ → thanh trên cùng dễ tràn ở 1180–1400px: ẩn thanh EXP nhỏ */
 @media(max-width:1400px){.hud .xp{display:none}.hud{gap:5px}}
+
+/* Ôn tập: câu sai / câu đánh dấu */
+.review-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.review-box{display:flex;flex-direction:column;gap:6px;align-items:flex-start;border:2px dashed var(--line);border-radius:16px;padding:12px;background:var(--paper)}
+.review-box .btn{margin-top:auto}
+.flag-btn{min-width:38px;min-height:34px;font-size:16px;padding:2px}
+.flag-btn[aria-pressed=true]{border-color:var(--honey);background:var(--honey-soft)}
+@media(max-width:600px){.review-grid{grid-template-columns:1fr}}
+
+/* Biểu đồ tiến bộ (màu đã kiểm tra bằng validator dataviz: CVD, độ sáng, tương phản — cả sáng & tối) */
+:root{--c-ok:#2A7BBF;--c-bad:#D9467A}
+[data-theme=dark]{--c-ok:#3D9DD9;--c-bad:#E0628F}
+.chart-wrap{position:relative;margin-top:10px}
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart .grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
+.chart .base{stroke:var(--muted);stroke-width:1}
+.chart .axis{fill:var(--muted);font-size:11px;font-family:"Be Vietnam Pro",system-ui,sans-serif}
+.chart .ok{fill:var(--c-ok)}
+.chart .bad{fill:var(--c-bad)}
+.chart .hit{fill:transparent}
+.chart .col.on .hit{fill:var(--line);opacity:.45}
+.legend{display:flex;gap:14px;font-size:12px;font-weight:700;color:var(--ink)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.legend .sw.ok{background:var(--c-ok)}.legend .sw.bad{background:var(--c-bad)}
+.chart-tip{position:absolute;top:22px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;pointer-events:none}
+.data-table{width:100%;border-collapse:collapse;margin-top:8px}
+.data-table th,.data-table td{text-align:right;padding:4px 8px;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
+.data-table th:first-child,.data-table td:first-child{text-align:left}
+details summary{cursor:pointer;color:var(--muted);font-weight:700;margin-top:8px}

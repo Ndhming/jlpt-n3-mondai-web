@@ -2,6 +2,16 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 1.2 — 20/11/2026 · Bước 5: ôn câu sai / đánh dấu, PWA, giọng nữ, biểu đồ (chưa deploy)
+- **Ôn tập** (trang Luyện tập): "👾 Câu sai cần ôn" (lần làm gần nhất còn sai, làm đúng lại thì tự ra khỏi danh sách) và
+  "🔖 Câu đã đánh dấu" (tối đa 20 câu mỗi lượt). Nút 🔖 khi làm bài (phím F) và trong danh sách câu sai ở trang Kết quả.
+- **PWA**: `manifest.webmanifest`, biểu tượng Chiikawa (`favicon.svg`, `icons/*.png`), `sw.js` (file web: mạng trước, mất mạng dùng bản lưu;
+  font / Firebase SDK / nét viết KanjiVG: dùng bản lưu, tải ngầm — chữ nào đã mở thì xem lại được khi mất mạng). Test `tests/pwa.test.js`
+  bảo đảm danh sách tải sẵn khớp index.html.
+- **Giọng đọc**: tự ưu tiên giọng nữ tiếng Nhật tự nhiên (Nanami, Kyoko, O-Ren, Google 日本語…), `js/lib/voice.js` có test; vẫn chọn tay được.
+- **Nhật ký**: biểu đồ "Tiến bộ 30 ngày" (cột chồng đúng / sai, chú thích, tooltip, bảng số liệu; màu kiểm tra CVD cả sáng & tối),
+  lọc "Câu hay sai" theo Mondai.
+
 ## 1.1 — 20/11/2026 · Font Klee One, thông báo lỗi đăng nhập
 - Chữ tiếng Nhật dùng font **Klee One** (Google Fonts, 400/600) theo yêu cầu người dùng; BIZ UDMincho chỉ còn là font dự phòng hệ thống.
 - Lỗi `auth/configuration-not-found` (chưa bật Firebase Authentication) có hướng dẫn tiếng Việt.

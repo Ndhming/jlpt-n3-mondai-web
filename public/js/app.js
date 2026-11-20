@@ -183,9 +183,45 @@
     return `<ul class="list small runs">${runs.slice(-n).reverse().map(r => `<li>${fmtDate(r.t)} · <b>${r.score}/${r.total}</b> (${r.total ? Math.round(100 * r.score / r.total) : 0}%) · ${fmtMin(r.ms)}</li>`).join('')}</ul>`;
   }
 
+  /** Câu cần ôn: "sai" = lần làm gần nhất vẫn sai (làm đúng lại thì tự ra khỏi danh sách); "đánh dấu" = đã bấm 🔖 */
+  function reviewLists() {
+    const wrong = [], flagged = [];
+    for (const id of Object.keys(B().q)) {
+      const q = ctx.db.questions.get(id);
+      if (!q) continue;
+      const s = P.qStats(B(), id);
+      if (s.n && !s.ok) wrong.push([q, s]);
+      if (s.flag) flagged.push([q, s]);
+    }
+    wrong.sort((a, b) => b[1].last - a[1].last || b[1].wrong - a[1].wrong);
+    return { wrong: wrong.map(([q]) => q), flagged: flagged.map(([q]) => q) };
+  }
+  const REVIEW_SIZE = 20;
+  const byMondai = list => [1, 2, 3, 4, 5].map(m => list.filter(q => q.mondai === m).length);
+
+  function reviewPanel() {
+    const { wrong, flagged } = reviewLists();
+    const detail = list => (list.length ? `<small class="muted">${byMondai(list).map((n, i) => (n ? `M${i + 1}: ${n}` : '')).filter(Boolean).join(' · ')}</small>` : '');
+    return `<section class="panel stack review-panel"><h2>📚 Ôn tập</h2>
+      <div class="review-grid">
+        <div class="review-box"><div><b>👾 Câu sai cần ôn</b> <span class="tag">${wrong.length}</span></div>
+          <p class="small muted">Câu mà lần làm gần nhất vẫn sai. Làm đúng lại thì tự ra khỏi danh sách.</p>${detail(wrong)}
+          ${button(wrong.length ? `Ôn ${Math.min(REVIEW_SIZE, wrong.length)} câu` : 'Chưa có câu sai', 'review-wrong', wrong.length ? '' : 'disabled', 'primary')}</div>
+        <div class="review-box"><div><b>🔖 Câu đã đánh dấu</b> <span class="tag">${flagged.length}</span></div>
+          <p class="small muted">Bấm 🔖 khi đang làm bài để đánh dấu câu muốn xem lại.</p>${detail(flagged)}
+          ${button(flagged.length ? `Ôn ${Math.min(REVIEW_SIZE, flagged.length)} câu` : 'Chưa đánh dấu câu nào', 'review-flag', flagged.length ? '' : 'disabled', 'primary')}</div>
+      </div></section>`;
+  }
+
+  function flagButton(q, compact) {
+    const on = P.qStats(B(), q.id).flag;
+    return `<button class="${compact ? 'mode-icon flag-btn' : 'btn ghost'}" data-action="flag" data-id="${esc(q.id)}" aria-pressed="${on}" title="${on ? 'Bỏ đánh dấu' : 'Đánh dấu để ôn lại'}">${on ? '🔖' : '📑'}${compact ? '' : on ? ' Đã đánh dấu' : ' Đánh dấu'}</button>`;
+  }
+
   function practice() {
     const s = ctx.session;
     return `${title('⚔️ Luyện tập', 'Chọn một đảo (mondai) để làm theo từng đề, hoặc thi thử như đề thật.')}
+      ${reviewPanel()}
       <div class="panel stack"><div class="row"><span>🏴‍☠️ <b>Thi thử như đề thật</b> · 35 câu · ${Q.MOCK_MINUTES} phút · lấy ngẫu nhiên từ toàn bộ ngân hàng câu hỏi</span>
       ${button('Bắt đầu thi thử', 'mock', '', 'primary')}</div>${runList('mock', 5) ? `<div><small class="muted">Các lần thi thử gần đây · cao nhất ${setBest('mock')}%</small>${runList('mock', 5)}</div>` : ''}</div>
       <div class="section stack">${tiles()}<div id="practiceMsg" role="status"></div>${s && !s.finished ? button('▶ Tiếp tục phiên đang làm: ' + esc(s.label), 'resume', '', 'primary') : ''}</div>`;
@@ -334,7 +370,8 @@
     }
     const actions = [button('♪ Nghe', 'say', `data-say="${esc(say)}"`, 'ghost'),
       strokes ? button('✍️ Nét viết', 'strokes', `data-word="${esc(strokes)}"`, 'ghost') : '',
-      v && !B().srs[v.id] ? button('🃏 Vào rương', 'add', `data-id="${esc(v.id)}"`, 'ghost') : ''].join('');
+      v && !B().srs[v.id] ? button('🃏 Vào rương', 'add', `data-id="${esc(v.id)}"`, 'ghost') : '',
+      ctx.page === 'results' ? flagButton(q) : ''].join('');
     return body + `<div class="row explain-actions">${actions}</div>`;
   }
 
@@ -345,7 +382,7 @@
     const c = crew(), info = ctx.db.mondai[q.mondai].info;
     const back = s.kind === 'set' || s.kind === 'random' ? `<button class="plain" data-action="island" data-mode="${s.mondai}">← Về đảo</button>` : '<button class="plain" data-action="practice">← Về bến</button>';
     return `<div class="narrow stack">
-      <div class="row">${back}<strong>${esc(label)}</strong></div>
+      <div class="row">${back}<span class="row" style="gap:8px"><strong>${esc(label)}</strong>${flagButton(q, true)}</span></div>
       <div class="panel"><div class="row"><strong>Câu ${index + 1}/${questions.length}</strong><span class="combo">${run >= 2 ? '🔥 Combo x' + run : 'Đúng liên tiếp: ' + run}</span>${timed ? `<strong>⏱️ <span id="clock">${timeLabel()}</span></strong>` : `<span class="small muted">+${s.exp} EXP</span>`}</div>${progress(index + (answered ? 1 : 0), questions.length, 'Tiến độ bài làm')}</div>
       <section class="panel quiz-panel" aria-labelledby="quizPrompt">
         <div class="quiz-head"><span class="face">${face(A.ISLANDS[q.mondai].host, 2)}</span><p class="muted"><strong>Mondai ${q.mondai}</strong> · ${esc(info.task)}${q.years ? ` <span class="tag">${q.years.join(' · ')}</span>` : ''}</p></div>
@@ -357,7 +394,7 @@
           return `<button class="answer ${style}" data-action="answer" data-choice="${n}" ${answered ? 'disabled' : ''}><span aria-hidden="true">${NUM[i]}</span><span class="sr">Phương án ${n}. </span><span class="jp" lang="ja">${choiceHTML(q, choice)}</span>${style ? `<span aria-label="${style === 'right' ? 'Đáp án đúng' : 'Bạn chọn sai'}">${style === 'right' ? '✓' : '✕'}</span>` : ''}</button>`;
         }).join('')}</div>
         ${answered ? `<div class="feedback ${answered.correct ? 'right' : 'wrong'}"><span class="face">${face(companion(), level())}</span><div class="stack" style="gap:6px"><p><strong>${answered.correct ? 'Chính xác! +10 EXP' : 'Chưa chính xác'}</strong> <span class="muted small">${c.name}: “${esc(answered.say)}”</span></p>${explainHTML(q)}</div></div>` : ''}
-        <div class="row quiz-actions"><small class="muted">Phím tắt 1–4 · Enter để sang câu · tự lưu sau mỗi câu</small><div>
+        <div class="row quiz-actions"><small class="muted">Phím tắt 1–4 · Enter sang câu · F đánh dấu · tự lưu sau mỗi câu</small><div>
         ${timed && (!answered || index + 1 < questions.length) ? button('Nộp bài', 'submit') : ''}
         ${answered ? button(index + 1 === questions.length ? 'Xem kết quả' : 'Câu tiếp theo →', 'next', 'id="next"', 'primary') : ''}</div></div>
       </section></div>`;
@@ -543,14 +580,14 @@
   // ---------------------------------------------------------------------------
   // Phát âm (Web Speech API) — dùng giọng đã chọn trong Cài đặt nếu có
   // ---------------------------------------------------------------------------
-  const jaVoices = () => ('speechSynthesis' in root ? speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().replace('_', '-').startsWith('ja')) : []);
+  const allVoices = () => ('speechSynthesis' in root ? speechSynthesis.getVoices() : []);
+  const jaVoices = () => allVoices().filter(root.N3Voice.isJapanese);
   function speak(text) {
     if (!text) return;
     if (!('speechSynthesis' in root)) { announce('Trình duyệt chưa hỗ trợ phát âm.'); return; }
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'ja-JP';
-    const voices = jaVoices();
-    const voice = voices.find(v => v.voiceURI === S().voice) || voices[0];
+    const voice = root.N3Voice.pick(allVoices(), S().voice);   // ưu tiên giọng nữ tiếng Nhật
     if (voice) u.voice = voice;
     u.onerror = e => { if (e.error !== 'canceled' && e.error !== 'interrupted') announce('Không phát được âm tiếng Nhật.'); };
     speechSynthesis.cancel();
@@ -592,10 +629,49 @@
   // ---------------------------------------------------------------------------
   // Nhật ký (thống kê)
   // ---------------------------------------------------------------------------
-  function missList(n) {
-    return Object.keys(B().q).filter(id => ctx.db.questions.has(id)).map(id => [id, P.qStats(B(), id)]).filter(([, s]) => s.wrong > 0)
+  function missList(n, m) {
+    return Object.keys(B().q).filter(id => ctx.db.questions.has(id) && (!m || ctx.db.questions.get(id).mondai === m)).map(id => [id, P.qStats(B(), id)]).filter(([, s]) => s.wrong > 0)
       .sort((a, b) => b[1].wrong - a[1].wrong || b[1].last - a[1].last || (a[0] < b[0] ? -1 : 1)).slice(0, n);
   }
+  /**
+   * Biểu đồ cột chồng N ngày: câu đúng (dưới) + câu sai (trên) — một trục, chú thích + tooltip + bảng số liệu.
+   * Màu đã kiểm tra bằng validator của skill dataviz (sáng: #2A7BBF/#D9467A, tối: #3D9DD9/#E0628F).
+   */
+  function dailyChart(n) {
+    const days = U.lastDays(n).map(day => { const d = P.dayTotals(B(), day); return { day, ok: d.c, bad: Math.max(0, d.a - d.c) }; });
+    const max = Math.max(5, ...days.map(d => d.ok + d.bad));
+    const step = max <= 10 ? 5 : max <= 40 ? 10 : max <= 100 ? 25 : Math.ceil(max / 4 / 50) * 50;
+    const top = Math.ceil(max / step) * step;
+    const W = 600, H = 190, L = 34, R = 6, T = 8, Bm = 24, cw = (W - L - R) / n, bw = Math.max(4, cw - 4);
+    const y = v => T + (H - T - Bm) * (1 - v / top);
+    const label = day => day.slice(8) + '/' + day.slice(5, 7);
+    const ticks = []; for (let v = 0; v <= top; v += step) ticks.push(v);
+    // Cột: bo 4px ở đầu dữ liệu, khe 2px giữa hai đoạn
+    const bar = (x, y0, y1, cls, round) => {
+      const h = y0 - y1;
+      if (h <= 0) return '';
+      const r = round ? Math.min(4, h, bw / 2) : 0;
+      return `<path class="${cls}" d="M${x} ${y0}V${y1 + r}${r ? `Q${x} ${y1} ${x + r} ${y1}H${x + bw - r}Q${x + bw} ${y1} ${x + bw} ${y1 + r}` : `H${x + bw}`}V${y0}Z"/>`;
+    };
+    const cols = days.map((d, i) => {
+      const x = L + i * cw + (cw - bw) / 2, base = y(0), yOk = y(d.ok), yAll = y(d.ok + d.bad);
+      const okTop = d.bad ? yOk : yOk;
+      return `<g class="col" data-tip="${label(d.day)}: ${d.ok + d.bad} câu · ${d.ok} đúng · ${d.bad} sai">
+        <rect class="hit" x="${L + i * cw}" y="${T}" width="${cw}" height="${H - T - Bm}"/>
+        ${bar(x, base, okTop, 'ok', !d.bad)}${d.bad ? bar(x, d.ok ? yOk - 2 : base, yAll, 'bad', true) : ''}</g>`;
+    }).join('');
+    const xlabels = days.map((d, i) => (i % 7 === (n - 1) % 7 ? `<text class="axis" x="${L + i * cw + cw / 2}" y="${H - 6}" text-anchor="middle">${label(d.day)}</text>` : '')).join('');
+    const grid = ticks.map(v => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
+    const total = days.reduce((a, d) => a + d.ok + d.bad, 0);
+    return `<div class="chart-wrap">
+      <div class="legend" aria-hidden="true"><span><i class="sw ok"></i>Câu đúng</span><span><i class="sw bad"></i>Câu sai</span></div>
+      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ số câu đúng và sai mỗi ngày trong ${n} ngày, tổng ${total} câu">${grid}${cols}<line class="base" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>${xlabels}</svg>
+      <div class="chart-tip" role="status" hidden></div>
+      <details class="small"><summary>Xem bảng số liệu</summary><table class="data-table"><thead><tr><th>Ngày</th><th>Đúng</th><th>Sai</th><th>Tỉ lệ</th></tr></thead><tbody>
+      ${days.filter(d => d.ok + d.bad).reverse().map(d => `<tr><td>${label(d.day)}</td><td>${d.ok}</td><td>${d.bad}</td><td>${Math.round(100 * d.ok / (d.ok + d.bad))}%</td></tr>`).join('') || '<tr><td colspan="4">Chưa có dữ liệu</td></tr>'}</tbody></table></details>
+    </div>`;
+  }
+
   function stats() {
     const confusions = new Map();
     for (const id of Object.keys(B().q)) {
@@ -608,16 +684,18 @@
       }
     }
     const ranking = (map, n) => [...map].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, n);
-    const goal = S().goal, misses = missList(10), t = totals();
+    const goal = S().goal, misses = missList(10, ctx.statsMondai), t = totals();
+    const chips = [0, 1, 2, 3, 4, 5].map(m => `<button class="chip-btn" data-action="stats-filter" data-mode="${m}" aria-pressed="${(ctx.statsMondai || 0) === m}">${m ? 'M' + m : 'Tất cả'}</button>`).join('');
     return `${title('📜 Nhật ký hàng hải', 'Thói quen học, độ chính xác từng đảo và những câu cần ôn.')}${metrics()}
     <div class="section stack">
+      <section class="panel"><h2>📈 Tiến bộ 30 ngày</h2><p class="muted">Số câu đã làm mỗi ngày, chia đúng / sai. Rê chuột hoặc chạm vào cột để xem số.</p>${dailyChart(30)}</section>
       <section class="panel"><h2>🗓️ Hoạt động 28 ngày</h2><p class="muted">Ô càng hồng càng nhiều lượt học. Từ cũ đến mới. Tổng: ${t.a} câu · ${t.v} thẻ · ${t.pc} 🍅 (${t.pm} phút).</p><div class="strip" role="list">
       ${U.lastDays(28).map(date => { const n = P.activity(B(), date); return `<span role="listitem" class="day" data-lv="${n ? (n >= goal ? 3 : n >= Math.ceil(goal / 2) ? 2 : 1) : 0}" title="${date}: ${n} lượt"><span class="sr">${date}, ${n} lượt học</span></span>`; }).join('')}</div></section>
       <section class="panel"><h2>🏝️ Độ chính xác theo đảo</h2>${[1, 2, 3, 4, 5].map(m => {
         const acc = accuracy(m), info = ctx.db.mondai[m].info;
         return `<div class="setting"><div class="row"><span>${A.ISLANDS[m].flag} Mondai ${m} · ${esc(info.vi)} ${starHTML(islandStars(m))}</span><strong>${acc ? acc.pct + '% · ' + acc.n + ' lượt' : 'Chưa luyện'}</strong></div>${acc ? progress(acc.pct, 100, info.vi) : ''}</div>`;
       }).join('')}</section>
-      <section class="panel"><div class="row"><h2>👾 Câu hay sai</h2>${misses.length ? button('🔁 Làm lại các câu này', 'retry-misses', '', 'primary') : ''}</div>${misses.length ? `<ol class="list">${misses.map(([id, s]) => {
+      <section class="panel"><div class="row"><h2>👾 Câu hay sai</h2>${misses.length ? button('🔁 Làm lại các câu này', 'retry-misses', '', 'primary') : ''}</div><div class="row chips" style="justify-content:flex-start;margin:6px 0">${chips}</div>${misses.length ? `<ol class="list">${misses.map(([id, s]) => {
         const q = ctx.db.questions.get(id);
         return `<li><span class="tag">M${q.mondai}</span> <span class="jp" lang="ja">${promptHTML(q)}</span> → <span class="jp" lang="ja">${esc(q.choices[q.answer - 1])}</span> · <b>sai ${s.wrong}/${s.n} lần</b></li>`;
       }).join('')}</ol>` : "<p class='muted'>Câu đã trả lời sai sẽ xuất hiện ở đây.</p>"}</section>
@@ -640,7 +718,7 @@
       <div class="crew">${Object.entries(A.CREW).map(([id, c]) => `<button data-action="crew" data-id="${id}" aria-pressed="${companion() === id}"><span class="face">${face(id, companion() === id ? level() : 1)}</span>${c.name}<span class="jp small" lang="ja">${c.jp}</span></button>`).join('')}</div></section>
       <section class="panel"><h2>Trải nghiệm</h2>
       ${[['dark', 'Giao diện tối (biển đêm)'], ['sound', 'Âm báo đúng/sai'], ['auto', 'Tự phát âm khi lật thẻ'], ['vibrate', 'Rung khi trả lời sai']].map(([key, label]) => `<label class="row setting">${label}<input type="checkbox" data-setting="${key}" ${s[key] ? 'checked' : ''}></label>`).join('')}
-      <label class="row setting">Giọng đọc tiếng Nhật <span class="row" style="gap:6px"><select data-setting="voice"><option value="">Tự chọn</option>${voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>${button('♪', 'say', 'data-say="こんにちは、いっしょにがんばろう" aria-label="Nghe thử"')}</span></label>
+      <label class="row setting">Giọng đọc tiếng Nhật <span class="row" style="gap:6px"><select data-setting="voice"><option value="">Tự động · ưu tiên giọng nữ${root.N3Voice.auto(voices) ? ' (' + esc(root.N3Voice.auto(voices).name) + ')' : ''}</option>${voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>${button('♪', 'say', 'data-say="こんにちは、いっしょにがんばろう" aria-label="Nghe thử"')}</span></label>
       <label class="row setting">Mục tiêu mỗi ngày (lượt) <input type="number" data-setting="goal" min="1" max="200" step="1" value="${s.goal}"></label></section>
       <section class="panel stack"><h2>💾 Sao lưu tiến độ</h2>
         <p class="muted">${Store.error ? esc(Store.error) : 'Tự lưu trên máy này sau mỗi câu trả lời.'} Xuất tệp để giữ một bản sao; nhập tệp sẽ <b>gộp</b> với tiến độ hiện có (không ghi đè).</p>
@@ -753,7 +831,25 @@
       const s = ctx.session;
       startRetry(s.questions.filter((_, i) => !(s.answers[i] && s.answers[i].correct)), '🔁 Làm lại câu sai');
     },
-    'retry-misses': () => startRetry(missList(10).map(([id]) => ctx.db.questions.get(id)), '👾 Ôn câu hay sai'),
+    'review-wrong': () => {
+      const list = reviewLists().wrong.slice(0, REVIEW_SIZE);
+      if (list.length) startSession({ kind: 'review', mondai: null, questions: list, host: companion(), label: '👾 Ôn câu sai' });
+    },
+    'review-flag': () => {
+      const list = Q.pickRandom(reviewLists().flagged, REVIEW_SIZE);
+      if (list.length) startSession({ kind: 'review', mondai: null, questions: list, host: companion(), label: '🔖 Ôn câu đã đánh dấu' });
+    },
+    flag: el => {
+      const id = el.dataset.id, on = !P.qStats(B(), id).flag;
+      P.setFlag(B(), id, on);
+      changed();
+      el.setAttribute('aria-pressed', String(on));
+      el.title = on ? 'Bỏ đánh dấu' : 'Đánh dấu để ôn lại';
+      el.textContent = (on ? '🔖' : '📑') + (el.classList.contains('flag-btn') ? '' : on ? ' Đã đánh dấu' : ' Đánh dấu');
+      toast(on ? '🔖 Đã đánh dấu câu này' : 'Đã bỏ đánh dấu');
+    },
+    'stats-filter': el => { ctx.statsMondai = Number(el.dataset.mode); render(); },
+    'retry-misses': () => startRetry(missList(10, ctx.statsMondai).map(([id]) => ctx.db.questions.get(id)), '👾 Ôn câu hay sai'),
     'resume-yes': () => {
       $('#resumeDialog').close();
       if (restoreSession(B().session)) { navigate('quiz'); toast('▶ Làm tiếp từ câu ' + (ctx.session.index + 1)); }
@@ -855,6 +951,7 @@
     const s = ctx.session;
     if (ctx.page === 'quiz' && s && !s.finished) {
       const key = event.key.toLowerCase();
+      if (key === 'f') { event.preventDefault(); const b = $('.flag-btn'); if (b) ctx.handlers.flag(b); return; }
       if (!s.answers[s.index]) {
         const map = { 1: 1, 2: 2, 3: 3, 4: 4, a: 1, b: 2, c: 3, d: 4 };
         if (Object.prototype.hasOwnProperty.call(map, key)) { event.preventDefault(); recordAnswer(map[key]); }
@@ -864,7 +961,23 @@
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); review(event.key === 'ArrowRight'); }
     }
   });
+  function chartTip(event) {
+    const col = event.target.closest && event.target.closest('.chart .col');
+    const wrap = event.target.closest && event.target.closest('.chart-wrap');
+    document.querySelectorAll('.chart .col.on').forEach(c => { if (c !== col) c.classList.remove('on'); });
+    if (!wrap) return;
+    const tip = wrap.querySelector('.chart-tip');
+    if (!col) { tip.hidden = true; return; }
+    col.classList.add('on');
+    tip.textContent = col.dataset.tip;
+    tip.hidden = false;
+    const box = wrap.getBoundingClientRect(), r = col.querySelector('.hit').getBoundingClientRect();
+    tip.style.left = Math.max(0, Math.min(box.width - tip.offsetWidth, r.left - box.left + r.width / 2 - tip.offsetWidth / 2)) + 'px';
+  }
+  app.addEventListener('pointermove', chartTip);
+  app.addEventListener('pointerleave', () => { const t = document.querySelector('.chart-tip'); if (t) t.hidden = true; });
   app.addEventListener('pointerdown', event => {
+    chartTip(event);
     if (event.pointerType === 'mouse' || !event.target.closest('#flashCard')) return;
     swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
     event.target.closest('#flashCard').setPointerCapture(event.pointerId);

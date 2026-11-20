@@ -140,6 +140,33 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   const [qb, qa, added, again, da, bestAfter] = imp.split(',').map(Number);
   check(qa === qb + 1 && added === 1 && again === 0 && da === 2 && bestAfter === 90, 'Nhập file sao lưu: gộp thêm dữ liệu, nhập lại không nhân đôi, không mất điểm cũ');
 
+  // 6d) Bước 5: đánh dấu câu (🔖 / phím F), ôn câu sai, ôn câu đã đánh dấu
+  await evalJs(`N3App.handlers.set({dataset:{id:'m2-de01'}})`); await sleep(300);
+  await click('.flag-btn'); await sleep(200);
+  check(await evalJs(`N3Progress.qStats(N3Store.bundle, 'm2-de01-q1').flag === true && document.querySelector('.flag-btn').getAttribute('aria-pressed') === 'true'`), 'Bấm 🔖 đánh dấu câu đang làm');
+  await answer(false); await sleep(200);
+  await evalJs(`N3App.navigate('practice')`); await sleep(300);
+  const rv = await evalJs(`[...document.querySelectorAll('.review-box')].map(b => b.innerText.replace(/\\s+/g, ' ').slice(0, 40)).join(' | ')`);
+  console.log('REVIEW', rv);
+  await shot('5b-review');
+  await click('[data-action=review-wrong]'); await sleep(300);
+  const rw = await evalJs(`N3App.session.kind + ' · ' + N3App.session.questions.length + ' câu · có m1-de01-q3: ' + N3App.session.questions.some(q => q.id === 'm1-de01-q3') + ' · có m1-de01-q1: ' + N3App.session.questions.some(q => q.id === 'm1-de01-q1') + ' · có m2-de01-q1: ' + N3App.session.questions.some(q => q.id === 'm2-de01-q1')`);
+  console.log('REVIEW WRONG', rw);
+  check(/^review · \d+ câu · có m1-de01-q3: true · có m1-de01-q1: false · có m2-de01-q1: true$/.test(rw), 'Ôn câu sai: gồm câu lần gần nhất còn sai, không gồm câu đã làm đúng');
+  await evalJs(`N3App.navigate('practice')`); await sleep(200);
+  await click('[data-action=review-flag]'); await sleep(300);
+  check(await evalJs(`N3App.session.questions.map(q => q.id).join() === 'm2-de01-q1'`), 'Ôn câu đã đánh dấu');
+  await evalJs(`N3App.navigate('stats')`); await sleep(500);
+  const chart = await evalJs(`(() => { const cols = document.querySelectorAll('.chart .col'); const last = cols[cols.length - 1]; last.querySelector('.hit').dispatchEvent(new PointerEvent('pointermove', {bubbles: true})); const tip = document.querySelector('.chart-tip'); return cols.length + ' cột · ' + document.querySelectorAll('.chart .ok').length + ' cột đúng · tip: ' + (!tip.hidden && tip.innerText) + ' · bảng ' + document.querySelectorAll('.data-table tbody tr').length + ' dòng'; })()`);
+  console.log('CHART', chart);
+  check(/^30 cột · [1-9]\d* cột đúng · tip: \d\d\/\d\d: \d+ câu/.test(chart), 'Biểu đồ 30 ngày có cột, tooltip, bảng số liệu');
+  await sleep(600);
+  await shot('5c-chart');
+  // PWA: service worker đăng ký, manifest có
+  const pwa = await evalJs(`(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!r + ' · ' + !!document.querySelector('link[rel=manifest]'); })()`);
+  console.log('PWA', pwa);
+  check(pwa === 'true · true', 'PWA: service worker đã đăng ký, có manifest');
+
   // 7) Mondai 5 (câu cách dùng) và Mondai 3
   await evalJs(`N3App.handlers.random({dataset:{mode:'5'}})`); await sleep(300);
   console.log('M5', await evalJs(`document.getElementById('quizPrompt').innerText + ' | gạch chân trong đáp án: ' + document.querySelectorAll('.answers.sentences u').length`));
