@@ -9,7 +9,7 @@
  * Danh sách APP_SHELL phải khớp các file trong index.html. Đổi danh sách → tăng VERSION.
  * Gỡ service worker: xoá file này rồi deploy, trình duyệt nhận 404 và tự gỡ.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const APP_CACHE = 'n3-app-' + VERSION;
 const CDN_CACHE = 'n3-cdn-' + VERSION;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -17,10 +17,10 @@ const NETWORK_TIMEOUT_MS = 4000;
 const APP_SHELL = [
   './',
   'css/app.css',
-  'js/lib/util.js', 'js/lib/romaji.js', 'js/lib/srs.js', 'js/lib/quiz.js', 'js/lib/progress.js', 'js/lib/voice.js',
+  'js/lib/util.js', 'js/lib/romaji.js', 'js/lib/srs.js', 'js/lib/quiz.js', 'js/lib/progress.js', 'js/lib/voice.js', 'js/lib/ruby.js',
   'js/art.js', 'js/data.js', 'js/store.js', 'js/strokes.js', 'js/app.js', 'js/pomo.js',
   'js/firebase-config.js', 'js/cloud.js', 'js/main.js',
-  'data/index.json', 'data/mondai1.json', 'data/mondai2.json', 'data/mondai3.json', 'data/mondai4.json', 'data/mondai5.json', 'data/tong-hop.json',
+  'data/index.json', 'data/mondai1.json', 'data/mondai2.json', 'data/mondai3.json', 'data/mondai4.json', 'data/mondai5.json', 'data/tong-hop.json', 'data/furigana.json',
   'favicon.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'
 ];
 

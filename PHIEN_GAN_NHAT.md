@@ -9,10 +9,15 @@
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
-- **Test:** `npm test` 47/47; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
+- **Test:** `npm test` 51/51; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
 - **Dữ liệu:** `npm run data` → phiên bản dữ liệu `ecf0d843b3`; progress bundle schema 1 (`n3mondai-progress`).
 
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### 1.3 — 20/11/2026 · Furigana (chưa deploy lúc ghi)
+- Người dùng xác nhận đăng nhập Google + PWA đều chạy; yêu cầu thêm furigana trên kanji.
+- Quyết định: tính furigana lúc build (kuromoji) thay vì trên web → nhẹ, chạy offline; ẩn ở từ được hỏi để không lộ đáp án M1/M2.
+- `npm run data` giờ cần `npm install` (kuromoji). `npm test` 51/51, smoke test đạt hết (thêm 3 kiểm tra furigana).
 
 ### 1.2 — 20/11/2026 · Bước 5 (đã deploy, curl + smoke test trang thật đạt, service worker đăng ký được)
 - Người dùng nói "tiếp tục" → làm cả 4 mục theo thứ tự đề xuất: ôn câu sai / đánh dấu → PWA → giọng nữ → biểu đồ.
@@ -32,8 +37,7 @@ Sao lưu bản 0.2: `_backup/v0.2-truoc-buoc4-luu-tien-trinh-2026-11-20/`
 ### 0.1 — 20/11/2026 · Dữ liệu Excel → JSON + soát kiến thức, đính chính đã duyệt
 
 ## Việc còn mở
-1. **Người dùng cần xác nhận:** đã tạo Firestore (asia-southeast1) và bật Google Sign-in trên Console chưa; thử đăng nhập trên
-   web thật + điện thoại, xem chip ☁️ "Đã đồng bộ". (Headless không thử được đăng nhập Google.)
+1. Đăng nhập Google + đồng bộ và PWA: người dùng đã thử, chạy tốt (20/11/2026).
 2. Bước 5 đã làm ở bản 1.2. Có thể thêm sau: tải sẵn toàn bộ nét viết KanjiVG cho mọi chữ trong đề (khoảng vài MB) để học offline hoàn toàn.
 3. Điểm đảo / thống kê từng câu của bản mẫu cũ không chuyển được (bản mẫu không có id câu) — đã báo người dùng.
 

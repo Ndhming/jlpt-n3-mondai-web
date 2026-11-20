@@ -10,6 +10,7 @@
     "deploy": "npx firebase-tools@13 deploy --only hosting,firestore:rules"
   },
   "devDependencies": {
+    "kuromoji": "^0.1.2",
     "xlsx": "0.18.5"
   }
 }

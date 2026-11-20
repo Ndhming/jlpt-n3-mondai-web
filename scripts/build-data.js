@@ -15,6 +15,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const XLSX = require('xlsx');
+const kuromoji = require('kuromoji');
+const F = require('./lib/furigana.js');
 const P = require('./lib/mondai-parse.js');
 const FIX = require('./dinh-chinh.js');
 
@@ -192,7 +194,67 @@ function buildSets(prefix, mondaiOf, raws, link) {
 }
 
 // ---------------------------------------------------------------------------
-function main() {
+// ---------------------------------------------------------------------------
+// Furigana: tách từ bằng kuromoji, ghi đè bằng cách đọc chắc chắn (đáp án đề, sheet từ vựng)
+// ---------------------------------------------------------------------------
+const furiganaReport = { texts: 0, m1Checked: 0, m1Mismatch: [] };
+
+async function buildFurigana(outputs) {
+  const dicPath = path.join(ROOT, 'node_modules', 'kuromoji', 'dict');
+  const tokenizer = await new Promise((resolve, reject) => kuromoji.builder({ dicPath }).build((err, t) => (err ? reject(err) : resolve(t))));
+  const map = {}, starts = {}, known = new Map();
+  const add = text => {
+    if (!text || !F.KANJI.test(text) || map[text]) return;
+    const tokens = tokenizer.tokenize(text);
+    map[text] = F.fromTokens(tokens);
+    starts[text] = F.tokenStarts(tokens);
+  };
+  // Ghi đè: [từ, cách đọc, chỉ ở ranh giới từ?] — áp theo thứ tự thêm vào (cái sau thắng)
+  const addKnown = (text, word, reading, atBoundary) => {
+    if (!text || !word || !reading || !text.includes(word)) return;
+    add(text);
+    if (!known.has(text)) known.set(text, []);
+    known.get(text).push([word, reading, atBoundary]);
+  };
+  const kana = r => P.stripParens(r).replace(/^[～〜~]/, '');
+  const vocab = new Map();
+  for (const name of Object.keys(outputs)) for (const v of outputs[name].vocab || []) vocab.set(v.id, v);
+
+  // 1) Từ vựng: ví dụ + từ gần nghĩa
+  for (const v of vocab.values()) {
+    for (const ex of v.examples || []) { add(ex.ja); addKnown(ex.ja, v.kanji, kana(v.reading), true); }
+    if (v.synonym) { add(v.synonym.word); if (v.synonym.reading) addKnown(v.synonym.word, v.synonym.word, v.synonym.reading, false); }
+  }
+  // 2) Câu hỏi: câu + 4 phương án; cách đọc của từ vựng đã nối; cuối cùng là đáp án của chính câu (chắc chắn nhất)
+  for (const name of Object.keys(outputs)) {
+    const data = outputs[name];
+    for (const set of data.sets || []) for (const q of set.questions) {
+      const m = data.mondai || set.mondai, correct = q.choices[q.answer - 1];
+      const texts = [q.prompt, ...q.choices];
+      texts.forEach(add);
+      const v = q.vocab && vocab.get(q.vocab);
+      if (v) texts.forEach(t => addKnown(t, v.kanji, kana(v.reading), true));
+      if (m === 1 && q.target) {
+        // Đối chiếu kuromoji với đáp án đề (chỉ để báo cáo chất lượng)
+        const at = q.prompt.indexOf(q.target);
+        furiganaReport.m1Checked++;
+        const guess = F.readingAt(q.prompt, map[q.prompt] || [], at, q.target.length);
+        if (guess !== F.hira(correct)) furiganaReport.m1Mismatch.push(q.id + ' ' + q.target + ': kuromoji ' + guess + ' ≠ đáp án ' + correct);
+        addKnown(q.prompt, q.target, correct, false);
+      }
+      if (m === 2 && q.target) addKnown(correct, correct, q.target, false);
+    }
+  }
+  for (const [text, list] of known) {
+    for (const [word, reading, atBoundary] of list) map[text] = F.applyKnown(text, map[text] || [], word, reading, atBoundary ? starts[text] : null);
+  }
+  const out = {};
+  Object.keys(map).sort().forEach(t => { if (map[t].length) out[t] = map[t]; });
+  furiganaReport.texts = Object.keys(out).length;
+  return { schema: SCHEMA, map: out };
+}
+
+async function main() {
   const files = fs.readdirSync(SRC).filter(f => f.endsWith('.xlsx') && !f.startsWith('~$'));
   const mondaiFile = n => {
     const f = files.find(x => new RegExp(`Mondai ${n}\\b`).test(x));
@@ -270,6 +332,10 @@ function main() {
     }
   }
 
+  // 4b) Furigana cho mọi câu / phương án / ví dụ có Hán tự
+  outputs['furigana.json'] = await buildFurigana(outputs);
+  index.furigana = 'furigana.json';
+
   // 5) Ghi file (nội dung cố định → mã phiên bản = hash nội dung)
   fs.mkdirSync(OUT, { recursive: true });
   const hash = crypto.createHash('sha1');
@@ -290,7 +356,10 @@ function main() {
   console.log(`  Tổng hợp: ${index.tongHop.questions} câu / ${index.tongHop.sets} đề`);
   console.log(`  Câu hỏi nối được với từ vựng: ${linked}/${total}`);
   if (skipped.length) { console.log(`Bỏ qua theo dinh-chinh.js (${skipped.length}):`); skipped.forEach(s => console.log('  - ' + s)); }
+  const fr = furiganaReport;
+  console.log(`  Furigana: ${fr.texts} câu/cụm có Hán tự · Mondai 1: kuromoji khớp đáp án ${fr.m1Checked - fr.m1Mismatch.length}/${fr.m1Checked} từ được hỏi (chỗ lệch đã ghi đè bằng đáp án)`);
+  fr.m1Mismatch.slice(0, 8).forEach(x => console.log('    · ' + x));
   if (warnings.length) { console.log(`Cảnh báo (${warnings.length}):`); warnings.forEach(s => console.log('  ! ' + s)); }
 }
 
-main();
+main().catch(err => { console.error(err); process.exit(1); });

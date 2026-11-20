@@ -167,6 +167,28 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   console.log('PWA', pwa);
   check(pwa === 'true · true', 'PWA: service worker đã đăng ký, có manifest');
 
+  // 6e) Furigana: hiện trên Hán tự; KHÔNG lộ đáp án trước khi trả lời (M1: từ gạch chân, M2: các phương án)
+  await evalJs(`N3App.handlers.set({dataset:{id:'m1-de02'}})`); await sleep(300);
+  const f1 = await evalJs(`(() => { const p = document.getElementById('quizPrompt'); return p.querySelectorAll('rt').length + ' rt · trong từ gạch chân: ' + p.querySelectorAll('u rt').length; })()`);
+  await shot('5d-furigana-m1-truoc');
+  await answer(true); await sleep(300);
+  const f1b = await evalJs(`document.querySelectorAll('#quizPrompt u rt').length`);
+  console.log('FURI M1', f1, '→ sau khi trả lời:', f1b);
+  check(/^[1-9]\d* rt · trong từ gạch chân: 0$/.test(f1) && f1b > 0, 'Furigana M1: có trên câu, ẩn ở từ được hỏi tới khi trả lời');
+  await sleep(800);
+  await shot('5e-furigana-m1-sau');
+  await evalJs(`N3App.handlers.set({dataset:{id:'m2-de01'}})`); await sleep(300);
+  const f2 = await evalJs(`document.querySelectorAll('.answers rt').length`);
+  await answer(false); await sleep(200);
+  const f2b = await evalJs(`document.querySelectorAll('.answers rt').length`);
+  console.log('FURI M2', f2, '→', f2b);
+  check(f2 === 0 && f2b > 0, 'Furigana M2: các phương án Hán tự chỉ có furigana sau khi trả lời');
+  await click('.furi-btn'); await sleep(200);
+  const off = await evalJs(`document.body.classList.contains('no-furi') + ' · ' + getComputedStyle(document.querySelector('.answers rt')).display + ' · ' + N3Store.bundle.settings.furigana`);
+  await click('.furi-btn'); await sleep(200);
+  console.log('FURI TOGGLE', off);
+  check(off === 'true · none · false' && await evalJs(`!document.body.classList.contains('no-furi')`), 'Nút ふ bật / tắt furigana');
+
   // 7) Mondai 5 (câu cách dùng) và Mondai 3
   await evalJs(`N3App.handlers.random({dataset:{mode:'5'}})`); await sleep(300);
   console.log('M5', await evalJs(`document.getElementById('quizPrompt').innerText + ' | gạch chân trong đáp án: ' + document.querySelectorAll('.answers.sentences u').length`));

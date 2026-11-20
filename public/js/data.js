@@ -50,6 +50,11 @@
       db.sets.set(set.id, set);
       if (db.mondai[s.mondai]) db.mondai[s.mondai].predict.push(set);
     }
+    // Furigana tính sẵn khi build (không có file thì web vẫn chạy, chỉ không hiện furigana)
+    db.furigana = {};
+    if (index.furigana) {
+      try { db.furigana = (await getJSON(dir + index.furigana + bust)).map || {}; } catch { db.furigana = {}; }
+    }
     db.allSetIds = m => [...db.mondai[m].sets, ...db.mondai[m].predict].map(s => s.id);
     db.questionsOf = m => [...db.mondai[m].sets, ...db.mondai[m].predict].flatMap(s => s.questions);
     return db;

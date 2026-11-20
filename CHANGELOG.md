@@ -2,6 +2,14 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 1.3 — 20/11/2026 · Furigana trên Hán tự (chưa deploy)
+- `npm run data` tính sẵn furigana cho mọi câu hỏi / phương án / ví dụ / từ gần nghĩa bằng **kuromoji** (devDependency, chạy khi build)
+  → `public/data/furigana.json` (3.624 câu/cụm, ~300 KB). Ghi đè bằng cách đọc chắc chắn: đáp án đề (Mondai 1: từ được hỏi;
+  Mondai 2: phương án đúng), cách đọc trong sheet từ vựng (chỉ ở đúng ranh giới từ). Mondai 1: kuromoji khớp đáp án 307/310.
+- Web (`js/lib/ruby.js`): furigana dạng <ruby>; **không lộ đáp án**: Mondai 1 ẩn furigana của từ gạch chân, Mondai 2 ẩn furigana
+  các phương án — hiện sau khi trả lời. Nút **ふ** (phím R) và Cài đặt để bật / tắt; mặc định bật.
+- Service worker v2 (thêm ruby.js, furigana.json).
+
 ## 1.2 — 20/11/2026 · Bước 5: ôn câu sai / đánh dấu, PWA, giọng nữ, biểu đồ
 - **Ôn tập** (trang Luyện tập): "👾 Câu sai cần ôn" (lần làm gần nhất còn sai, làm đúng lại thì tự ra khỏi danh sách) và
   "🔖 Câu đã đánh dấu" (tối đa 20 câu mỗi lượt). Nút 🔖 khi làm bài (phím F) và trong danh sách câu sai ở trang Kết quả.

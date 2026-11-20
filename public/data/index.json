@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "ecf0d843b3",
+  "version": "2e384db9a4",
   "mondai": [
     {
       "mondai": 1,
@@ -57,5 +57,6 @@
     "file": "tong-hop.json",
     "questions": 490,
     "sets": 53
-  }
+  },
+  "furigana": "furigana.json"
 }

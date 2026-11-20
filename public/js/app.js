@@ -44,6 +44,10 @@
   const button = (label, action, extra = '', classes = '') => `<button class="btn ${classes}" data-action="${action}" ${extra}>${label}</button>`;
   const progress = (count, max, label) => `<div class="bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.min(count, max)}"><span style="width:${max ? 100 * Math.min(count, max) / max : 0}%"></span></div>`;
   const jp = (text, cls = '') => `<span class="jp ${cls}" lang="ja">${esc(text)}</span>`;
+  /** Chữ Nhật có furigana (dữ liệu tính sẵn); opts: { underline, hide } — xem lib/ruby.js */
+  const ruby = (text, opts) => root.N3Ruby.html(text, ctx.db && ctx.db.furigana[text], opts);
+  const jpr = (text, cls = '') => `<span class="jp ${cls}" lang="ja">${ruby(text)}</span>`;
+  const rangeOf = (text, word) => { const i = word ? String(text).indexOf(word) : -1; return i >= 0 ? [i, word.length] : null; };
   const hasKanji = s => /[\p{Script=Han}]/u.test(s || '');
   const kanaOf = v => String(v.reading || '').replace(/[()（）～〜]/g, '');
   const fmtDate = t => new Date(t).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -213,6 +217,11 @@
       </div></section>`;
   }
 
+  function furiButton() {
+    const on = S().furigana;
+    return `<button class="mode-icon furi-btn" data-action="furigana" aria-pressed="${on}" title="${on ? 'Ẩn furigana' : 'Hiện furigana'}" aria-label="Furigana"><span lang="ja">ふ</span></button>`;
+  }
+
   function flagButton(q, compact) {
     const on = P.qStats(B(), q.id).flag;
     return `<button class="${compact ? 'mode-icon flag-btn' : 'btn ghost'}" data-action="flag" data-id="${esc(q.id)}" aria-pressed="${on}" title="${on ? 'Bỏ đánh dấu' : 'Đánh dấu để ôn lại'}">${on ? '🔖' : '📑'}${compact ? '' : on ? ' Đã đánh dấu' : ' Đánh dấu'}</button>`;
@@ -343,16 +352,23 @@
   }
 
   /** Câu hỏi: Mondai 1/2/4 gạch chân từ được hỏi, Mondai 3 tô chỗ trống, Mondai 5 chỉ là từ khoá */
-  function promptHTML(q) {
-    if (q.mondai === 3) return esc(q.prompt).replace(/（　）/g, '<span class="blank">（　　）</span>');
-    if (q.mondai === 5) return `<span class="keyword">${esc(q.prompt)}</span>`;
-    const parts = Q.splitHighlight(q.prompt, q.target);
-    return parts ? esc(parts[0]) + '<u>' + esc(parts[1]) + '</u>' + esc(parts[2]) : esc(q.prompt);
+  /**
+   * Câu hỏi có furigana. reveal = đã trả lời (hoặc đang xem lại): mới hiện furigana của từ được hỏi ở Mondai 1
+   * (đề hỏi cách đọc) — các phần khác của câu luôn có furigana.
+   */
+  function promptHTML(q, reveal) {
+    if (q.mondai === 3) return ruby(q.prompt).replace(/（　）/g, '<span class="blank">（　　）</span>');
+    if (q.mondai === 5) return `<span class="keyword">${ruby(q.prompt)}</span>`;
+    const range = rangeOf(q.prompt, q.target);
+    return ruby(q.prompt, { underline: range, hide: q.mondai === 1 && !reveal ? range : null });
   }
-  function choiceHTML(q, text) {
-    if (q.mondai !== 5) return esc(text);
-    const parts = Q.splitHighlight(text, q.prompt, true);
-    return parts ? esc(parts[0]) + '<u>' + esc(parts[1]) + '</u>' + esc(parts[2]) : esc(text);
+  /** Phương án: Mondai 2 (đề hỏi chữ Hán) chỉ hiện furigana sau khi trả lời; Mondai 5 gạch chân từ khoá trong câu */
+  function choiceHTML(q, text, reveal) {
+    if (q.mondai === 5) {
+      const hit = Q.findKeyword(text, q.prompt);
+      return ruby(text, { underline: hit ? [hit.start, hit.length] : null });
+    }
+    return ruby(text, { hide: q.mondai === 2 && !reveal ? true : null });
   }
 
   /** Giải thích sau khi trả lời: từ vựng đã nối (cách đọc, Hán Việt, nghĩa, từ gần nghĩa, ví dụ) + nút nghe / nét viết */
@@ -361,12 +377,12 @@
     const correct = q.choices[q.answer - 1];
     const say = v ? kanaOf(v) : q.mondai === 1 ? correct : q.mondai === 2 ? q.target : correct;
     const strokes = Q.strokeWord(q, v);
-    let body = `<p><strong>Đáp án đúng: ${NUM[q.answer - 1]}</strong> <span class="jp" lang="ja">${choiceHTML(q, correct)}</span></p>`;
+    let body = `<p><strong>Đáp án đúng: ${NUM[q.answer - 1]}</strong> <span class="jp" lang="ja">${choiceHTML(q, correct, true)}</span></p>`;
     if (v) {
       body += `<div class="explain"><p>${jp(v.kanji, 'head')} ${v.kanji !== kanaOf(v) ? jp(v.reading) : ''}${v.hanViet ? ` · <b>${esc(v.hanViet)}</b>` : ''}</p>
         <p>${esc(v.meaning)}</p>
-        ${v.synonym ? `<p>≒ ${jp(v.synonym.word)}${v.synonym.reading ? ` (${jp(v.synonym.reading)})` : ''}${v.synonym.meaning ? ` · ${esc(v.synonym.meaning)}` : ''}</p>` : ''}
-        ${v.examples ? `<p class="example">${jp(v.examples[0].ja)}</p>${v.examples[0].vi ? `<p class="muted small">${esc(v.examples[0].vi)}</p>` : ''}` : ''}</div>`;
+        ${v.synonym ? `<p>≒ ${jpr(v.synonym.word)}${v.synonym.reading ? ` (${jp(v.synonym.reading)})` : ''}${v.synonym.meaning ? ` · ${esc(v.synonym.meaning)}` : ''}</p>` : ''}
+        ${v.examples ? `<p class="example">${jpr(v.examples[0].ja)}</p>${v.examples[0].vi ? `<p class="muted small">${esc(v.examples[0].vi)}</p>` : ''}` : ''}</div>`;
     }
     const actions = [button('♪ Nghe', 'say', `data-say="${esc(say)}"`, 'ghost'),
       strokes ? button('✍️ Nét viết', 'strokes', `data-word="${esc(strokes)}"`, 'ghost') : '',
@@ -382,19 +398,19 @@
     const c = crew(), info = ctx.db.mondai[q.mondai].info;
     const back = s.kind === 'set' || s.kind === 'random' ? `<button class="plain" data-action="island" data-mode="${s.mondai}">← Về đảo</button>` : '<button class="plain" data-action="practice">← Về bến</button>';
     return `<div class="narrow stack">
-      <div class="row">${back}<span class="row" style="gap:8px"><strong>${esc(label)}</strong>${flagButton(q, true)}</span></div>
+      <div class="row">${back}<span class="row" style="gap:8px"><strong>${esc(label)}</strong>${furiButton()}${flagButton(q, true)}</span></div>
       <div class="panel"><div class="row"><strong>Câu ${index + 1}/${questions.length}</strong><span class="combo">${run >= 2 ? '🔥 Combo x' + run : 'Đúng liên tiếp: ' + run}</span>${timed ? `<strong>⏱️ <span id="clock">${timeLabel()}</span></strong>` : `<span class="small muted">+${s.exp} EXP</span>`}</div>${progress(index + (answered ? 1 : 0), questions.length, 'Tiến độ bài làm')}</div>
       <section class="panel quiz-panel" aria-labelledby="quizPrompt">
         <div class="quiz-head"><span class="face">${face(A.ISLANDS[q.mondai].host, 2)}</span><p class="muted"><strong>Mondai ${q.mondai}</strong> · ${esc(info.task)}${q.years ? ` <span class="tag">${q.years.join(' · ')}</span>` : ''}</p></div>
-        <h1 id="quizPrompt" class="prompt jp m${q.mondai}" lang="ja" tabindex="-1">${promptHTML(q)}</h1>
+        <h1 id="quizPrompt" class="prompt jp m${q.mondai}" lang="ja" tabindex="-1">${promptHTML(q, !!answered)}</h1>
         <div class="answers ${q.mondai === 5 ? 'sentences' : ''}">
         ${q.choices.map((choice, i) => {
           const n = i + 1;
           const style = answered ? (n === q.answer ? 'right' : n === answered.choice ? 'wrong' : '') : '';
-          return `<button class="answer ${style}" data-action="answer" data-choice="${n}" ${answered ? 'disabled' : ''}><span aria-hidden="true">${NUM[i]}</span><span class="sr">Phương án ${n}. </span><span class="jp" lang="ja">${choiceHTML(q, choice)}</span>${style ? `<span aria-label="${style === 'right' ? 'Đáp án đúng' : 'Bạn chọn sai'}">${style === 'right' ? '✓' : '✕'}</span>` : ''}</button>`;
+          return `<button class="answer ${style}" data-action="answer" data-choice="${n}" ${answered ? 'disabled' : ''}><span aria-hidden="true">${NUM[i]}</span><span class="sr">Phương án ${n}. </span><span class="jp" lang="ja">${choiceHTML(q, choice, !!answered)}</span>${style ? `<span aria-label="${style === 'right' ? 'Đáp án đúng' : 'Bạn chọn sai'}">${style === 'right' ? '✓' : '✕'}</span>` : ''}</button>`;
         }).join('')}</div>
         ${answered ? `<div class="feedback ${answered.correct ? 'right' : 'wrong'}"><span class="face">${face(companion(), level())}</span><div class="stack" style="gap:6px"><p><strong>${answered.correct ? 'Chính xác! +10 EXP' : 'Chưa chính xác'}</strong> <span class="muted small">${c.name}: “${esc(answered.say)}”</span></p>${explainHTML(q)}</div></div>` : ''}
-        <div class="row quiz-actions"><small class="muted">Phím tắt 1–4 · Enter sang câu · F đánh dấu · tự lưu sau mỗi câu</small><div>
+        <div class="row quiz-actions"><small class="muted">Phím tắt 1–4 · Enter sang câu · F đánh dấu · R furigana · tự lưu sau mỗi câu</small><div>
         ${timed && (!answered || index + 1 < questions.length) ? button('Nộp bài', 'submit') : ''}
         ${answered ? button(index + 1 === questions.length ? 'Xem kết quả' : 'Câu tiếp theo →', 'next', 'id="next"', 'primary') : ''}</div></div>
       </section></div>`;
@@ -498,7 +514,7 @@
         <p class="small muted">${pct}% chính xác · Combo dài nhất: ${best} · Chưa trả lời: ${questions.length - answered} · ${fmtMin(s.ms || 0)}${s.setId && setBest(s.setId) != null ? ' · Cao nhất của đề: ' + setBest(s.setId) + '%' : ''}</p>
       </div>
       ${review.length ? `<div class="panel"><h3>📌 Câu cần ôn (từ liên quan đã vào rương flashcard)</h3><ol class="list review-list">${review.map(([q, i]) => `<li>
-        <p><span class="tag">Mondai ${q.mondai}</span> <span class="jp" lang="ja">${promptHTML(q)}</span> · <span class="muted">${answers[i] ? 'Bạn chọn ' + NUM[answers[i].choice - 1] : 'Chưa trả lời'}</span></p>
+        <p><span class="tag">Mondai ${q.mondai}</span> <span class="jp" lang="ja">${promptHTML(q, true)}</span> · <span class="muted">${answers[i] ? 'Bạn chọn ' + NUM[answers[i].choice - 1] : 'Chưa trả lời'}</span></p>
         ${explainHTML(q)}</li>`).join('')}</ol></div>` : ''}
       <div class="row">${button('🗺️ Về hải đồ', 'home')}${s.mondai ? button('🏝️ Về đảo', 'island', `data-mode="${s.mondai}"`) : ''}${review.length ? button('🔁 Làm lại ' + review.length + ' câu sai', 'retry', '', 'primary') : next ? button('⛵ ' + esc(next.title), 'set', `data-id="${esc(next.id)}"`, 'primary') : ''}</div></div>`;
   }
@@ -534,8 +550,8 @@
   function flashBack(word) {
     return `<span class="reading jp" lang="ja">${esc(word.reading)}</span><span class="jp" lang="ja" style="font-size:22px">${esc(word.kanji)}</span>
       <strong>${esc(word.hanViet)}${word.hanViet ? ' · ' : ''}${esc(word.meaning)}</strong>
-      ${word.synonym ? `<span>≒ ${jp(word.synonym.word)}${word.synonym.meaning ? ' · ' + esc(word.synonym.meaning) : ''}</span>` : ''}
-      ${word.examples ? `<span class="jp" lang="ja">${esc(word.examples[0].ja)}</span>${word.examples[0].vi ? `<span class="small">${esc(word.examples[0].vi)}</span>` : ''}` : ''}
+      ${word.synonym ? `<span>≒ ${jpr(word.synonym.word)}${word.synonym.meaning ? ' · ' + esc(word.synonym.meaning) : ''}</span>` : ''}
+      ${word.examples ? `<span class="jp" lang="ja">${ruby(word.examples[0].ja)}</span>${word.examples[0].vi ? `<span class="small">${esc(word.examples[0].vi)}</span>` : ''}` : ''}
       <small>Bấm để xem mặt trước</small>`;
   }
   function flashView() {
@@ -621,8 +637,8 @@
           <h2 class="jp head" lang="ja">${esc(w.kanji)}</h2><p>${jp(w.reading)} · ${esc(w.romaji)}</p></div>
           <div class="row" style="gap:6px">${button('♪', 'say', `data-say="${esc(kanaOf(w))}" aria-label="Phát âm"`)}${hasKanji(w.kanji) ? button('✍️ Nét viết', 'strokes', `data-word="${esc(w.kanji)}"`) : ''}${button(card ? SRS_BADGE[SRS.badge(card)] : '+ Vào rương', 'add', `data-id="${esc(w.id)}" ${card ? 'disabled' : ''}`)}</div></div>
           <p><strong>${esc(w.hanViet)}</strong>${w.hanViet ? ' · ' : ''}${esc(w.meaning)}</p>
-          ${w.synonym ? `<p>≒ ${jp(w.synonym.word)}${w.synonym.reading ? ` (${jp(w.synonym.reading)})` : ''}${w.synonym.meaning ? ' · ' + esc(w.synonym.meaning) : ''}</p>` : ''}
-          ${(w.examples || []).map(ex => `<p class="jp example" lang="ja">${esc(ex.ja)}</p>${ex.vi ? `<p class="muted">${esc(ex.vi)}</p>` : ''}`).join('')}</article>`;
+          ${w.synonym ? `<p>≒ ${jpr(w.synonym.word)}${w.synonym.reading ? ` (${jp(w.synonym.reading)})` : ''}${w.synonym.meaning ? ' · ' + esc(w.synonym.meaning) : ''}</p>` : ''}
+          ${(w.examples || []).map(ex => `<p class="jp example" lang="ja">${ruby(ex.ja)}</p>${ex.vi ? `<p class="muted">${esc(ex.vi)}</p>` : ''}`).join('')}</article>`;
       }).join('');
   }
 
@@ -697,7 +713,7 @@
       }).join('')}</section>
       <section class="panel"><div class="row"><h2>👾 Câu hay sai</h2>${misses.length ? button('🔁 Làm lại các câu này', 'retry-misses', '', 'primary') : ''}</div><div class="row chips" style="justify-content:flex-start;margin:6px 0">${chips}</div>${misses.length ? `<ol class="list">${misses.map(([id, s]) => {
         const q = ctx.db.questions.get(id);
-        return `<li><span class="tag">M${q.mondai}</span> <span class="jp" lang="ja">${promptHTML(q)}</span> → <span class="jp" lang="ja">${esc(q.choices[q.answer - 1])}</span> · <b>sai ${s.wrong}/${s.n} lần</b></li>`;
+        return `<li><span class="tag">M${q.mondai}</span> <span class="jp" lang="ja">${promptHTML(q, true)}</span> → <span class="jp" lang="ja">${choiceHTML(q, q.choices[q.answer - 1], true)}</span> · <b>sai ${s.wrong}/${s.n} lần</b></li>`;
       }).join('')}</ol>` : "<p class='muted'>Câu đã trả lời sai sẽ xuất hiện ở đây.</p>"}</section>
       <section class="panel"><h2>🔀 Cặp dễ nhầm</h2>${confusions.size ? `<p class="muted">Đáp án đúng → phương án đã chọn (Mondai 1, 2, 4)</p><ul class="list">${ranking(confusions, 8).map(([k, n]) => {
         const [expected, selected] = JSON.parse(k);
@@ -717,7 +733,7 @@
       <section class="panel stack"><h2>🐾 Bạn đồng hành</h2><p class="muted">Bạn đồng hành cổ vũ khi bạn trả lời và đội vương miện từ cấp 3.</p>
       <div class="crew">${Object.entries(A.CREW).map(([id, c]) => `<button data-action="crew" data-id="${id}" aria-pressed="${companion() === id}"><span class="face">${face(id, companion() === id ? level() : 1)}</span>${c.name}<span class="jp small" lang="ja">${c.jp}</span></button>`).join('')}</div></section>
       <section class="panel"><h2>Trải nghiệm</h2>
-      ${[['dark', 'Giao diện tối (biển đêm)'], ['sound', 'Âm báo đúng/sai'], ['auto', 'Tự phát âm khi lật thẻ'], ['vibrate', 'Rung khi trả lời sai']].map(([key, label]) => `<label class="row setting">${label}<input type="checkbox" data-setting="${key}" ${s[key] ? 'checked' : ''}></label>`).join('')}
+      ${[['dark', 'Giao diện tối (biển đêm)'], ['furigana', 'Furigana trên Hán tự (ẩn ở từ được hỏi cho tới khi trả lời)'], ['sound', 'Âm báo đúng/sai'], ['auto', 'Tự phát âm khi lật thẻ'], ['vibrate', 'Rung khi trả lời sai']].map(([key, label]) => `<label class="row setting">${label}<input type="checkbox" data-setting="${key}" ${s[key] ? 'checked' : ''}></label>`).join('')}
       <label class="row setting">Giọng đọc tiếng Nhật <span class="row" style="gap:6px"><select data-setting="voice"><option value="">Tự động · ưu tiên giọng nữ${root.N3Voice.auto(voices) ? ' (' + esc(root.N3Voice.auto(voices).name) + ')' : ''}</option>${voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>${button('♪', 'say', 'data-say="こんにちは、いっしょにがんばろう" aria-label="Nghe thử"')}</span></label>
       <label class="row setting">Mục tiêu mỗi ngày (lượt) <input type="number" data-setting="goal" min="1" max="200" step="1" value="${s.goal}"></label></section>
       <section class="panel stack"><h2>💾 Sao lưu tiến độ</h2>
@@ -759,6 +775,7 @@
 
   function setTheme() {
     document.documentElement.dataset.theme = S().dark ? 'dark' : 'light';
+    document.body.classList.toggle('no-furi', !S().furigana);
     const meta = document.querySelector('meta[name=theme-color]');
     if (meta) meta.content = S().dark ? '#1E2838' : '#FFF6EA';
   }
@@ -838,6 +855,14 @@
     'review-flag': () => {
       const list = Q.pickRandom(reviewLists().flagged, REVIEW_SIZE);
       if (list.length) startSession({ kind: 'review', mondai: null, questions: list, host: companion(), label: '🔖 Ôn câu đã đánh dấu' });
+    },
+    furigana: el => {
+      P.setSetting(B(), 'furigana', !S().furigana);
+      changed();
+      setTheme();
+      el.setAttribute('aria-pressed', String(S().furigana));
+      el.title = S().furigana ? 'Ẩn furigana' : 'Hiện furigana';
+      toast(S().furigana ? 'ふ Đã bật furigana' : 'Đã tắt furigana');
     },
     flag: el => {
       const id = el.dataset.id, on = !P.qStats(B(), id).flag;
@@ -951,6 +976,7 @@
     const s = ctx.session;
     if (ctx.page === 'quiz' && s && !s.finished) {
       const key = event.key.toLowerCase();
+      if (key === 'r') { event.preventDefault(); const b = $('.furi-btn'); if (b) ctx.handlers.furigana(b); return; }
       if (key === 'f') { event.preventDefault(); const b = $('.flag-btn'); if (b) ctx.handlers.flag(b); return; }
       if (!s.answers[s.index]) {
         const map = { 1: 1, 2: 2, 3: 3, 4: 4, a: 1, b: 2, c: 3, d: 4 };
