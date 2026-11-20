@@ -1,0 +1,385 @@
+/**
+ * "Progress bundle" — mô hình tiến trình có số phiên bản (schema), gộp được giữa các thiết bị. UMD: window.N3Progress
+ *
+ * bundle = {
+ *   schema: 1,
+ *   epoch:  lần "Xóa toàn bộ" gần nhất (ms) — gộp: bên có epoch lớn hơn thắng toàn bộ,
+ *   q:      { [qid]: { n: {dev: số lần làm}, c: {dev: số lần đúng}, p: {"1".."4": {dev: số lần chọn sai phương án đó}},
+ *                      last: lần làm gần nhất (ms), ok: lần đó đúng?, flag: [đánh dấu?, lúc đổi (ms)] } },
+ *   srs:    { [vocabId]: thẻ SRS (lib/srs.js: d, i, e, r, l, t) },
+ *   sets:   { [setId | "mock"]: { best: điểm % cao nhất, runs: [{ id, t, score, total, ms }] (30 lần gần nhất) } },
+ *   session: phiên đang làm dở | null — { id, kind, mondai, setId, qids[], index, answers[], run, best, exp, timed,
+ *            elapsedMs, label, host, savedAt, done? }  (done: true = đã xong / bỏ, giữ lại để gộp đúng)
+ *   daily:  { "YYYY-MM-DD": { [dev]: { a: câu đã làm, c: câu đúng, v: thẻ đã ôn, pc: số pomodoro, pm: phút pomodoro,
+ *                                    exp, berry, tree: điểm cây, fert: phân bón nhận, fu: phân bón đã dùng } } },
+ *   game:   { companion: [giá trị, t], treeType: [giá trị, t], trees: [{ id, type, date, pts }] },
+ *   settings: { dark, voice, sound, auto, vibrate, goal, focusMin, breakMin, autoNext, t }
+ * }
+ *
+ * Bộ đếm tách theo thiết bị (dev) và gộp bằng max → gộp đối xứng, làm lại nhiều lần không đổi (idempotent).
+ * Giá trị đơn (cài đặt, phiên, đánh dấu…) gộp theo "bản mới nhất thắng"; hoà thì so chuỗi JSON để cố định.
+ * Đổi cấu trúc: tăng SCHEMA và thêm hàm vào MIGRATIONS (không làm mất dữ liệu).
+ */
+(function (root) {
+  'use strict';
+
+  const req = name => (typeof require === 'function' ? require(name) : null);
+  const U = root.N3Util || req('./util.js');
+  const SRS = root.N3SRS || req('./srs.js');
+
+  const SCHEMA = 1;
+  const MAX_RUNS = 30;
+  const MAX_DAYS = 800;
+  const TREE_GOAL = 500;
+  const FERT_START = 2;
+  const DAILY_FIELDS = ['a', 'c', 'v', 'pc', 'pm', 'exp', 'berry', 'tree', 'fert', 'fu'];
+  const DEFAULT_SETTINGS = { dark: false, voice: '', sound: true, auto: false, vibrate: false, goal: 20, focusMin: 25, breakMin: 5, autoNext: false, t: 0 };
+
+  /** Các bước nâng cấp schema: MIGRATIONS[n](bundle schema n) → bundle schema n+1 */
+  const MIGRATIONS = {
+    // 1: b => { ...; b.schema = 2; return b; }
+  };
+
+  const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const num = x => (Number.isFinite(+x) && +x > 0 ? +x : 0);
+  const jsonMax = (a, b) => (JSON.stringify(a) >= JSON.stringify(b) ? a : b);
+
+  function empty() {
+    return { schema: SCHEMA, epoch: 0, q: {}, srs: {}, sets: {}, session: null, daily: {}, game: { companion: ['chiikawa', 0], treeType: ['sakura', 0], trees: [] }, settings: Object.assign({}, DEFAULT_SETTINGS) };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Chuẩn hoá (đảm bảo đúng cấu trúc, khoá được sắp xếp để JSON cố định)
+  // ---------------------------------------------------------------------------
+  function counter(x) {
+    const out = {};
+    if (isObj(x)) Object.keys(x).sort().forEach(dev => { const n = num(x[dev]); if (n) out[dev] = Math.round(n); });
+    return out;
+  }
+  const lww = (x, fallback) => (Array.isArray(x) && x.length === 2 && Number.isFinite(+x[1]) ? [x[0], +x[1]] : [fallback, 0]);
+
+  function normQ(e) {
+    const out = { n: counter(e.n), c: counter(e.c) };
+    const p = {};
+    if (isObj(e.p)) Object.keys(e.p).sort().forEach(k => { if (/^[1-4]$/.test(k)) { const c = counter(e.p[k]); if (Object.keys(c).length) p[k] = c; } });
+    if (Object.keys(p).length) out.p = p;
+    if (num(e.last)) { out.last = num(e.last); out.ok = !!e.ok; }
+    if (Array.isArray(e.flag)) out.flag = [!!e.flag[0], num(e.flag[1])];
+    return out;
+  }
+
+  function normRuns(runs) {
+    const byId = new Map();
+    (Array.isArray(runs) ? runs : []).forEach(r => {
+      if (!isObj(r) || !r.id) return;
+      const run = { id: String(r.id), t: num(r.t), score: num(r.score), total: num(r.total), ms: num(r.ms) };
+      const prev = byId.get(run.id);
+      byId.set(run.id, prev ? jsonMax(prev, run) : run);
+    });
+    return [...byId.values()].sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)).slice(-MAX_RUNS);
+  }
+
+  function normSession(s) {
+    if (!isObj(s) || !s.id || !num(s.savedAt)) return null;
+    return Object.assign({}, s, { savedAt: num(s.savedAt) });
+  }
+
+  function normDaily(daily) {
+    const out = {};
+    Object.keys(isObj(daily) ? daily : {}).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().slice(-MAX_DAYS).forEach(day => {
+      const devs = {};
+      Object.keys(daily[day] || {}).sort().forEach(dev => {
+        const src = daily[day][dev] || {}, row = {};
+        DAILY_FIELDS.forEach(k => { const n = num(src[k]); if (n) row[k] = Math.round(n); });
+        if (Object.keys(row).length) devs[dev] = row;
+      });
+      if (Object.keys(devs).length) out[day] = devs;
+    });
+    return out;
+  }
+
+  function normTrees(trees) {
+    const byId = new Map();
+    (Array.isArray(trees) ? trees : []).forEach(t => { if (isObj(t) && t.id) byId.set(String(t.id), { id: String(t.id), type: String(t.type || 'sakura'), date: String(t.date || ''), pts: num(t.pts) }); });
+    return [...byId.values()].sort((a, b) => a.pts - b.pts || (a.id < b.id ? -1 : 1));
+  }
+
+  /** Nâng schema cũ lên schema hiện tại. Schema mới hơn app → lỗi (không được ghi đè dữ liệu của bản app mới hơn). */
+  function migrate(b) {
+    let x = JSON.parse(JSON.stringify(b));
+    if (x.schema == null) x.schema = 1;
+    if (x.schema > SCHEMA) throw new Error(`Dữ liệu tiến trình schema ${x.schema} mới hơn ứng dụng (schema ${SCHEMA}). Hãy tải lại trang để cập nhật.`);
+    while (x.schema < SCHEMA) {
+      const step = MIGRATIONS[x.schema];
+      if (!step) throw new Error(`Thiếu hàm chuyển schema ${x.schema} → ${x.schema + 1}`);
+      x = step(x);
+    }
+    return x;
+  }
+
+  function normalize(input) {
+    if (!isObj(input)) return empty();
+    const b = migrate(input);
+    const q = {};
+    Object.keys(isObj(b.q) ? b.q : {}).sort().forEach(id => { if (isObj(b.q[id])) q[id] = normQ(b.q[id]); });
+    const sets = {};
+    Object.keys(isObj(b.sets) ? b.sets : {}).sort().forEach(id => {
+      const s = b.sets[id];
+      if (!isObj(s)) return;
+      sets[id] = { best: Math.min(100, num(s.best)), runs: normRuns(s.runs) };
+    });
+    const srs = {};
+    Object.keys(isObj(b.srs) ? b.srs : {}).sort().forEach(id => { if (isObj(b.srs[id])) srs[id] = Object.assign(SRS.newCard(), b.srs[id]); });
+    const g = isObj(b.game) ? b.game : {};
+    const settings = Object.assign({}, DEFAULT_SETTINGS);
+    if (isObj(b.settings)) Object.keys(DEFAULT_SETTINGS).forEach(k => { if (b.settings[k] !== undefined && typeof b.settings[k] === typeof DEFAULT_SETTINGS[k]) settings[k] = b.settings[k]; });
+    return {
+      schema: SCHEMA,
+      epoch: num(b.epoch),
+      q, srs, sets,
+      session: normSession(b.session),
+      daily: normDaily(b.daily),
+      game: { companion: lww(g.companion, 'chiikawa'), treeType: lww(g.treeType, 'sakura'), trees: normTrees(g.trees) },
+      settings: U.sortedObject(settings)
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Gộp (đối xứng: merge(A,B) = merge(B,A); idempotent: merge(A, merge(A,B)) = merge(A,B))
+  // ---------------------------------------------------------------------------
+  function mergeCounter(a, b) {
+    const out = {};
+    new Set([...Object.keys(a || {}), ...Object.keys(b || {})]).forEach(k => { out[k] = Math.max((a && a[k]) || 0, (b && b[k]) || 0); });
+    return counter(out);
+  }
+  const mergeLww = (a, b) => (a[1] !== b[1] ? (a[1] > b[1] ? a : b) : jsonMax(a, b));
+
+  function mergeQ(a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    const out = { n: mergeCounter(a.n, b.n), c: mergeCounter(a.c, b.c) };
+    const p = {};
+    new Set([...Object.keys(a.p || {}), ...Object.keys(b.p || {})]).forEach(k => { p[k] = mergeCounter((a.p || {})[k], (b.p || {})[k]); });
+    if (Object.keys(p).length) out.p = p;
+    if (a.last || b.last) {
+      const la = a.last || 0, lb = b.last || 0;
+      out.last = Math.max(la, lb);
+      out.ok = la !== lb ? (la > lb ? a.ok : b.ok) : !!(a.ok || b.ok);
+    }
+    if (a.flag || b.flag) out.flag = !a.flag ? b.flag : !b.flag ? a.flag : mergeLww(a.flag, b.flag);
+    return normQ(out);
+  }
+
+  function mergeDaily(a, b) {
+    const out = {};
+    new Set([...Object.keys(a), ...Object.keys(b)]).forEach(day => {
+      const x = a[day] || {}, y = b[day] || {}, devs = {};
+      new Set([...Object.keys(x), ...Object.keys(y)]).forEach(dev => {
+        const p = x[dev] || {}, q = y[dev] || {}, row = {};
+        DAILY_FIELDS.forEach(k => { const n = Math.max(p[k] || 0, q[k] || 0); if (n) row[k] = n; });
+        devs[dev] = row;
+      });
+      out[day] = devs;
+    });
+    return normDaily(out);
+  }
+
+  function merge(left, right) {
+    const L = normalize(left);
+    if (!right) return L;
+    const R = normalize(right);
+    if (L.epoch !== R.epoch) return L.epoch > R.epoch ? L : R;
+
+    const q = {};
+    new Set([...Object.keys(L.q), ...Object.keys(R.q)]).forEach(id => { q[id] = mergeQ(L.q[id], R.q[id]); });
+    const sets = {};
+    new Set([...Object.keys(L.sets), ...Object.keys(R.sets)]).forEach(id => {
+      const x = L.sets[id], y = R.sets[id];
+      sets[id] = !x ? y : !y ? x : { best: Math.max(x.best, y.best), runs: normRuns([...x.runs, ...y.runs]) };
+    });
+    const a = L.session, b = R.session;
+    const session = !a ? b : !b ? a : a.savedAt !== b.savedAt ? (a.savedAt > b.savedAt ? a : b) : jsonMax(a, b);
+    const settings = L.settings.t !== R.settings.t ? (L.settings.t > R.settings.t ? L.settings : R.settings) : jsonMax(L.settings, R.settings);
+
+    return normalize({
+      schema: SCHEMA, epoch: L.epoch, q, sets, session, settings,
+      srs: SRS.mergeCards(L.srs, R.srs),
+      daily: mergeDaily(L.daily, R.daily),
+      game: {
+        companion: mergeLww(L.game.companion, R.game.companion),
+        treeType: mergeLww(L.game.treeType, R.game.treeType),
+        trees: [...L.game.trees, ...R.game.trees]
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Ghi (sửa trực tiếp bundle đã chuẩn hoá)
+  // ---------------------------------------------------------------------------
+  function addDaily(b, dev, day, field, n) {
+    if (!n) return;
+    const d = b.daily[day] || (b.daily[day] = {});
+    const row = d[dev] || (d[dev] = {});
+    row[field] = (row[field] || 0) + Math.round(n);
+  }
+
+  function recordAnswer(b, dev, qid, choice, correct, now) {
+    const t = now == null ? Date.now() : now;
+    const e = b.q[qid] || (b.q[qid] = { n: {}, c: {} });
+    e.n[dev] = (e.n[dev] || 0) + 1;
+    if (correct) e.c[dev] = (e.c[dev] || 0) + 1;
+    else {
+      const p = e.p || (e.p = {});
+      const k = String(choice);
+      const c = p[k] || (p[k] = {});
+      c[dev] = (c[dev] || 0) + 1;
+    }
+    e.last = t;
+    e.ok = !!correct;
+    const day = U.dayKey(t);
+    addDaily(b, dev, day, 'a', 1);
+    if (correct) addDaily(b, dev, day, 'c', 1);
+  }
+
+  function setFlag(b, qid, on, now) {
+    const e = b.q[qid] || (b.q[qid] = { n: {}, c: {} });
+    e.flag = [!!on, now == null ? Date.now() : now];
+  }
+
+  function recordRun(b, key, run) {
+    const s = b.sets[key] || (b.sets[key] = { best: 0, runs: [] });
+    const pct = run.total ? Math.round(100 * run.score / run.total) : 0;
+    const prevBest = s.best;
+    s.best = Math.max(s.best, pct);
+    s.runs = normRuns([...s.runs, run]);
+    return prevBest;
+  }
+
+  function setSetting(b, key, value, now) {
+    b.settings[key] = value;
+    b.settings.t = Math.max((b.settings.t || 0) + 1, now == null ? Date.now() : now);
+  }
+
+  function setPref(b, key, value, now) {
+    b.game[key] = [value, Math.max(b.game[key][1] + 1, now == null ? Date.now() : now)];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Đọc (giá trị suy ra)
+  // ---------------------------------------------------------------------------
+  const sum = c => Object.values(c || {}).reduce((s, n) => s + n, 0);
+
+  function totals(b) {
+    const t = {};
+    DAILY_FIELDS.forEach(k => { t[k] = 0; });
+    for (const day of Object.values(b.daily)) for (const row of Object.values(day)) DAILY_FIELDS.forEach(k => { t[k] += row[k] || 0; });
+    const lastHarvest = b.game.trees.reduce((m, tr) => Math.max(m, tr.pts), 0);
+    t.treePoints = Math.max(0, Math.min(TREE_GOAL, t.tree - lastHarvest));
+    t.fertLeft = Math.max(0, FERT_START + t.fert - t.fu);
+    return t;
+  }
+
+  function dayTotals(b, day) {
+    const out = {};
+    DAILY_FIELDS.forEach(k => { out[k] = 0; });
+    for (const row of Object.values(b.daily[day] || {})) DAILY_FIELDS.forEach(k => { out[k] += row[k] || 0; });
+    return out;
+  }
+
+  /** Số lượt học trong ngày (câu trả lời + thẻ ôn) */
+  const activity = (b, day) => { const d = dayTotals(b, day); return d.a + d.v; };
+  const activeDays = b => new Set(Object.keys(b.daily).filter(day => activity(b, day) > 0));
+
+  function qStats(b, qid) {
+    const e = b.q[qid];
+    if (!e) return { n: 0, c: 0, wrong: 0, picks: {}, flag: false, last: 0, ok: false };
+    const n = sum(e.n), c = sum(e.c), picks = {};
+    Object.keys(e.p || {}).forEach(k => { picks[k] = sum(e.p[k]); });
+    return { n, c, wrong: Math.max(0, n - c), picks, flag: !!(e.flag && e.flag[0]), last: e.last || 0, ok: !!e.ok };
+  }
+
+  const best = (b, key) => (b.sets[key] ? b.sets[key].best : null);
+
+  // ---------------------------------------------------------------------------
+  // Chuyển dữ liệu cũ
+  // ---------------------------------------------------------------------------
+  /**
+   * Bản mẫu HTML (localStorage "chiikawa-haitrinh-n3-v1") hoặc bản tạm Bước 3 ("n3mondai-tam-v0") → bundle.
+   * Bộ đếm ghi dưới thiết bị cố định `dev` ("legacy" / "tam") nên chuyển lại nhiều lần cũng không nhân đôi.
+   * Bản mẫu không có id câu hỏi → chỉ giữ tổng theo ngày, EXP, berry, cây, thẻ flashcard, cài đặt.
+   */
+  function fromLegacy(old, dev, now) {
+    const b = empty();
+    if (!isObj(old)) return b;
+    const t = now == null ? Date.now() : now;
+    const s = isObj(old.settings) ? old.settings : {}, g = isObj(old.game) ? old.game : {};
+    const events = Array.isArray(old.events) ? old.events : [];
+    const focusMin = num(s.focusMin) || 25;
+
+    Object.keys(DEFAULT_SETTINGS).forEach(k => { if (k !== 't' && s[k] !== undefined && typeof s[k] === typeof DEFAULT_SETTINGS[k]) b.settings[k] = s[k]; });
+    b.settings.t = 1; // cũ hơn mọi thay đổi trên app mới
+    if (g.companion) b.game.companion = [String(g.companion), 1];
+    if (g.treeType) b.game.treeType = [String(g.treeType), 1];
+
+    for (const e of events) {
+      if (!isObj(e) || !/^\d{4}-\d{2}-\d{2}$/.test(e.day || '')) continue;
+      if (e.kind === 'quiz') {
+        addDaily(b, dev, e.day, 'a', 1);
+        if (e.correct) addDaily(b, dev, e.day, 'c', 1);
+        if (e.qid) {
+          const choice = e.choice || null;
+          const q = b.q[e.qid] || (b.q[e.qid] = { n: {}, c: {} });
+          q.n[dev] = (q.n[dev] || 0) + 1;
+          if (e.correct) q.c[dev] = (q.c[dev] || 0) + 1;
+          else if (choice) { const p = q.p || (q.p = {}); const c = p[choice] || (p[choice] = {}); c[dev] = (c[dev] || 0) + 1; }
+        }
+      } else if (e.kind === 'flash') addDaily(b, dev, e.day, 'v', 1);
+      else if (e.kind === 'pomo') { addDaily(b, dev, e.day, 'pc', 1); addDaily(b, dev, e.day, 'pm', num(e.minutes) || focusMin); }
+    }
+    // EXP, berry, cây, phân bón: ghi một lần vào ngày học đầu tiên (hoặc hôm nay)
+    const firstDay = events.map(e => e && e.day).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d || '')).sort()[0] || U.dayKey(t);
+    addDaily(b, dev, firstDay, 'exp', num(g.exp));
+    addDaily(b, dev, firstDay, 'berry', num(g.berry));
+    const trees = Array.isArray(g.trees) ? g.trees : [];
+    addDaily(b, dev, firstDay, 'tree', trees.length * TREE_GOAL + Math.min(TREE_GOAL, num(g.treePoints)));
+    const fert = Number.isFinite(+g.fert) ? +g.fert : FERT_START;
+    addDaily(b, dev, firstDay, fert >= FERT_START ? 'fert' : 'fu', Math.abs(fert - FERT_START));
+    b.game.trees = trees.map((tr, i) => ({ id: `${dev}-${i + 1}`, type: String((tr && tr.type) || 'sakura'), date: String((tr && tr.date) || ''), pts: (i + 1) * TREE_GOAL }));
+
+    // Thẻ flashcard: bản mẫu {level 0–5, due}; bản tạm đã là thẻ SRS
+    const cards = isObj(old.cards) ? old.cards : {};
+    Object.keys(cards).forEach(id => {
+      const c = cards[id];
+      if (!isObj(c)) return;
+      if ('level' in c) {
+        const lv = Math.max(0, Math.min(5, Math.round(num(c.level))));
+        b.srs[id] = Object.assign(SRS.newCard(), { d: num(c.due), i: SRS.BADGE_STEPS[lv], r: lv, t: 0 });
+      } else b.srs[id] = Object.assign(SRS.newCard(), c);
+    });
+    // Điểm cao nhất theo đề (bản tạm Bước 3)
+    if (isObj(g.bestSet)) Object.keys(g.bestSet).forEach(id => { b.sets[id] = { best: Math.min(100, num(g.bestSet[id])), runs: [] }; });
+    return normalize(b);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Kích thước (Firestore giới hạn 1 MB mỗi tài liệu)
+  // ---------------------------------------------------------------------------
+  function fitSize(bundle, maxBytes) {
+    let json = JSON.stringify(bundle);
+    if (json.length <= maxBytes) return { bundle, json, trimmed: false };
+    const b = JSON.parse(json);
+    for (const id of Object.keys(b.sets)) b.sets[id].runs = b.sets[id].runs.slice(-5);
+    json = JSON.stringify(b);
+    const days = Object.keys(b.daily).sort();
+    while (json.length > maxBytes && days.length > 60) { delete b.daily[days.shift()]; json = JSON.stringify(b); }
+    return { bundle: b, json, trimmed: true };
+  }
+
+  const api = {
+    SCHEMA, MIGRATIONS, TREE_GOAL, FERT_START, DEFAULT_SETTINGS,
+    empty, normalize, migrate, merge, addDaily, recordAnswer, setFlag, recordRun, setSetting, setPref,
+    totals, dayTotals, activity, activeDays, qStats, best, fromLegacy, fitSize
+  };
+  root.N3Progress = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

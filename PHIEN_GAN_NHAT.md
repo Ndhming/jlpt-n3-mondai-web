@@ -1,0 +1,36 @@
+# Nhật ký phiên bản & bàn giao — JLPT N3 Mondai Web
+
+> Phiên chat sau đọc file này trước tiên. Cuối mỗi phiên: cập nhật "Trạng thái hiện tại", thêm phiên bản mới lên **đầu**
+> "Nhật ký phiên bản" (giữ bản cũ), cập nhật "Việc còn mở". Chi tiết: `CHANGELOG.md`, `git log`.
+
+## Trạng thái hiện tại
+- **Phiên bản trên web:** **1.0** (20/11/2026) — https://jlpt-n3-mondai.web.app (đã deploy; curl: trang + data 200, file riêng tư 404;
+  smoke test trên trang thật đạt hết).
+- **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
+  Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
+- **Git:** nhánh `main`, chưa có remote.
+- **Test:** `npm test` 42/42; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
+- **Dữ liệu:** `npm run data` → phiên bản dữ liệu `ecf0d843b3`; progress bundle schema 1 (`n3mondai-progress`).
+
+## Nhật ký phiên bản (mới nhất ở trên)
+
+### 1.0 — 20/11/2026 · Lưu tiến trình nhiều lớp + Firebase, lên web lần đầu
+Sao lưu bản 0.2: `_backup/v0.2-truoc-buoc4-luu-tien-trinh-2026-11-20/`
+- Bước 4 của kế hoạch: progress bundle, "Làm tiếp?", chuyển dữ liệu bản mẫu, xuất/nhập gộp, Firebase Google + Firestore.
+- Claude Code (auto mode) **bị chặn tạo project Firebase** → người dùng tự chạy `! npx firebase-tools@13 projects:create …`,
+  `apps:create`, `apps:sdkconfig`. `firestore:databases:create` lỗi 403 (API chưa bật) → tạo Firestore trên Console.
+
+### 0.2 — 20/11/2026 · Web tĩnh từ file HTML mẫu (không deploy riêng)
+### 0.1 — 20/11/2026 · Dữ liệu Excel → JSON + soát kiến thức, đính chính đã duyệt
+
+## Việc còn mở
+1. **Người dùng cần xác nhận:** đã tạo Firestore (asia-southeast1) và bật Google Sign-in trên Console chưa; thử đăng nhập trên
+   web thật + điện thoại, xem chip ☁️ "Đã đồng bộ". (Headless không thử được đăng nhập Google.)
+2. **Bước 5 (đề xuất, chờ người dùng chọn):** PWA (manifest + sw.js, lưu sẵn data + nét viết KanjiVG), màn Thống kê có biểu đồ,
+   chế độ "Ôn câu sai" / "Ôn câu đã đánh dấu" (bundle đã có `flag`, chưa có nút), giọng đọc ưu tiên nữ tiếng Nhật.
+3. Điểm đảo / thống kê từng câu của bản mẫu cũ không chuyển được (bản mẫu không có id câu) — đã báo người dùng.
+
+## Lưu ý
+- `tai-nguyen/` riêng tư (gitignore). Đính chính dữ liệu chỉ ghi vào `scripts/dinh-chinh.js` khi người dùng đồng ý.
+- Khoá localStorage cũ `chiikawa-haitrinh-n3-v1`, `n3mondai-tam-v0`: chỉ đọc, không xoá.
+- Node 24: `node --test` cần glob `"tests/*.test.js"` (không nhận thư mục).

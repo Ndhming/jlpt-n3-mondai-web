@@ -1,0 +1,32 @@
+# CHANGELOG — JLPT N3 文字・語彙 Mondai Web
+
+Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
+
+## 1.0 — 20/11/2026 · Lưu tiến trình nhiều lớp + Firebase, lên web lần đầu
+Web: https://jlpt-n3-mondai.web.app (Firebase project `jlpt-n3-mondai`, gói Spark)
+Sao lưu bản trước (0.2): `_backup/v0.2-truoc-buoc4-luu-tien-trinh-2026-11-20/`
+- **Progress bundle `schema: 1`** (`public/js/lib/progress.js`): từng câu (lần làm / đúng / phương án chọn sai / lần cuối / đánh dấu),
+  SRS từng từ, điểm cao nhất + lịch sử 30 lần của từng đề và thi thử, phiên đang làm dở (kèm đồng hồ), thống kê ngày
+  (câu, đúng, thẻ ôn, pomodoro, EXP, berry, cây, phân bón), cài đặt (theme, giọng đọc, âm thanh…).
+- Gộp đối xứng + idempotent + kết hợp (bộ đếm tách theo thiết bị, gộp bằng max; giá trị đơn: bản mới nhất thắng); có test 40 cặp ngẫu nhiên.
+  Đổi schema sau này: tăng `SCHEMA` + thêm hàm `MIGRATIONS`; dữ liệu schema mới hơn app → báo lỗi, không ghi đè.
+- Tự lưu localStorage (`n3mondai-progress`, debounce 0,4 s, lưu ngay khi ẩn / đóng trang). Mở lại → hộp thoại **"Làm tiếp?"**.
+- Chuyển dữ liệu từ bản mẫu (`chiikawa-haitrinh-n3-v1`) và bản tạm Bước 3 (`n3mondai-tam-v0`): chỉ đọc, không sửa / xoá khoá cũ.
+- Xuất / nhập `.json`: nhập = gộp (cả file "Xuất tiến độ" của bản mẫu).
+- Đồng bộ Firebase: đăng nhập Google, Firestore `users/{uid}` (transaction đọc → gộp → ghi), nhận thay đổi thiết bị khác,
+  mất mạng vẫn học, có mạng tự gửi. `firestore.rules`: mỗi người chỉ đọc/ghi tài liệu của mình.
+- Giao diện: chip ☁️ trạng thái đồng bộ, mục "Tài khoản & đồng bộ" trong Cài đặt, chọn giọng đọc, lịch sử thi thử / số lần làm mỗi đề.
+- `npm run deploy` (hosting + firestore rules), `npm run e2e` (smoke test Edge headless).
+
+## 0.2 — 20/11/2026 · Tách file HTML mẫu thành web tĩnh (chưa lên web)
+- `public/index.html` + `css/app.css` (giữ nguyên CSS bản mẫu) + `js/` (JS thuần, không build); logic thuần `js/lib/` (util, romaji, srs, quiz) có test.
+- Đảo = Mondai, mỗi đảo có danh sách đề (Bài tập / Đề thi cũ + Đề dự đoán), trộn 10 câu ngẫu nhiên; sao đảo = trung bình điểm cao nhất các đề.
+- Đảo Tứ Hoàng = thi thử như đề thật: 35 câu (8/6/11/5/5), 30 phút.
+- Giải thích sau khi trả lời từ từ vựng đã nối (đọc, Hán Việt, nghĩa, ≒, ví dụ); **✍️ Nét viết Kanji** (KanjiVG) như app Luyện Kanji.
+- Bỏ "Nhập file Excel" của bản mẫu (người dùng duyệt). Điện thoại: nút Pomodoro nổi chỉ hiện khi đang chạy; tự cuộn tới phần giải thích.
+
+## 0.1 — 20/11/2026 · Dữ liệu Excel → JSON
+- `scripts/build-data.js` (`npm run data`) → `public/data/` (mondai1–5.json, tong-hop.json, index.json). Id câu ổn định `m3-de05-q2`, `th-de22-q1`.
+- Bỏ chữ Hàn (tên đề → "Đề thi cũ NN" / "Đề dự đoán NN"), chuẩn hoá chỗ trống, tách năm, gộp từ trùng, nối câu ↔ từ vựng (1021/1272 câu).
+- Đính chính qua `scripts/dinh-chinh.js` (không sửa Excel): bỏ 3 câu Mondai 2 có 2 đáp án trùng; sửa câu th-de42-q8 (何でも→何も);
+  sửa Hán Việt / nghĩa: 生産, 成長, 販売 ×2, 原料, 気が長い, 食器, câu dịch そろそろ.
