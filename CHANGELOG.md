@@ -2,7 +2,7 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## 1.3 — 20/11/2026 · Furigana trên Hán tự (chưa deploy)
+## 1.3 — 20/11/2026 · Furigana trên Hán tự
 - `npm run data` tính sẵn furigana cho mọi câu hỏi / phương án / ví dụ / từ gần nghĩa bằng **kuromoji** (devDependency, chạy khi build)
   → `public/data/furigana.json` (3.624 câu/cụm, ~300 KB). Ghi đè bằng cách đọc chắc chắn: đáp án đề (Mondai 1: từ được hỏi;
   Mondai 2: phương án đúng), cách đọc trong sheet từ vựng (chỉ ở đúng ranh giới từ). Mondai 1: kuromoji khớp đáp án 307/310.

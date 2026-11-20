@@ -4,7 +4,7 @@
 > "Nhật ký phiên bản" (giữ bản cũ), cập nhật "Việc còn mở". Chi tiết: `CHANGELOG.md`, `git log`.
 
 ## Trạng thái hiện tại
-- **Phiên bản trên web:** **1.2** (20/11/2026: ôn câu sai / đánh dấu, PWA, giọng nữ, biểu đồ) — https://jlpt-n3-mondai.web.app (đã deploy; curl: trang + data 200, file riêng tư 404;
+- **Phiên bản trên web:** **1.3** (20/11/2026: furigana trên Hán tự) — https://jlpt-n3-mondai.web.app (đã deploy; curl: trang + data 200, file riêng tư 404;
   smoke test trên trang thật đạt hết).
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
@@ -14,7 +14,7 @@
 
 ## Nhật ký phiên bản (mới nhất ở trên)
 
-### 1.3 — 20/11/2026 · Furigana (chưa deploy lúc ghi)
+### 1.3 — 20/11/2026 · Furigana (đã deploy; curl + smoke test trang thật đạt, sw v2)
 - Người dùng xác nhận đăng nhập Google + PWA đều chạy; yêu cầu thêm furigana trên kanji.
 - Quyết định: tính furigana lúc build (kuromoji) thay vì trên web → nhẹ, chạy offline; ẩn ở từ được hỏi để không lộ đáp án M1/M2.
 - `npm run data` giờ cần `npm install` (kuromoji). `npm test` 51/51, smoke test đạt hết (thêm 3 kiểm tra furigana).
