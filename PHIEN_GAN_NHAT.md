@@ -4,7 +4,7 @@
 > "Nhật ký phiên bản" (giữ bản cũ), cập nhật "Việc còn mở". Chi tiết: `CHANGELOG.md`, `git log`.
 
 ## Trạng thái hiện tại
-- **Phiên bản trên web:** **1.0** (20/11/2026) — https://jlpt-n3-mondai.web.app (đã deploy; curl: trang + data 200, file riêng tư 404;
+- **Phiên bản trên web:** **1.1** (20/11/2026, font Klee One) — https://jlpt-n3-mondai.web.app (đã deploy; curl: trang + data 200, file riêng tư 404;
   smoke test trên trang thật đạt hết).
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
@@ -13,6 +13,9 @@
 - **Dữ liệu:** `npm run data` → phiên bản dữ liệu `ecf0d843b3`; progress bundle schema 1 (`n3mondai-progress`).
 
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### 1.1 — 20/11/2026 · Font Klee One cho chữ Nhật (đã deploy)
+- Người dùng yêu cầu đổi font tiếng Nhật sang Klee One. Thêm hướng dẫn lỗi auth/configuration-not-found (Authentication chưa bật).
 
 ### 1.0 — 20/11/2026 · Lưu tiến trình nhiều lớp + Firebase, lên web lần đầu
 Sao lưu bản 0.2: `_backup/v0.2-truoc-buoc4-luu-tien-trinh-2026-11-20/`

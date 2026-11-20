@@ -2,7 +2,7 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## 1.1 — 20/11/2026 · Font Klee One, thông báo lỗi đăng nhập (chưa deploy)
+## 1.1 — 20/11/2026 · Font Klee One, thông báo lỗi đăng nhập
 - Chữ tiếng Nhật dùng font **Klee One** (Google Fonts, 400/600) theo yêu cầu người dùng; BIZ UDMincho chỉ còn là font dự phòng hệ thống.
 - Lỗi `auth/configuration-not-found` (chưa bật Firebase Authentication) có hướng dẫn tiếng Việt.
 
