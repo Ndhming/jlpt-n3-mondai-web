@@ -396,3 +396,17 @@ rt{font-family:var(--jp);font-size:.42em;color:var(--muted);letter-spacing:0;fon
 body.no-furi rt{display:none}
 .furi-btn{min-width:38px;min-height:34px;font-size:15px;padding:2px;font-family:var(--jp)}
 .furi-btn[aria-pressed=true]{border-color:var(--pink-line);background:var(--pink-soft);color:var(--pink-text)}
+
+/* Điện thoại (≤600px): chữ Nhật to hơn, furigana sát chữ hơn (Klee One có khoảng trống phía trên khá lớn) */
+@media(max-width:600px){
+  .prompt{font-size:28px;line-height:2.05}
+  .prompt .keyword{font-size:38px}
+  .answer .jp{font-size:23px;line-height:1.85}
+  .answers.sentences .jp{font-size:19px;line-height:1.95}
+  .explain .head{font-size:28px}
+  .explain .example,.feedback .jp:not(.head){font-size:18px}
+  .entry .example{font-size:19px}
+  .flash .jp{line-height:1.8}
+  rt{font-size:.5em;transform:translateY(.42em)}
+  .prompt .keyword rt{font-size:.36em}
+}

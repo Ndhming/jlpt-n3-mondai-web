@@ -2,6 +2,11 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 1.4 — 20/11/2026 · Điện thoại: chữ Nhật to hơn, furigana sát chữ (chưa deploy)
+- Chỉ màn hình ≤600px: câu hỏi 24→28px, phương án 20→23px, câu Mondai 5 17→19px, ví dụ 18–19px; furigana .42→.5em và kéo xuống sát Hán tự
+  (Klee One có khoảng trống phía trên lớn). Máy tính không đổi.
+- `tests/e2e/shot-mobile.js`: chụp phóng to phần làm bài trên điện thoại để soát furigana / cỡ chữ.
+
 ## 1.3 — 20/11/2026 · Furigana trên Hán tự
 - `npm run data` tính sẵn furigana cho mọi câu hỏi / phương án / ví dụ / từ gần nghĩa bằng **kuromoji** (devDependency, chạy khi build)
   → `public/data/furigana.json` (3.624 câu/cụm, ~300 KB). Ghi đè bằng cách đọc chắc chắn: đáp án đề (Mondai 1: từ được hỏi;
