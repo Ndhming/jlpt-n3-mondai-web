@@ -4,7 +4,7 @@
 > "Nhật ký phiên bản" (giữ bản cũ), cập nhật "Việc còn mở". Chi tiết: `CHANGELOG.md`, `git log`.
 
 ## Trạng thái hiện tại
-- **Phiên bản trên web:** **1.1** (20/11/2026, font Klee One) — https://jlpt-n3-mondai.web.app (đã deploy; curl: trang + data 200, file riêng tư 404;
+- **Phiên bản trên web:** **1.2** (20/11/2026: ôn câu sai / đánh dấu, PWA, giọng nữ, biểu đồ) — https://jlpt-n3-mondai.web.app (đã deploy; curl: trang + data 200, file riêng tư 404;
   smoke test trên trang thật đạt hết).
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
@@ -14,7 +14,7 @@
 
 ## Nhật ký phiên bản (mới nhất ở trên)
 
-### 1.2 — 20/11/2026 · Bước 5 (chưa deploy lúc ghi)
+### 1.2 — 20/11/2026 · Bước 5 (đã deploy, curl + smoke test trang thật đạt, service worker đăng ký được)
 - Người dùng nói "tiếp tục" → làm cả 4 mục theo thứ tự đề xuất: ôn câu sai / đánh dấu → PWA → giọng nữ → biểu đồ.
 - Biểu đồ: dùng skill dataviz; cặp xanh lá / hồng trượt kiểm tra CVD ở nền tối → dùng xanh biển / hồng.
 - `npm test` 47/47, smoke test đạt hết (thêm kiểm tra 🔖, ôn câu sai, biểu đồ, service worker).

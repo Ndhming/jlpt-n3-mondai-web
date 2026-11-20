@@ -2,7 +2,7 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## 1.2 — 20/11/2026 · Bước 5: ôn câu sai / đánh dấu, PWA, giọng nữ, biểu đồ (chưa deploy)
+## 1.2 — 20/11/2026 · Bước 5: ôn câu sai / đánh dấu, PWA, giọng nữ, biểu đồ
 - **Ôn tập** (trang Luyện tập): "👾 Câu sai cần ôn" (lần làm gần nhất còn sai, làm đúng lại thì tự ra khỏi danh sách) và
   "🔖 Câu đã đánh dấu" (tối đa 20 câu mỗi lượt). Nút 🔖 khi làm bài (phím F) và trong danh sách câu sai ở trang Kết quả.
 - **PWA**: `manifest.webmanifest`, biểu tượng Chiikawa (`favicon.svg`, `icons/*.png`), `sw.js` (file web: mạng trước, mất mạng dùng bản lưu;
