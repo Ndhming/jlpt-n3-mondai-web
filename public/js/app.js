@@ -47,6 +47,17 @@
   /** Chữ Nhật có furigana (dữ liệu tính sẵn); opts: { underline, hide } — xem lib/ruby.js */
   const ruby = (text, opts) => root.N3Ruby.html(text, ctx.db && ctx.db.furigana[text], opts);
   const jpr = (text, cls = '') => `<span class="jp ${cls}" lang="ja">${ruby(text)}</span>`;
+  /** Từ vựng + cách đọc trong dữ liệu (ころ(ぶ)) → furigana nằm trên Hán tự, không còn ngoặc */
+  const wordRuby = (kanji, reading, cls = '') => `<span class="jp ${cls}" lang="ja">${root.N3Ruby.readingRuby(kanji, reading)}</span>`;
+  const synonymHTML = syn => `≒ ${syn.reading ? wordRuby(syn.word, syn.reading) : jpr(syn.word)}${syn.meaning ? ' · ' + esc(syn.meaning) : ''}`;
+  /** Mondai 1: từ được hỏi có furigana = phương án đúng (転んで + ころんで → 転[ころ]んで) */
+  function targetHTML(q) {
+    const range = rangeOf(q.prompt, q.target), segs = range && ctx.db.furigana[q.prompt];
+    const inside = (segs || []).filter(([st, l]) => st >= range[0] && st + l <= range[0] + range[1]).map(([st, l, r]) => [st - range[0], l, r]);
+    return root.N3Ruby.targetRuby(q.target, q.choices[q.answer - 1], inside);
+  }
+  /** Phương án đúng để hiện ở giải thích / danh sách: Mondai 1 hiện từ được hỏi kèm furigana */
+  const correctHTML = q => (q.mondai === 1 && hasKanji(q.target) ? targetHTML(q) : choiceHTML(q, q.choices[q.answer - 1], true));
   const rangeOf = (text, word) => { const i = word ? String(text).indexOf(word) : -1; return i >= 0 ? [i, word.length] : null; };
   const hasKanji = s => /[\p{Script=Han}]/u.test(s || '');
   const kanaOf = v => String(v.reading || '').replace(/[()（）～〜]/g, '');
@@ -377,11 +388,11 @@
     const correct = q.choices[q.answer - 1];
     const say = v ? kanaOf(v) : q.mondai === 1 ? correct : q.mondai === 2 ? q.target : correct;
     const strokes = Q.strokeWord(q, v);
-    let body = `<p><strong>Đáp án đúng: ${NUM[q.answer - 1]}</strong> <span class="jp" lang="ja">${choiceHTML(q, correct, true)}</span></p>`;
+    let body = `<p><strong>Đáp án đúng: ${NUM[q.answer - 1]}</strong> <span class="jp" lang="ja">${correctHTML(q)}</span></p>`;
     if (v) {
-      body += `<div class="explain"><p>${jp(v.kanji, 'head')} ${v.kanji !== kanaOf(v) ? jp(v.reading) : ''}${v.hanViet ? ` · <b>${esc(v.hanViet)}</b>` : ''}</p>
+      body += `<div class="explain"><p>${wordRuby(v.kanji, v.reading, 'head')}${v.hanViet ? ` · <b>${esc(v.hanViet)}</b>` : ''}</p>
         <p>${esc(v.meaning)}</p>
-        ${v.synonym ? `<p>≒ ${jpr(v.synonym.word)}${v.synonym.reading ? ` (${jp(v.synonym.reading)})` : ''}${v.synonym.meaning ? ` · ${esc(v.synonym.meaning)}` : ''}</p>` : ''}
+        ${v.synonym ? `<p>${synonymHTML(v.synonym)}</p>` : ''}
         ${v.examples ? `<p class="example">${jpr(v.examples[0].ja)}</p>${v.examples[0].vi ? `<p class="muted small">${esc(v.examples[0].vi)}</p>` : ''}` : ''}</div>`;
     }
     const actions = [button('♪ Nghe', 'say', `data-say="${esc(say)}"`, 'ghost'),
@@ -548,9 +559,9 @@
     return `<div class="srs-row">${counts.map((n, i) => `<div class="srs-cell"><small>${SRS_BADGE[i]}</small><strong>${n}</strong></div>`).join('')}</div>`;
   }
   function flashBack(word) {
-    return `<span class="reading jp" lang="ja">${esc(word.reading)}</span><span class="jp" lang="ja" style="font-size:22px">${esc(word.kanji)}</span>
+    return `${wordRuby(word.kanji, word.reading, 'head word')}
       <strong>${esc(word.hanViet)}${word.hanViet ? ' · ' : ''}${esc(word.meaning)}</strong>
-      ${word.synonym ? `<span>≒ ${jpr(word.synonym.word)}${word.synonym.meaning ? ' · ' + esc(word.synonym.meaning) : ''}</span>` : ''}
+      ${word.synonym ? `<span>${synonymHTML(word.synonym)}</span>` : ''}
       ${word.examples ? `<span class="jp" lang="ja">${ruby(word.examples[0].ja)}</span>${word.examples[0].vi ? `<span class="small">${esc(word.examples[0].vi)}</span>` : ''}` : ''}
       <small>Bấm để xem mặt trước</small>`;
   }
@@ -634,10 +645,10 @@
         const card = B().srs[w.id];
         const when = [...(w.years || []), ...(w.periods || [])].join(', ');
         return `<article class="panel entry m${w.mondai}"><div class="row"><div><span class="tag">Mondai ${w.mondai}</span>${when ? ` <span class="small muted">${esc(when)}</span>` : ''}${w.tags ? ` <span class="small muted">· ${esc(w.tags.join(', '))}</span>` : ''}
-          <h2 class="jp head" lang="ja">${esc(w.kanji)}</h2><p>${jp(w.reading)} · ${esc(w.romaji)}</p></div>
+          <h2>${wordRuby(w.kanji, w.reading, 'head')}</h2><p class="muted">${esc(w.romaji)}</p></div>
           <div class="row" style="gap:6px">${button('♪', 'say', `data-say="${esc(kanaOf(w))}" aria-label="Phát âm"`)}${hasKanji(w.kanji) ? button('✍️ Nét viết', 'strokes', `data-word="${esc(w.kanji)}"`) : ''}${button(card ? SRS_BADGE[SRS.badge(card)] : '+ Vào rương', 'add', `data-id="${esc(w.id)}" ${card ? 'disabled' : ''}`)}</div></div>
           <p><strong>${esc(w.hanViet)}</strong>${w.hanViet ? ' · ' : ''}${esc(w.meaning)}</p>
-          ${w.synonym ? `<p>≒ ${jpr(w.synonym.word)}${w.synonym.reading ? ` (${jp(w.synonym.reading)})` : ''}${w.synonym.meaning ? ' · ' + esc(w.synonym.meaning) : ''}</p>` : ''}
+          ${w.synonym ? `<p>${synonymHTML(w.synonym)}</p>` : ''}
           ${(w.examples || []).map(ex => `<p class="jp example" lang="ja">${ruby(ex.ja)}</p>${ex.vi ? `<p class="muted">${esc(ex.vi)}</p>` : ''}`).join('')}</article>`;
       }).join('');
   }
@@ -695,7 +706,7 @@
       if (!q || ![1, 2, 4].includes(q.mondai)) continue;
       const picks = P.qStats(B(), id).picks;
       for (const [k, n] of Object.entries(picks)) {
-        const pair = JSON.stringify([q.choices[q.answer - 1], q.choices[Number(k) - 1]]);
+        const pair = JSON.stringify([q.choices[q.answer - 1], q.choices[Number(k) - 1], q.mondai === 1 && hasKanji(q.target) ? q.target : '']);
         confusions.set(pair, (confusions.get(pair) || 0) + n);
       }
     }
@@ -713,11 +724,12 @@
       }).join('')}</section>
       <section class="panel"><div class="row"><h2>👾 Câu hay sai</h2>${misses.length ? button('🔁 Làm lại các câu này', 'retry-misses', '', 'primary') : ''}</div><div class="row chips" style="justify-content:flex-start;margin:6px 0">${chips}</div>${misses.length ? `<ol class="list">${misses.map(([id, s]) => {
         const q = ctx.db.questions.get(id);
-        return `<li><span class="tag">M${q.mondai}</span> <span class="jp" lang="ja">${promptHTML(q, true)}</span> → <span class="jp" lang="ja">${choiceHTML(q, q.choices[q.answer - 1], true)}</span> · <b>sai ${s.wrong}/${s.n} lần</b></li>`;
+        return `<li><span class="tag">M${q.mondai}</span> <span class="jp" lang="ja">${promptHTML(q, true)}</span> → <span class="jp" lang="ja">${correctHTML(q)}</span> · <b>sai ${s.wrong}/${s.n} lần</b></li>`;
       }).join('')}</ol>` : "<p class='muted'>Câu đã trả lời sai sẽ xuất hiện ở đây.</p>"}</section>
       <section class="panel"><h2>🔀 Cặp dễ nhầm</h2>${confusions.size ? `<p class="muted">Đáp án đúng → phương án đã chọn (Mondai 1, 2, 4)</p><ul class="list">${ranking(confusions, 8).map(([k, n]) => {
-        const [expected, selected] = JSON.parse(k);
-        return `<li><span class="jp" lang="ja">${esc(expected)} → ${esc(selected)}</span> · ${n} lần</li>`;
+        const [expected, selected, target] = JSON.parse(k);
+        const shown = target ? root.N3Ruby.targetRuby(target, expected) : esc(expected);
+        return `<li><span class="jp" lang="ja">${shown} → ${esc(selected)}</span> · ${n} lần</li>`;
       }).join('')}</ul>` : "<p class='muted'>Cặp từ và cách đọc bị nhầm sẽ xuất hiện ở đây.</p>"}</section>
     </div>`;
   }

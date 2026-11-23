@@ -189,6 +189,23 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   console.log('FURI TOGGLE', off);
   check(off === 'true · none · false' && await evalJs(`!document.body.classList.contains('no-furi')`), 'Nút ふ bật / tắt furigana');
 
+  // 6f) Bản 1.5: cách đọc nằm TRÊN chữ (<ruby>), không còn "ころ(ぶ)"; tiêu đề từ luôn có furigana kể cả khi tắt ふ
+  await evalJs(`N3App.handlers.set({dataset:{id:'m1-de01'}})`); await sleep(300);
+  await evalJs(`(() => { const s = N3App.session; N3App.recordAnswer(s.questions[s.index].answer); })()`); await sleep(300);
+  const fb15 = await evalJs(`(() => { const f = document.querySelector('.feedback'), clone = f.cloneNode(true);
+    clone.querySelectorAll('.example, .muted').forEach(e => e.remove());
+    const head = f.querySelector('.explain .head'), ans = f.querySelector('p strong + .jp');
+    return JSON.stringify({ id: N3App.session.questions[N3App.session.index].id, ruby: f.querySelectorAll('ruby').length, paren: /[ぁ-んァ-ン][(（]/.test(clone.textContent),
+      head: head && head.innerHTML, ans: ans && ans.innerHTML });
+  })()`);
+  console.log('FURI 1.5', fb15);
+  const f15 = JSON.parse(fb15);
+  check(f15.ruby > 0 && !f15.paren && /<rt>/.test(f15.head) && /<rt>/.test(f15.ans), 'Giải thích M1: tiêu đề từ + "Đáp án đúng" có furigana trên chữ, không còn ngoặc');
+  await click('.furi-btn'); await sleep(200);
+  const headOff = await evalJs(`getComputedStyle(document.querySelector('.explain .head rt')).display`);
+  await click('.furi-btn'); await sleep(200);
+  check(headOff !== 'none', 'Tắt ふ: tiêu đề từ trong phần giải thích vẫn có furigana');
+
   // 7) Mondai 5 (câu cách dùng) và Mondai 3
   await evalJs(`N3App.handlers.random({dataset:{mode:'5'}})`); await sleep(300);
   console.log('M5', await evalJs(`document.getElementById('quizPrompt').innerText + ' | gạch chân trong đáp án: ' + document.querySelectorAll('.answers.sentences u').length`));

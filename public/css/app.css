@@ -171,7 +171,7 @@ u{text-decoration-thickness:1px;text-underline-offset:.17em;text-decoration-skip
 .flash{width:100%;min-height:290px;text-align:center;display:grid;place-content:center;gap:10px;touch-action:pan-y;user-select:none;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:24px;box-shadow:var(--pop);padding:20px}
 .flash:hover{border-color:var(--pink-line)}
 .flash .big{font-size:clamp(46px,10vw,74px);line-height:1.2}
-.flash .reading{font-size:clamp(24px,5vw,34px);color:var(--pink-text)}
+.flash .word{font-size:clamp(40px,9vw,56px);line-height:1.6}
 .flash small{color:var(--muted)}
 .srs-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .srs-cell{border:2px solid var(--line);border-radius:14px;padding:8px;text-align:center;background:var(--paper)}
@@ -389,11 +389,15 @@ details summary{cursor:pointer;color:var(--muted);font-weight:700;margin-top:8px
 
 /* Furigana (ruby) — font Klee One giống chữ chính; tắt bằng nút ふ / Cài đặt (body.no-furi) */
 ruby{ruby-position:over}
-rt{font-family:var(--jp);font-size:.42em;color:var(--muted);letter-spacing:0;font-weight:400;line-height:1;user-select:none}
+rt{font-family:var(--jp);font-size:max(.42em,10px);color:var(--muted);letter-spacing:0;font-weight:400;line-height:1;user-select:none}
 .prompt{line-height:1.95}
 .answer .jp{line-height:1.8}
 .prompt .keyword rt{font-size:.32em}
 body.no-furi rt{display:none}
+/* Tiêu đề từ (giải thích, mặt sau flashcard, Từ điển): cách đọc là nội dung chính → luôn hiện, furigana nhỏ sát chữ */
+.jp.head{line-height:1.7}
+.head rt{font-size:.45em;color:var(--pink-text);transform:translateY(.3em)}
+body.no-furi .head rt{display:ruby-text}
 .furi-btn{min-width:38px;min-height:34px;font-size:15px;padding:2px;font-family:var(--jp)}
 .furi-btn[aria-pressed=true]{border-color:var(--pink-line);background:var(--pink-soft);color:var(--pink-text)}
 
@@ -407,6 +411,6 @@ body.no-furi rt{display:none}
   .explain .example,.feedback .jp:not(.head){font-size:18px}
   .entry .example{font-size:19px}
   .flash .jp{line-height:1.8}
-  rt{font-size:.5em;transform:translateY(.42em)}
+  rt{font-size:max(.5em,10px);transform:translateY(.42em)}
   .prompt .keyword rt{font-size:.36em}
 }

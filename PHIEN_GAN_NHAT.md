@@ -4,15 +4,22 @@
 > "Nhật ký phiên bản" (giữ bản cũ), cập nhật "Việc còn mở". Chi tiết: `CHANGELOG.md`, `git log`.
 
 ## Trạng thái hiện tại
-- **Phiên bản trên web:** **1.4** (20/11/2026: điện thoại — chữ Nhật to hơn, furigana sát chữ) — https://jlpt-n3-mondai.web.app (đã deploy; curl: trang + data 200, file riêng tư 404;
-  smoke test trên trang thật đạt hết).
+- **Phiên bản trên web:** **1.4** — https://jlpt-n3-mondai.web.app. **Bản 1.5 đã commit, chờ người dùng `! npm run deploy`.**
+- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5 xong.
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
-- **Test:** `npm test` 51/51; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
+- **Test:** `npm test` 56/56; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
 - **Dữ liệu:** `npm run data` → phiên bản dữ liệu `ecf0d843b3`; progress bundle schema 1 (`n3mondai-progress`).
 
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### 1.5 — 23/11/2026 · P1: furigana nằm trên chữ (chưa deploy)
+- Người dùng đưa 2 file kế hoạch nâng cấp 2.0 (đã chép vào `docs/nang-cap-2.0/`, FLOW bản mới 1.272 câu), đồng ý kế hoạch P1.
+- `readingRuby` căn theo ngoặc của cách đọc; tiêu đề từ luôn có furigana. Câu M1 "Đáp án đúng": ưu tiên căn bằng đáp án
+  (đúng chắc chắn), chỉ dùng furigana.json khi không căn được — ngược thứ tự trong prompt nhưng an toàn hơn.
+- Còn thấy (có từ bản 1.3, chưa sửa): furigana dài trên từ ngắn làm giãn chữ (vd 東 京 trong ví dụ M3 trên điện thoại).
+- Ảnh soát: chạy `node tests/e2e/shot-mobile.js <url> <thư mục> m1-de01,…,m5-de01 --size=390x844|1366x768 [--dark] --flash`.
 
 ### 1.4 — 20/11/2026 · Điện thoại: chữ to hơn, furigana sát Hán tự (đã deploy)
 - Người dùng: furigana bay cao, muốn chữ to hơn, chỉ trên điện thoại → CSS @media(max-width:600px). Soát bằng tests/e2e/shot-mobile.js.

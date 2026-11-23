@@ -9,7 +9,7 @@
  * Danh sách APP_SHELL phải khớp các file trong index.html. Đổi danh sách → tăng VERSION.
  * Gỡ service worker: xoá file này rồi deploy, trình duyệt nhận 404 và tự gỡ.
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const APP_CACHE = 'n3-app-' + VERSION;
 const CDN_CACHE = 'n3-cdn-' + VERSION;
 const NETWORK_TIMEOUT_MS = 4000;

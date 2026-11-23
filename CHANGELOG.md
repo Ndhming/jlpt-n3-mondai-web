@@ -2,6 +2,17 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 1.5 — 23/11/2026 · Furigana nằm trên chữ ở mọi chỗ hiện cách đọc
+- Lỗi người dùng báo: phần giải thích hiện "転ぶ ころ(ぶ)": cách đọc nằm ngang hàng, còn dấu ngoặc.
+- `js/lib/ruby.js`: thêm `alignWord` / `readingRuby` (căn cách đọc theo cấu trúc ngoặc: 転[ころ]ぶ, 受[う]け付[つ]ける, ～限[かぎ]り,
+  一般[いっぱん](に); không căn được → một khối furigana cho cả từ, bỏ ngoặc) và `targetRuby` (Mondai 1: từ được hỏi có furigana = phương án đúng).
+  Quét dữ liệu thật: 954 từ + từ gần nghĩa và mọi câu Mondai 1 đều căn được.
+- Thay ở: giải thích sau khi trả lời (tiêu đề từ, từ gần nghĩa Mondai 4), mặt sau flashcard, Từ điển, "Đáp án đúng" Mondai 1
+  (hiện 転んで có ころ trên 転 thay vì chỉ kana), Nhật ký (câu hay sai, cặp dễ nhầm Mondai 1).
+- CSS: tiêu đề từ (`.head`) luôn có furigana (kể cả khi tắt ふ) màu hồng, ~0.45em sát chữ; furigana tối thiểu 10px (trước đây ~7px ở dòng "Đáp án đúng" trên máy tính).
+- Test: `tests/ruby.test.js` (5 test, 25+ trường hợp), smoke e2e thêm 2 kiểm tra; `shot-mobile.js` nhận `--size=WxH --dark --flash`.
+- Service worker v3.
+
 ## 1.4 — 20/11/2026 · Điện thoại: chữ Nhật to hơn, furigana sát chữ
 - Chỉ màn hình ≤600px: câu hỏi 24→28px, phương án 20→23px, câu Mondai 5 17→19px, ví dụ 18–19px; furigana .42→.5em và kéo xuống sát Hán tự
   (Klee One có khoảng trống phía trên lớn). Máy tính không đổi.
