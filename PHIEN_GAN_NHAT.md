@@ -10,9 +10,18 @@
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
 - **Test:** `npm test` 56/56; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
-- **Dữ liệu:** `npm run data` → phiên bản dữ liệu `ecf0d843b3`; progress bundle schema 1 (`n3mondai-progress`).
+- **Dữ liệu:** `npm run data` → phiên bản dữ liệu `2e384db9a4`; progress bundle schema 1 (`n3mondai-progress`).
+- **Đang làm P2 (bản 1.6, chưa lên web):** xong phần A (dịch + công cụ duyệt), CHƯA làm phần B (hiển thị). Xem mục dưới.
 
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### 1.6 (đang làm) — 23/11/2026 · P2 phần A: dịch câu đề, chờ người dùng duyệt
+- Người dùng yêu cầu tải skill `viet-nhu-nguoi` (đã đọc, chỉ là hướng dẫn + script Python cục bộ) → `.claude/skills/viet-nhu-nguoi/`.
+- Claude đã dịch đủ 1.272 câu vào `scripts/dich-cau-de.json` (4 câu có ghiChu: th-de30-q7, th-de31-q3, th-de42-q2, th-de46-q5).
+- Công cụ: `npm run dich -- khung|lo [n] [mondai]|ghi <file>|thongke`; `npm run dich:xuat` → `tai-nguyen/duyet-dich.xlsx`
+  (không ghi đè nếu đã có file, trừ `-- --ghi-de`); `npm run dich:nhap` đọc lại. `build-data.js` chỉ gắn `q.vi` cho câu `duyet: true`.
+- Việc tiếp: phần B (hiện "🇻🇳 …" sau khi trả lời, trang Kết quả / Câu sai / Đánh dấu, công tắc Cài đặt, e2e, ảnh chụp, sw VERSION).
+  Người dùng duyệt xong Mondai nào → `npm run dich:nhap` → `npm run data` → deploy.
 
 ### 1.5 — 23/11/2026 · P1: furigana nằm trên chữ (đã deploy)
 - Người dùng đưa 2 file kế hoạch nâng cấp 2.0 (đã chép vào `docs/nang-cap-2.0/`, FLOW bản mới 1.272 câu), đồng ý kế hoạch P1.

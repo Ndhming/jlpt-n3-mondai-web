@@ -19,6 +19,8 @@ const kuromoji = require('kuromoji');
 const F = require('./lib/furigana.js');
 const P = require('./lib/mondai-parse.js');
 const FIX = require('./dinh-chinh.js');
+const DICH = require('./lib/dich.js');
+const DICH_FILE = path.join(__dirname, 'dich-cau-de.json');
 
 const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'tai-nguyen', 'mondai-xlsx');
@@ -332,6 +334,14 @@ async function main() {
     }
   }
 
+  // 4a) Bản dịch câu đề: chỉ câu người dùng đã duyệt (scripts/dich-cau-de.json, duyet: true)
+  const dichMap = fs.existsSync(DICH_FILE) ? JSON.parse(fs.readFileSync(DICH_FILE, 'utf8')) : {};
+  let viCount = 0;
+  for (const data of Object.values(outputs)) for (const s of data.sets) for (const q of s.questions) {
+    const vi = DICH.approvedText(dichMap, q.id);
+    if (vi) { q.vi = vi; viCount++; }
+  }
+
   // 4b) Furigana cho mọi câu / phương án / ví dụ có Hán tự
   outputs['furigana.json'] = await buildFurigana(outputs);
   index.furigana = 'furigana.json';
@@ -355,6 +365,7 @@ async function main() {
   }
   console.log(`  Tổng hợp: ${index.tongHop.questions} câu / ${index.tongHop.sets} đề`);
   console.log(`  Câu hỏi nối được với từ vựng: ${linked}/${total}`);
+  console.log(`  Dịch đã duyệt: ${viCount}/${total.toLocaleString('vi-VN')}`);
   if (skipped.length) { console.log(`Bỏ qua theo dinh-chinh.js (${skipped.length}):`); skipped.forEach(s => console.log('  - ' + s)); }
   const fr = furiganaReport;
   console.log(`  Furigana: ${fr.texts} câu/cụm có Hán tự · Mondai 1: kuromoji khớp đáp án ${fr.m1Checked - fr.m1Mismatch.length}/${fr.m1Checked} từ được hỏi (chỗ lệch đã ghi đè bằng đáp án)`);

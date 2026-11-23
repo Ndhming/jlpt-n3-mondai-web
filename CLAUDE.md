@@ -24,3 +24,5 @@ Người dùng nói tiếng Việt — trả lời, bình luận code và chữ 
 - `impeccable` — thiết kế / polish / audit giao diện (bên thứ ba; **không chạy file .exe nó tự tải**, chỉ đọc hướng dẫn).
 - `ui-ux-pro-max` — tra cứu style, bảng màu, font, UX guideline.
 - `n3-mondai-web-dev` — quy trình làm việc của project này.
+- `viet-nhu-nguoi` — viết / dịch tiếng Việt tự nhiên (bên thứ ba, MIT, github.com/anhnx000/viet-nhu-nguoi; tải 23/11/2026).
+  Dùng khi dịch câu đề hoặc viết chữ giao diện. Script Python của nó cần `python3` (máy này chưa cài).
