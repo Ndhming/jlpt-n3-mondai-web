@@ -4,7 +4,7 @@
 > "Nhật ký phiên bản" (giữ bản cũ), cập nhật "Việc còn mở". Chi tiết: `CHANGELOG.md`, `git log`.
 
 ## Trạng thái hiện tại
-- **Phiên bản trên web:** **1.4** — https://jlpt-n3-mondai.web.app. **Bản 1.5 đã commit, chờ người dùng `! npm run deploy`.**
+- **Phiên bản trên web:** **1.5** (23/11/2026: furigana nằm trên chữ) — https://jlpt-n3-mondai.web.app (đã deploy; curl: trang + data 200, file riêng tư 404, sw v3; smoke test trên trang thật đạt hết).
 - **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5 xong.
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
@@ -14,7 +14,7 @@
 
 ## Nhật ký phiên bản (mới nhất ở trên)
 
-### 1.5 — 23/11/2026 · P1: furigana nằm trên chữ (chưa deploy)
+### 1.5 — 23/11/2026 · P1: furigana nằm trên chữ (đã deploy)
 - Người dùng đưa 2 file kế hoạch nâng cấp 2.0 (đã chép vào `docs/nang-cap-2.0/`, FLOW bản mới 1.272 câu), đồng ý kế hoạch P1.
 - `readingRuby` căn theo ngoặc của cách đọc; tiêu đề từ luôn có furigana. Câu M1 "Đáp án đúng": ưu tiên căn bằng đáp án
   (đúng chắc chắn), chỉ dùng furigana.json khi không căn được — ngược thứ tự trong prompt nhưng an toàn hơn.
