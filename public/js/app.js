@@ -73,6 +73,42 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
   }
   function addDaily(field, n) { P.addDaily(B(), dev(), today(), field, n); }
+
+  // ---------------------------------------------------------------------------
+  // Thời gian học thực (bản 2.0): đếm ở trang làm bài / flashcard / tự viết, khi tab hiện và có thao tác trong 60 giây.
+  // Cộng dồn trong bộ nhớ, ghi vào daily.sec mỗi ≥ 30 giây hoặc khi rời trang (đỡ đồng bộ lên mây liên tục).
+  // ---------------------------------------------------------------------------
+  const ST = root.N3StudyTime;
+  const study = { clock: ST.create(), pending: 0 };
+  function studying() {
+    if (document.getElementById('strokeDialog').open) return !!(root.N3Strokes && root.N3Strokes._state.tab === 'write');
+    if (document.getElementById('gateDialog') && document.getElementById('gateDialog').open) return false;
+    if (ctx.page === 'quiz') return !!(ctx.session && !ctx.session.finished);
+    return ctx.page === 'flash';
+  }
+  const todaySec = () => P.dayTotals(B(), today()).sec + study.pending;
+  function commitStudy() {
+    if (!study.pending) return;
+    addDaily('sec', study.pending);
+    study.pending = 0;
+    changed();
+    const p = ST.progress(todaySec(), S().dailyMin);
+    if (p.done && Store.local.celebrated !== today()) {
+      Store.local.celebrated = today();
+      Store.saveLocal();
+      toast(`🎉 Đủ ${p.goal} phút hôm nay! ${crew().name} vỗ tay nè~`);
+      announce(`Đã học đủ ${p.goal} phút hôm nay.`);
+    }
+  }
+  function studyTick() {
+    const sec = ST.tick(study.clock, Date.now(), { visible: document.visibilityState === 'visible', studying: studying() });
+    if (!sec) return;
+    study.pending += sec;
+    if (study.pending >= 30) commitStudy();
+  }
+  ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(type =>
+    document.addEventListener(type, () => ST.input(study.clock, Date.now()), { capture: true, passive: true }));
+  setInterval(studyTick, 5000);
   function gainExp(n) {
     const before = level();
     addDaily('exp', n);
@@ -152,10 +188,19 @@
     </div></div>`;
   }
 
+  /** Vòng tròn phút đã học hôm nay / mục tiêu phút */
+  function todayRing() {
+    const p = ST.progress(todaySec(), S().dailyMin), r = 26, len = 2 * Math.PI * r;
+    return `<div class="today-ring" role="img" aria-label="Hôm nay đã học ${p.min} trên ${p.goal} phút">
+      <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle class="ring-bg" cx="32" cy="32" r="${r}"/>
+      <circle class="ring-fg${p.done ? ' done' : ''}" cx="32" cy="32" r="${r}" stroke-dasharray="${len.toFixed(1)}" stroke-dashoffset="${(len * (1 - p.pct / 100)).toFixed(1)}" transform="rotate(-90 32 32)"/></svg>
+      <span><strong>${p.min}<small>/${p.goal}</small></strong><small class="muted">${p.done ? 'Đủ mục tiêu! 🎉' : 'phút học'}</small></span></div>`;
+  }
+
   function metrics() {
-    const n = todayCount(), goal = S().goal, acc = accuracy();
+    const n = todayCount(), acc = accuracy();
     return `<div class="metrics">
-      <div class="panel metric"><span class="small muted">📜 Nhật ký hôm nay</span><strong>${n}/${goal}</strong><small class="muted">${n >= goal ? 'Hoàn thành mục tiêu! 🎉' : 'lượt học'}</small>${progress(n, goal, 'Mục tiêu hôm nay')}</div>
+      <div class="panel metric metric-today"><span class="small muted">⏱️ Hôm nay</span>${todayRing()}<small class="muted">${n} lượt · ${P.dayTotals(B(), today()).w} chữ viết</small></div>
       <div class="panel metric"><span class="small muted">🔥 Chuỗi học</span><strong>${streakDays()}</strong><small class="muted">ngày liên tiếp</small></div>
       <div class="panel metric"><span class="small muted">🎯 Độ chính xác</span><strong>${acc ? acc.pct + '%' : '—'}</strong><small class="muted">trắc nghiệm</small></div>
       <div class="panel metric"><span class="small muted">🃏 Thẻ đến hạn</span><strong>${dueIds().length}</strong><small class="muted">${Object.keys(B().srs).length} thẻ trong rương</small></div>
@@ -721,13 +766,17 @@
       }
     }
     const ranking = (map, n) => [...map].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, n);
-    const goal = S().goal, misses = missList(10, ctx.statsMondai), t = totals();
+    const goalMin = S().dailyMin, misses = missList(10, ctx.statsMondai), t = totals();
     const chips = [0, 1, 2, 3, 4, 5].map(m => `<button class="chip-btn" data-action="stats-filter" data-mode="${m}" aria-pressed="${(ctx.statsMondai || 0) === m}">${m ? 'M' + m : 'Tất cả'}</button>`).join('');
     return `${title('📜 Nhật ký hàng hải', 'Thói quen học, độ chính xác từng đảo và những câu cần ôn.')}${metrics()}
     <div class="section stack">
       <section class="panel"><h2>📈 Tiến bộ 30 ngày</h2><p class="muted">Số câu đã làm mỗi ngày, chia đúng / sai. Rê chuột hoặc chạm vào cột để xem số.</p>${dailyChart(30)}</section>
-      <section class="panel"><h2>🗓️ Hoạt động 28 ngày</h2><p class="muted">Ô càng hồng càng nhiều lượt học. Từ cũ đến mới. Tổng: ${t.a} câu · ${t.v} thẻ · ${t.pc} 🍅 (${t.pm} phút).</p><div class="strip" role="list">
-      ${U.lastDays(28).map(date => { const n = P.activity(B(), date); return `<span role="listitem" class="day" data-lv="${n ? (n >= goal ? 3 : n >= Math.ceil(goal / 2) ? 2 : 1) : 0}" title="${date}: ${n} lượt"><span class="sr">${date}, ${n} lượt học</span></span>`; }).join('')}</div></section>
+      <section class="panel"><h2>🗓️ Hoạt động 28 ngày</h2><p class="muted">Ô càng hồng càng nhiều phút học (đậm nhất = đủ ${goalMin} phút). Từ cũ đến mới. Tổng: ${Math.floor(t.sec / 60)} phút học thực · ${t.a} câu · ${t.v} thẻ · ${t.w} chữ viết · ${t.pc} 🍅 (${t.pm} phút).</p><div class="strip" role="list">
+      ${U.lastDays(28).map(date => {
+        const d = P.dayTotals(B(), date), min = Math.floor(d.sec / 60), n = d.a + d.v;
+        const lv = min >= goalMin ? 3 : min >= Math.ceil(goalMin / 2) ? 2 : (min || n) ? 1 : 0;
+        return `<span role="listitem" class="day" data-lv="${lv}" title="${date}: ${min} phút · ${n} lượt"><span class="sr">${date}, ${min} phút, ${n} lượt học</span></span>`;
+      }).join('')}</div></section>
       <section class="panel"><h2>🏝️ Độ chính xác theo đảo</h2>${[1, 2, 3, 4, 5].map(m => {
         const acc = accuracy(m), info = ctx.db.mondai[m].info;
         return `<div class="setting"><div class="row"><span>${A.ISLANDS[m].flag} Mondai ${m} · ${esc(info.vi)} ${starHTML(islandStars(m))}</span><strong>${acc ? acc.pct + '% · ' + acc.n + ' lượt' : 'Chưa luyện'}</strong></div>${acc ? progress(acc.pct, 100, info.vi) : ''}</div>`;
@@ -820,6 +869,8 @@
   }
   function navigate(next, param) {
     if (!ctx.pages[next]) return;
+    studyTick();
+    commitStudy();
     ctx.page = next;
     if (param !== undefined) ctx.param = param;
     render();
@@ -1047,7 +1098,7 @@
     review(dx > 0);
   });
   // Lưu thời gian làm bài khi rời trang (đồng hồ tạm dừng khi trang đóng)
-  const saveClock = () => { if (ctx.session && !ctx.session.finished) { persistSession(); Store.flush(); } };
+  const saveClock = () => { studyTick(); commitStudy(); if (ctx.session && !ctx.session.finished) persistSession(); Store.flush(); };
   root.addEventListener('pagehide', saveClock);
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveClock(); });
   Store.subscribe(source => { if (source === 'external') onExternalChange(); });

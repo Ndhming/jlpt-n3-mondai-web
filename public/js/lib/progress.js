@@ -391,7 +391,8 @@
 
   /** Số lượt học trong ngày (câu trả lời + thẻ ôn) */
   const activity = (b, day) => { const d = dayTotals(b, day); return d.a + d.v; };
-  const activeDays = b => new Set(Object.keys(b.daily).filter(day => activity(b, day) > 0));
+  /** Ngày có học: có lượt (câu / thẻ), hoặc học thực ≥ 1 phút, hoặc tự viết xong chữ (bản 2.0) */
+  const activeDays = b => new Set(Object.keys(b.daily).filter(day => { const d = dayTotals(b, day); return d.a + d.v > 0 || d.sec >= 60 || d.w > 0; }));
 
   function qStats(b, qid) {
     const e = b.q[qid];

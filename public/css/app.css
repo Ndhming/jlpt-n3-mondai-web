@@ -78,6 +78,15 @@ main{min-height:70vh;padding-top:26px;padding-bottom:54px}
 .metrics{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:12px}
 .metric{min-height:112px;padding:15px}
 .metric strong{font-size:24px;display:block;line-height:1.25;margin:4px 0 1px;letter-spacing:-.04em}
+.today-ring{display:flex;align-items:center;gap:10px;margin:4px 0 2px}
+.today-ring svg{flex:none}
+.today-ring .ring-bg{fill:none;stroke:var(--line);stroke-width:7}
+.today-ring .ring-fg{fill:none;stroke:var(--pink);stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset .5s}
+.today-ring .ring-fg.done{stroke:var(--green)}
+.today-ring strong{margin:0}
+.today-ring strong small{font-size:14px;color:var(--muted);font-weight:700;letter-spacing:0}
+.today-ring span>small{display:block}
+@media(max-width:490px){.today-ring{gap:8px}.today-ring svg{width:50px;height:50px}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-weight:800;z-index:9;transition:transform .25s,opacity .25s;opacity:0;pointer-events:none;white-space:nowrap}
 .toast.show{transform:translate(-50%,0);opacity:1}
 main:focus{outline:none}

@@ -333,3 +333,13 @@ test('cloud: bundle schema 2 lớn (đủ 1.272 câu, 954 thẻ, 800 ngày, 2.00
   assert.ok(fit.json.length <= 900000, 'kích thước ' + fit.json.length);
   console.log('    kích thước bundle lớn:', Math.round(JSON.stringify(P.normalize(b)).length / 1024), 'KB → sau fitSize', Math.round(fit.json.length / 1024), 'KB');
 });
+
+test('activeDays (chuỗi ngày): tính cả ngày chỉ học ≥ 1 phút hoặc chỉ tự viết', () => {
+  const b = P.empty();
+  P.addDaily(b, 'A', '2026-11-20', 'a', 1);
+  P.addDaily(b, 'A', '2026-11-21', 'sec', 59);
+  P.addDaily(b, 'A', '2026-11-22', 'sec', 60);
+  P.addDaily(b, 'A', '2026-11-23', 'w', 1);
+  P.addDaily(b, 'A', '2026-11-24', 'pc', 1);
+  assert.deepEqual([...P.activeDays(b)].sort(), ['2026-11-20', '2026-11-22', '2026-11-23']);
+});
