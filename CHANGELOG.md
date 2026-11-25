@@ -2,7 +2,7 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## 1.7 — 25/11/2026 · Khung tự viết Kanji (P3) (chưa lên web)
+## 1.7 — 25/11/2026 · Khung tự viết Kanji (P3) (đã lên web)
 - **Hộp thoại Nét viết có 2 tab:** "👀 Xem nét" (hoạt ảnh như cũ) và "✍️ Tự viết". Từ có nhiều Kanji thì hiện "Chữ 1/2" và nút ‹ › để chuyển chữ.
 - **Khung vẽ:** canvas vuông có lưới 田 mờ, nét vẽ rõ theo devicePixelRatio, rộng tối đa 320px trên điện thoại và 360px trên máy tính (màn hình thấp thì tự thu nhỏ).
   Vẽ được bằng chuột, cảm ứng và bút (Pointer Events); trang không cuộn khi đang vẽ; nét mượt (nối quadratic).

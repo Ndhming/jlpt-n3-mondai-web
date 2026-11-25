@@ -4,8 +4,8 @@
 > "Nhật ký phiên bản" (giữ bản cũ), cập nhật "Việc còn mở". Chi tiết: `CHANGELOG.md`, `git log`.
 
 ## Trạng thái hiện tại
-- **Phiên bản trên web:** **1.6.2** (25/11/2026: 1.6.1 dòng "Dịch câu →" + 1.6.2 sửa giao diện điện thoại của Gemini) — https://jlpt-n3-mondai.web.app (người dùng tự deploy; Claude kiểm tra: curl trang + data + stroke-match.js 200, file riêng tư 404, sw v6, smoke test trang thật đạt hết, ảnh 390px header không tràn).
-- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 xong (chưa deploy). Tiếp theo: P4 (đăng nhập bắt buộc + wizard, bản 2.0).
+- **Phiên bản trên web:** **1.7** (25/11/2026: khung tự viết Kanji) — https://jlpt-n3-mondai.web.app (người dùng deploy; Claude kiểm tra: curl trang + strokes.js + stroke-match.js + data 200, file riêng tư 404, sw v7 (lần curl đầu ngay sau deploy còn thấy v6 do bộ đệm, curl lại là v7), smoke.js + viet.js chạy trên trang thật đạt hết).
+- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 xong, đã deploy. Tiếp theo: P4 (đăng nhập bắt buộc + wizard, bản 2.0).
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
@@ -17,11 +17,11 @@
 | Chat | Ngày | File / phần | Trạng thái |
 |---|---|---|---|
 | Gemini 4 Neon | 25/11/2026 | `public/css/app.css` (giao diện điện thoại: header ≤490px, ô nhập 16px, hero, nút Pomodoro nổi, vùng bấm checkbox, ẩn `.kbd-hint` trên cảm ứng), `public/js/app.js` (bọc dòng phím tắt trong `.kbd-hint`) | xong (bản 1.6.2), Claude commit hộ, đã deploy |
-| Claude Opus 5.5 | 25/11/2026 | P3 (bản 1.7): `public/js/lib/stroke-match.js`, `public/js/strokes.js` (viết lại), `public/css/app.css` (khối "Tự viết Kanji"), `public/index.html` (hộp thoại 2 tab), `public/js/app.js` (lối vào ✍️, nền hộp thoại), `public/js/store.js` (writeHint), `public/js/lib/progress.js` (daily.w), `public/sw.js` v7, `tests/`, `scripts/tai-kanjivg-fixture.js`, `package.json` (e2e) | xong, đã commit, **chưa deploy** |
+| Claude Opus 5.5 | 25/11/2026 | P3 (bản 1.7): `public/js/lib/stroke-match.js`, `public/js/strokes.js` (viết lại), `public/css/app.css` (khối "Tự viết Kanji"), `public/index.html` (hộp thoại 2 tab), `public/js/app.js` (lối vào ✍️, nền hộp thoại), `public/js/store.js` (writeHint), `public/js/lib/progress.js` (daily.w), `public/sw.js` v7, `tests/`, `scripts/tai-kanjivg-fixture.js`, `package.json` (e2e) | xong, đã deploy 25/11/2026 |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
 
-### 1.7 (xong, chưa lên web) — 25/11/2026 · P3 phần giao diện: khung tự viết Kanji (Claude Opus 5.5)
+### 1.7 (đã deploy) — 25/11/2026 · P3 phần giao diện: khung tự viết Kanji (Claude Opus 5.5)
 - Sao lưu: `_backup/v1.6.2-truoc-p3-giao-dien-2026-11-25/` (toàn bộ `public/` bản 1.6.2).
 - `strokes.js` viết lại: 2 tab (role=tablist, phím ← →), tab Tự viết = SVG (lưới, mẫu mờ, nét đúng + số) chồng canvas (nét đang vẽ).
   API: `N3Strokes.open(word, { tab: 'write' })`, `busy()` (app.js không đóng hộp thoại khi pointerup rơi ra nền), `_state`, `_refPoints(i)` cho e2e.
