@@ -35,7 +35,7 @@ small,.small{font-size:12px}
 svg.chii{width:100%;height:100%;display:block}
 
 /* Header + HUD */
-header{background:var(--paper);border-bottom:2px solid var(--line);position:sticky;top:0;z-index:5}
+header{background:var(--paper);border-bottom:2px solid var(--line);position:sticky;top:0;z-index:6}
 .top{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:14px}
 .brand{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;text-align:left;line-height:1.15}
 .avatar{width:42px;height:42px;border-radius:14px;background:var(--pink-soft);border:2px solid var(--pink-line);padding:2px;flex:none}
@@ -273,24 +273,6 @@ body[data-page=garden] .pomo-fab,body[data-page=home] .pomo-fab,body[data-page=q
 .home-bottom .tree-big{width:120px;height:120px}
 .nav-long{display:inline}
 
-@media(max-width:1280px){.brand small{display:none}}
-@media(max-width:1180px){.nav-long{display:none}.hud .chip.berry{display:none}nav button{padding-inline:7px;font-size:13px}.top{gap:8px}}
-@media(max-width:1000px){.home-top,.home-bottom{grid-template-columns:1fr}.pomo-mini{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"head head" "dial go" "dial open";align-items:center;column-gap:16px}.pomo-mini>.row{grid-area:head}.pomo-mini .pomo-dial{grid-area:dial;margin:4px 0}.pomo-mini>[data-action=pomo-toggle]{grid-area:go}.pomo-mini>[data-action=garden-go]{grid-area:open}.home-bottom .tree-card{display:grid}.cards{grid-template-columns:repeat(3,minmax(0,1fr))}nav button{padding-inline:8px}.hud .xp,.hud .lvtext{display:none}.metrics{grid-template-columns:1fr 1fr}}
-@media(max-width:860px){.garden-grid{grid-template-columns:1fr}}
-@media(max-width:900px){.pomo-fab{right:12px;bottom:calc(72px + env(safe-area-inset-bottom));padding:4px 10px 4px 4px}.pomo-fab .fab-main{width:42px;height:42px}.pomo-fab .fab-clock strong{font-size:15px}.big-btn{min-width:0;flex:1}.pomo-clock{font-size:40px}.hud .chip:not(.lv){padding-inline:7px}
-  .top{min-height:58px}.wrap{padding-inline:16px}main{padding-top:16px;padding-bottom:28px}
-  nav{position:fixed;z-index:6;inset:auto 0 0;justify-content:space-around;gap:0;background:var(--paper);border-top:2px solid var(--line);padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
-  nav button{flex:1;padding:3px 2px;font-size:10px;min-height:48px;line-height:1.25}.nav-icon,.nav-pomo .nav-icon,body.pomo-on .nav-pomo .nav-icon{display:block;font-size:18px;line-height:1.2;margin:0 0 2px}
-  footer{margin-bottom:64px}.brand small{display:none}
-  input[type=search],input[type=text],input[type=number],select,textarea,.pomo-opts select{font-size:16px}
-  .hero{padding:22px 18px 144px;min-height:0;align-items:flex-start}.hero-copy{max-width:100%}.scene{width:100%;height:150px;opacity:.92}.scene>svg{width:220px;right:8px;bottom:0}
-  .island{padding:8px 14px 8px 8px;gap:10px;border-radius:26px}.route>.island.l,.route>.island.r{justify-self:center}.isle-badge{width:54px;height:54px}.isle-badge .face{width:42px;height:42px}
-  .srs-row{grid-template-columns:repeat(3,minmax(0,1fr))}.crew{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media(max-width:490px){.wrap{padding-inline:12px}.top{gap:6px}.brand{gap:7px;min-width:0}.brand strong{font-size:15px}.avatar{width:36px;height:36px;border-radius:11px}.hud{gap:4px;flex-shrink:0}.hud .chip{padding:3px 7px;min-height:32px;font-size:11px}.hud .mode-icon{min-width:34px;min-height:34px;font-size:16px}.answers.sentences .jp{font-size:17px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.answers{grid-template-columns:1fr}.metrics{gap:8px}.metric{padding:11px;min-height:100px}.metric strong{font-size:20px}.section-head>.btn{width:100%}.chip.berry,.hud [data-page=flash].chip{display:none}.pomo-dial.big svg{width:210px;height:210px}.pomo-mini .pomo-dial svg{width:120px;height:120px}.pomo-dial.mid .pomo-clock{font-size:26px}.isle-info p{display:none}}
-@media(hover:none),(pointer:coarse){.kbd-hint{display:none}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-
 /* =====================================================================
    Bổ sung cho web nhiều đề (dùng biến màu của bản mẫu → tự đúng cả sáng & tối)
    ===================================================================== */
@@ -387,24 +369,6 @@ code{font-size:12px;background:var(--paper);border:1px solid var(--line);border-
 .write-stars span{color:var(--line)}
 .write-missing{display:grid;justify-items:center;gap:8px;text-align:center;padding:12px}
 .write-missing .jp{width:140px;height:140px;display:grid;place-items:center;font-size:72px;color:var(--muted);border:2px dashed var(--line);border-radius:14px}
-@media(max-width:600px){.write-box{width:min(320px,100%,max(220px,calc(100svh - 380px)))}.stroke-dialog{padding:14px}}
-/* Màn hình hẹp: 3 nút hành động luôn nằm 1 hàng */
-@media(max-width:490px){.write-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}
-  .write-actions .btn{padding:6px 4px;font-size:13px;gap:4px;min-height:40px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-@media(max-width:374px){.write-actions .wi{display:none}}
-/* Màn hình thấp (iPhone Safari có thanh địa chỉ ≈ 390×664, Android nhỏ 360×640): thu khung vẽ + gọn phần trên để không phải cuộn */
-@media(max-height:700px){
-  .stroke-dialog{padding:12px 14px}.stroke-dialog h2{font-size:18px;margin:0}
-  .stroke-tabs{margin:6px 0 2px}.stroke-tabs [role=tab]{min-height:36px;padding:4px 8px}
-  .stroke-write{gap:6px;padding-top:6px}.stroke-write .seg button{min-height:32px;padding:4px 10px}
-  .write-box{width:min(320px,100%,max(200px,calc(100svh - 400px)))}
-  .write-stars{font-size:24px}
-}
-@media(max-height:600px){.write-box{width:min(320px,100%,max(176px,calc(100svh - 392px)))}}
-@media(prefers-reduced-motion:reduce){.write-wrong,.write-demo{animation:none;opacity:.8}}
-@media(max-width:490px){.stroke-svg,.stroke-missing{width:120px;height:120px}.set-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* Điện thoại: đã có tab Pomodoro ở thanh dưới → nút nổi chỉ hiện khi đồng hồ đang chạy; chừa chỗ để nút nổi không che nội dung */
-@media(max-width:900px){body:not(.pomo-on) .pomo-fab{display:none}body.pomo-on main{padding-bottom:112px}}
 
 /* Đồng bộ đám mây + hộp thoại "Làm tiếp?" */
 .cloud-chip{position:relative;padding-inline:8px}
@@ -456,13 +420,9 @@ code{font-size:12px;background:var(--paper);border:1px solid var(--line);border-
 .gate-dialog .crew{grid-template-columns:repeat(3,minmax(0,1fr))}
 .gate-dialog .crew button[aria-checked=true]{border-color:var(--pink);background:var(--pink-soft)}
 .goal-line{font-weight:700;margin:0}
-@media(max-width:490px){.gate-dialog{padding:16px}.pick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pick{min-height:70px}.gate-face{width:60px;height:60px}.wiz-body{min-height:0}}
 .resume-dialog .face{width:64px;height:64px;flex:none}
 .resume-dialog #resumeText{margin:12px 0 16px;line-height:1.7}
 .runs{margin-top:6px}
-@media(max-width:490px){.hud .cloud-chip{padding-inline:6px}}
-/* Thêm chip ☁️ → thanh trên cùng dễ tràn ở 1180–1400px: ẩn thanh EXP nhỏ */
-@media(max-width:1400px){.hud .xp{display:none}.hud{gap:5px}}
 
 /* Ôn tập: câu sai / câu đánh dấu */
 .review-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -470,7 +430,6 @@ code{font-size:12px;background:var(--paper);border:1px solid var(--line);border-
 .review-box .btn{margin-top:auto}
 .flag-btn{min-width:38px;min-height:34px;font-size:16px;padding:2px}
 .flag-btn[aria-pressed=true]{border-color:var(--honey);background:var(--honey-soft)}
-@media(max-width:600px){.review-grid{grid-template-columns:1fr}}
 
 /* Biểu đồ tiến bộ (màu đã kiểm tra bằng validator dataviz: CVD, độ sáng, tương phản — cả sáng & tối) */
 :root{--c-ok:#2A7BBF;--c-bad:#D9467A}
@@ -508,16 +467,69 @@ body.no-furi .head rt{display:ruby-text}
 .furi-btn{min-width:38px;min-height:34px;font-size:15px;padding:2px;font-family:var(--jp)}
 .furi-btn[aria-pressed=true]{border-color:var(--pink-line);background:var(--pink-soft);color:var(--pink-text)}
 
-/* Điện thoại (≤600px): chữ Nhật to hơn, furigana sát chữ hơn (Klee One có khoảng trống phía trên khá lớn) */
-@media(max-width:600px){
-  .prompt{font-size:28px;line-height:2.05}
-  .prompt .keyword{font-size:38px}
-  .answer .jp{font-size:23px;line-height:1.85}
-  .answers.sentences .jp{font-size:19px;line-height:1.95}
-  .explain .head{font-size:28px}
-  .explain .example,.feedback .jp:not(.head){font-size:18px}
-  .entry .example{font-size:19px}
-  .flash .jp{line-height:1.8}
-  rt{font-size:max(.5em,10px);transform:translateY(.42em)}
-  .prompt .keyword rt{font-size:.36em}
+/* =====================================================================
+   Responsive (gom toàn bộ theo thứ tự breakpoint từ lớn xuống nhỏ)
+   ===================================================================== */
+@media(max-width:1400px){.hud .xp{display:none}.hud{gap:5px}}
+@media(max-width:1280px){.brand small{display:none}}
+@media(max-width:1180px){.nav-long{display:none}.hud .chip.berry{display:none}nav button{padding-inline:7px;font-size:13px}.top{gap:8px}}
+@media(max-width:1000px){
+  .home-top,.home-bottom{grid-template-columns:1fr}
+  .pomo-mini{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"head head" "dial go" "dial open";align-items:center;column-gap:16px}
+  .pomo-mini>.row{grid-area:head}.pomo-mini .pomo-dial{grid-area:dial;margin:4px 0}.pomo-mini>[data-action=pomo-toggle]{grid-area:go}.pomo-mini>[data-action=garden-go]{grid-area:open}
+  .home-bottom .tree-card{display:grid}.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  nav button{padding-inline:8px}.hud .xp,.hud .lvtext{display:none}.metrics{grid-template-columns:1fr 1fr}
 }
+@media(max-width:900px){
+  .pomo-fab{right:12px;bottom:calc(72px + env(safe-area-inset-bottom));padding:4px 10px 4px 4px}
+  .pomo-fab .fab-main{width:42px;height:42px}.pomo-fab .fab-clock strong{font-size:15px}
+  body:not(.pomo-on) .pomo-fab{display:none}body.pomo-on main{padding-bottom:112px}
+  .big-btn{min-width:0;flex:1}.pomo-clock{font-size:40px}.hud .chip:not(.lv){padding-inline:7px}
+  .top{min-height:58px}.wrap{padding-inline:16px}main{padding-top:16px;padding-bottom:28px}
+  nav{position:fixed;z-index:6;inset:auto 0 0;justify-content:space-around;gap:0;background:var(--paper);border-top:2px solid var(--line);padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(74px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);white-space:normal;text-align:center}
+  nav button{flex:1;padding:3px 2px;font-size:10px;min-height:48px;line-height:1.25}
+  .nav-icon,.nav-pomo .nav-icon,body.pomo-on .nav-pomo .nav-icon{display:block;font-size:18px;line-height:1.2;margin:0 0 2px}
+  footer{margin-bottom:64px}.brand small{display:none}
+  input[type=search],input[type=text],input[type=number],select,textarea,.pomo-opts select{font-size:16px}
+  .hero{padding:22px 18px 144px;min-height:0;align-items:flex-start}.hero-copy{max-width:100%}
+  .scene{width:100%;height:150px;opacity:.92}.scene>svg{width:220px;right:8px;bottom:0}
+  .island{padding:8px 14px 8px 8px;gap:10px;border-radius:26px}.route>.island.l,.route>.island.r{justify-self:center}
+  .isle-badge{width:54px;height:54px}.isle-badge .face{width:42px;height:42px}
+  .srs-row,.crew{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:860px){.garden-grid{grid-template-columns:1fr}}
+@media(max-width:600px){
+  .review-grid{grid-template-columns:1fr}
+  .write-box{width:min(320px,100%,max(220px,calc(100svh - 380px)))}.stroke-dialog{padding:14px}
+  .prompt{font-size:28px;line-height:2.05}.prompt .keyword{font-size:38px}
+  .answer .jp{font-size:23px;line-height:1.85}.answers.sentences .jp{font-size:19px;line-height:1.95}
+  .explain .head{font-size:28px}.explain .example,.feedback .jp:not(.head){font-size:18px}
+  .entry .example{font-size:19px}.flash .jp{line-height:1.8}
+  rt{font-size:max(.5em,10px);transform:translateY(.42em)}.prompt .keyword rt{font-size:.36em}
+}
+@media(max-width:490px){
+  .wrap{padding-inline:12px}.top{gap:6px}.brand{gap:7px;min-width:0}.brand strong{font-size:15px}
+  .avatar{width:36px;height:36px;border-radius:11px}.hud{gap:4px;flex-shrink:0}
+  .hud .chip{padding:3px 7px;min-height:32px;font-size:11px}.hud .cloud-chip{padding-inline:6px}
+  .hud .mode-icon{min-width:34px;min-height:34px;font-size:16px}
+  .answers.sentences .jp{font-size:17px}.cards,.set-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .answers{grid-template-columns:1fr}.metrics{gap:8px}.metric{padding:11px;min-height:100px}.metric strong{font-size:20px}
+  .section-head>.btn{width:100%}.chip.berry,.hud [data-page=flash].chip{display:none}
+  .pomo-dial.big svg{width:210px;height:210px}.pomo-mini .pomo-dial svg{width:120px;height:120px}
+  .pomo-dial.mid .pomo-clock{font-size:26px}.isle-info p{display:none}
+  .stroke-svg,.stroke-missing{width:120px;height:120px}
+  .write-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}
+  .write-actions .btn{padding:6px 4px;font-size:13px;gap:4px;min-height:40px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gate-dialog{padding:16px}.pick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pick{min-height:70px}.gate-face{width:60px;height:60px}.wiz-body{min-height:0}
+}
+@media(max-width:374px){.write-actions .wi{display:none}}
+@media(max-height:700px){
+  .stroke-dialog{padding:12px 14px}.stroke-dialog h2{font-size:18px;margin:0}
+  .stroke-tabs{margin:6px 0 2px}.stroke-tabs [role=tab]{min-height:36px;padding:4px 8px}
+  .stroke-write{gap:6px;padding-top:6px}.stroke-write .seg button{min-height:32px;padding:4px 10px}
+  .write-box{width:min(320px,100%,max(200px,calc(100svh - 400px)))}.write-stars{font-size:24px}
+}
+@media(max-height:600px){.write-box{width:min(320px,100%,max(176px,calc(100svh - 392px)))}}
+@media(hover:none),(pointer:coarse){.kbd-hint{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.write-wrong,.write-demo{animation:none;opacity:.8}}

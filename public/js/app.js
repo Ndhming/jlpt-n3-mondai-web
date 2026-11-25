@@ -1,6 +1,6 @@
 /**
- * Ứng dụng chính: Hải đồ, Luyện tập, Đảo (chọn đề), Làm bài, Kết quả, Flashcard, Từ điển, Nhật ký, Cài đặt.
- * Luyện Kanji (tự viết + mini game) ở kanji.js, Pomodoro & Vườn ở pomo.js, đồng bộ Firebase ở cloud.js. Giao diện / lời thoại giữ theo bản mẫu Chiikawa.
+ * Ứng dụng lõi: Hải đồ, Luyện tập, Đảo (chọn đề), Làm bài, Kết quả, điều hướng & sự kiện chung.
+ * Các trang tách riêng: pages/flash-dict.js, pages/stats-settings.js, kanji.js, pomo.js, onboard.js, cloud.js.
  * Tiến trình nằm trong N3Store.bundle (lib/progress.js); mọi chữ lấy từ dữ liệu đều đi qua esc().
  */
 (function (root) {
@@ -23,7 +23,7 @@
     flashId: null, flipped: false, query: '', dictMondai: 0,
     pages: {}, handlers: {}
   };
-  let toastTimer = null, timer = null, audio = null, resetArmed = 0, swipe = null, skipClickUntil = 0;
+  let toastTimer = null, timer = null, audio = null;
 
   const B = () => Store.bundle;
   const S = () => Store.bundle.settings;
@@ -603,65 +603,6 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Flashcard (SRS)
-  // ---------------------------------------------------------------------------
-  function currentFlash() {
-    const due = dueIds();
-    if (!due.includes(ctx.flashId)) ctx.flashId = due[0] || null;
-    return { due, word: ctx.flashId ? ctx.db.vocab.get(ctx.flashId) : null };
-  }
-  function srsSummary() {
-    const counts = [0, 0, 0, 0, 0, 0];
-    for (const [id, card] of Object.entries(B().srs)) if (ctx.db.vocab.has(id)) counts[SRS.badge(card)]++;
-    return `<div class="srs-row">${counts.map((n, i) => `<div class="srs-cell"><small>${SRS_BADGE[i]}</small><strong>${n}</strong></div>`).join('')}</div>`;
-  }
-  function flashBack(word) {
-    return `${wordRuby(word.kanji, word.reading, 'head word')}
-      <strong>${esc(word.hanViet)}${word.hanViet ? ' · ' : ''}${esc(word.meaning)}</strong>
-      ${word.synonym ? `<span>${synonymHTML(word.synonym)}</span>` : ''}
-      ${word.examples ? `<span class="jp" lang="ja">${ruby(word.examples[0].ja)}</span>${word.examples[0].vi ? `<span class="small">${esc(word.examples[0].vi)}</span>` : ''}` : ''}
-      <small>Bấm để xem mặt trước</small>`;
-  }
-  function flashView() {
-    const { due, word } = currentFlash(), c = crew();
-    const unseen = ctx.db.vocab.size - Object.keys(B().srs).filter(id => ctx.db.vocab.has(id)).length;
-    const card = word && B().srs[word.id];
-    return `<div class="narrow stack">${title('🃏 Rương flashcard', due.length + ' thẻ đến hạn ôn · lặp lại ngắt quãng, nhớ càng lâu khoảng cách càng dài')}
-      ${srsSummary()}
-      ${word ? `<button class="flash" id="flashCard" data-action="flip" aria-pressed="${ctx.flipped}">
-        <small>Mondai ${word.mondai} · ${SRS_BADGE[SRS.badge(card)]}</small>
-        ${ctx.flipped ? flashBack(word) : `<span class="big jp" lang="ja">${esc(word.kanji)}</span><small>Bấm để lật<span class="kbd-hint"> · phím cách</span></small>`}</button>
-        <div class="row">${button('← Chưa nhớ', 'review', 'data-remember="0"')}<span class="row" style="gap:6px">${button('♪', 'say', `data-say="${esc(kanaOf(word))}" aria-label="Phát âm"`)}${hasKanji(word.kanji) ? button('✍️', 'strokes', `data-word="${esc(word.kanji)}" data-tab="write" aria-label="Tự viết Kanji"`) : ''}</span>${button('Nhớ rồi →', 'review', 'data-remember="1"', 'primary')}</div>
-        <p class="muted small">Vuốt hoặc dùng phím mũi tên trái/phải để đánh giá. Mỗi thẻ ôn +3 EXP.</p>` :
-      `<div class="panel buddy"><span class="face">${face(companion(), level())}</span><div class="stack"><p><strong>${c.name}:</strong> Rương trống rồi~ Hết thẻ đến hạn!</p>
-        <div class="row" style="justify-content:flex-start">${unseen ? `<label>Thêm 10 thẻ mới từ <select id="addFrom">${[1, 2, 3, 4, 5].map(m => `<option value="${m}">Mondai ${m} · ${esc(ctx.db.mondai[m].info.vi)}</option>`).join('')}</select></label>${button('+ Thêm thẻ', 'add-batch', '', 'primary')}` : ''}${button('Tra thêm từ', 'dict')}</div></div></div>`}</div>`;
-  }
-  function review(remembered) {
-    const { word } = currentFlash();
-    if (!word) return;
-    B().srs[word.id] = SRS.review(B().srs[word.id], remembered);
-    addDaily('v', 1);
-    gainExp(3);
-    if (root.N3Pomo) root.N3Pomo.growTree(3);
-    changed();
-    ctx.flashId = null;
-    ctx.flipped = false;
-    render();
-    announce(remembered ? 'Đã nhớ. Thẻ đã được lên lịch ôn.' : 'Chưa nhớ. Thẻ sẽ xuất hiện lại sau 10 phút.');
-    const card = $('#flashCard');
-    if (card) card.focus();
-  }
-  function flip() {
-    const { word } = currentFlash();
-    if (!word) return;
-    ctx.flipped = !ctx.flipped;
-    render();
-    const card = $('#flashCard');
-    if (card) card.focus();
-    if (ctx.flipped && S().auto) speak(kanaOf(word));
-  }
-
-  // ---------------------------------------------------------------------------
   // Phát âm (Web Speech API) — dùng giọng đã chọn trong Cài đặt nếu có
   // ---------------------------------------------------------------------------
   const allVoices = () => ('speechSynthesis' in root ? speechSynthesis.getVoices() : []);
@@ -680,200 +621,9 @@
   if ('speechSynthesis' in root) speechSynthesis.addEventListener('voiceschanged', () => { if (ctx.page === 'settings') render(); });
 
   // ---------------------------------------------------------------------------
-  // Từ điển
+  // Điều hướng & vẽ (Flashcard/Từ điển ở pages/flash-dict.js, Nhật ký/Cài đặt ở pages/stats-settings.js)
   // ---------------------------------------------------------------------------
-  function dictionary() {
-    const chips = [0, 1, 2, 3, 4, 5].map(m => `<button class="chip-btn" data-action="dict-filter" data-mode="${m}" aria-pressed="${ctx.dictMondai === m}">${m ? 'Mondai ' + m : 'Tất cả'}</button>`).join('');
-    return `<div class="narrow">${title('🔎 Từ điển', `Tra ${ctx.db.vocab.size} từ bằng Hán tự, hiragana, romaji, Hán Việt hoặc tiếng Việt.`)}
-      <label class="sr" for="query">Tìm từ vựng</label><input class="search" type="search" id="query" placeholder="Ví dụ: 位置, いち, ichi, vị trí" value="${esc(ctx.query)}" autocomplete="off">
-      <div class="row chips" style="justify-content:flex-start;margin-top:10px">${chips}</div>
-      <div id="matches" class="stack search-results"></div></div>`;
-  }
-  function dictionaryResults() {
-    const key = U.fold(ctx.query);
-    const loose = s => s.replace(/ou/g, 'o').replace(/uu/g, 'u');
-    const matches = [...ctx.db.vocab.values()].filter(w => (!ctx.dictMondai || w.mondai === ctx.dictMondai) && (!key ||
-      [w.kanji, kanaOf(w), w.romaji, w.hanViet, w.meaning, w.synonym && w.synonym.word].some(value => {
-        const k = U.fold(value);
-        return k.includes(key) || loose(k).includes(loose(key));
-      })));
-    $('#matches').innerHTML = `<p class="muted small" role="status">${matches.length} từ${matches.length > DICT_LIMIT ? ` · hiện ${DICT_LIMIT} kết quả đầu` : ''}</p>` +
-      matches.slice(0, DICT_LIMIT).map(w => {
-        const card = B().srs[w.id];
-        const when = [...(w.years || []), ...(w.periods || [])].join(', ');
-        return `<article class="panel entry m${w.mondai}"><div class="row"><div><span class="tag">Mondai ${w.mondai}</span>${when ? ` <span class="small muted">${esc(when)}</span>` : ''}${w.tags ? ` <span class="small muted">· ${esc(w.tags.join(', '))}</span>` : ''}
-          <h2>${wordRuby(w.kanji, w.reading, 'head')}</h2><p class="muted">${esc(w.romaji)}</p></div>
-          <div class="row" style="gap:6px">${button('♪', 'say', `data-say="${esc(kanaOf(w))}" aria-label="Phát âm"`)}${hasKanji(w.kanji) ? button('👀 Nét viết', 'strokes', `data-word="${esc(w.kanji)}"`) + button('✍️ Tự viết', 'strokes', `data-word="${esc(w.kanji)}" data-tab="write"`) : ''}${button(card ? SRS_BADGE[SRS.badge(card)] : '+ Vào rương', 'add', `data-id="${esc(w.id)}" ${card ? 'disabled' : ''}`)}</div></div>
-          <p><strong>${esc(w.hanViet)}</strong>${w.hanViet ? ' · ' : ''}${esc(w.meaning)}</p>
-          ${w.synonym ? `<p>${synonymHTML(w.synonym)}</p>` : ''}
-          ${(w.examples || []).map(ex => `<p class="jp example" lang="ja">${ruby(ex.ja)}</p>${ex.vi ? `<p class="muted">${esc(ex.vi)}</p>` : ''}`).join('')}</article>`;
-      }).join('');
-  }
-
-  // ---------------------------------------------------------------------------
-  // Nhật ký (thống kê)
-  // ---------------------------------------------------------------------------
-  function missList(n, m) {
-    return Object.keys(B().q).filter(id => ctx.db.questions.has(id) && (!m || ctx.db.questions.get(id).mondai === m)).map(id => [id, P.qStats(B(), id)]).filter(([, s]) => s.wrong > 0)
-      .sort((a, b) => b[1].wrong - a[1].wrong || b[1].last - a[1].last || (a[0] < b[0] ? -1 : 1)).slice(0, n);
-  }
-  /**
-   * Biểu đồ cột chồng N ngày: câu đúng (dưới) + câu sai (trên) — một trục, chú thích + tooltip + bảng số liệu.
-   * Màu đã kiểm tra bằng validator của skill dataviz (sáng: #2A7BBF/#D9467A, tối: #3D9DD9/#E0628F).
-   */
-  function dailyChart(n) {
-    const days = U.lastDays(n).map(day => { const d = P.dayTotals(B(), day); return { day, ok: d.c, bad: Math.max(0, d.a - d.c) }; });
-    const max = Math.max(5, ...days.map(d => d.ok + d.bad));
-    const step = max <= 10 ? 5 : max <= 40 ? 10 : max <= 100 ? 25 : Math.ceil(max / 4 / 50) * 50;
-    const top = Math.ceil(max / step) * step;
-    const W = 600, H = 190, L = 34, R = 6, T = 8, Bm = 24, cw = (W - L - R) / n, bw = Math.max(4, cw - 4);
-    const y = v => T + (H - T - Bm) * (1 - v / top);
-    const label = day => day.slice(8) + '/' + day.slice(5, 7);
-    const ticks = []; for (let v = 0; v <= top; v += step) ticks.push(v);
-    // Cột: bo 4px ở đầu dữ liệu, khe 2px giữa hai đoạn
-    const bar = (x, y0, y1, cls, round) => {
-      const h = y0 - y1;
-      if (h <= 0) return '';
-      const r = round ? Math.min(4, h, bw / 2) : 0;
-      return `<path class="${cls}" d="M${x} ${y0}V${y1 + r}${r ? `Q${x} ${y1} ${x + r} ${y1}H${x + bw - r}Q${x + bw} ${y1} ${x + bw} ${y1 + r}` : `H${x + bw}`}V${y0}Z"/>`;
-    };
-    const cols = days.map((d, i) => {
-      const x = L + i * cw + (cw - bw) / 2, base = y(0), yOk = y(d.ok), yAll = y(d.ok + d.bad);
-      const okTop = d.bad ? yOk : yOk;
-      return `<g class="col" data-tip="${label(d.day)}: ${d.ok + d.bad} câu · ${d.ok} đúng · ${d.bad} sai">
-        <rect class="hit" x="${L + i * cw}" y="${T}" width="${cw}" height="${H - T - Bm}"/>
-        ${bar(x, base, okTop, 'ok', !d.bad)}${d.bad ? bar(x, d.ok ? yOk - 2 : base, yAll, 'bad', true) : ''}</g>`;
-    }).join('');
-    const xlabels = days.map((d, i) => (i % 7 === (n - 1) % 7 ? `<text class="axis" x="${L + i * cw + cw / 2}" y="${H - 6}" text-anchor="middle">${label(d.day)}</text>` : '')).join('');
-    const grid = ticks.map(v => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
-    const total = days.reduce((a, d) => a + d.ok + d.bad, 0);
-    return `<div class="chart-wrap">
-      <div class="legend" aria-hidden="true"><span><i class="sw ok"></i>Câu đúng</span><span><i class="sw bad"></i>Câu sai</span></div>
-      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ số câu đúng và sai mỗi ngày trong ${n} ngày, tổng ${total} câu">${grid}${cols}<line class="base" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>${xlabels}</svg>
-      <div class="chart-tip" role="status" hidden></div>
-      <details class="small"><summary>Xem bảng số liệu</summary><table class="data-table"><thead><tr><th>Ngày</th><th>Đúng</th><th>Sai</th><th>Tỉ lệ</th></tr></thead><tbody>
-      ${days.filter(d => d.ok + d.bad).reverse().map(d => `<tr><td>${label(d.day)}</td><td>${d.ok}</td><td>${d.bad}</td><td>${Math.round(100 * d.ok / (d.ok + d.bad))}%</td></tr>`).join('') || '<tr><td colspan="4">Chưa có dữ liệu</td></tr>'}</tbody></table></details>
-    </div>`;
-  }
-
-  function stats() {
-    const confusions = new Map();
-    for (const id of Object.keys(B().q)) {
-      const q = ctx.db.questions.get(id);
-      if (!q || ![1, 2, 4].includes(q.mondai)) continue;
-      const picks = P.qStats(B(), id).picks;
-      for (const [k, n] of Object.entries(picks)) {
-        const pair = JSON.stringify([q.choices[q.answer - 1], q.choices[Number(k) - 1], q.mondai === 1 && hasKanji(q.target) ? q.target : '']);
-        confusions.set(pair, (confusions.get(pair) || 0) + n);
-      }
-    }
-    const ranking = (map, n) => [...map].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, n);
-    const goalMin = S().dailyMin, misses = missList(10, ctx.statsMondai), t = totals();
-    const chips = [0, 1, 2, 3, 4, 5].map(m => `<button class="chip-btn" data-action="stats-filter" data-mode="${m}" aria-pressed="${(ctx.statsMondai || 0) === m}">${m ? 'M' + m : 'Tất cả'}</button>`).join('');
-    return `${title('📜 Nhật ký hàng hải', 'Thói quen học, độ chính xác từng đảo và những câu cần ôn.')}${metrics()}
-    <div class="section stack">
-      <section class="panel"><h2>📈 Tiến bộ 30 ngày</h2><p class="muted">Số câu đã làm mỗi ngày, chia đúng / sai. Rê chuột hoặc chạm vào cột để xem số.</p>${dailyChart(30)}</section>
-      <section class="panel"><h2>🗓️ Hoạt động 28 ngày</h2><p class="muted">Ô càng hồng càng nhiều phút học (đậm nhất = đủ ${goalMin} phút). Từ cũ đến mới. Tổng: ${Math.floor(t.sec / 60)} phút học thực · ${t.a} câu · ${t.v} thẻ · ${t.w} chữ viết · ${t.pc} 🍅 (${t.pm} phút).</p><div class="strip" role="list">
-      ${U.lastDays(28).map(date => {
-        const d = P.dayTotals(B(), date), min = Math.floor(d.sec / 60), n = d.a + d.v;
-        const lv = min >= goalMin ? 3 : min >= Math.ceil(goalMin / 2) ? 2 : (min || n) ? 1 : 0;
-        return `<span role="listitem" class="day" data-lv="${lv}" title="${date}: ${min} phút · ${n} lượt"><span class="sr">${date}, ${min} phút, ${n} lượt học</span></span>`;
-      }).join('')}</div></section>
-      <section class="panel"><h2>🏝️ Độ chính xác theo đảo</h2>${[1, 2, 3, 4, 5].map(m => {
-        const acc = accuracy(m), info = ctx.db.mondai[m].info;
-        return `<div class="setting"><div class="row"><span>${A.ISLANDS[m].flag} Mondai ${m} · ${esc(info.vi)} ${starHTML(islandStars(m))}</span><strong>${acc ? acc.pct + '% · ' + acc.n + ' lượt' : 'Chưa luyện'}</strong></div>${acc ? progress(acc.pct, 100, info.vi) : ''}</div>`;
-      }).join('')}</section>
-      <section class="panel"><div class="row"><h2>👾 Câu hay sai</h2>${misses.length ? button('🔁 Làm lại các câu này', 'retry-misses', '', 'primary') : ''}</div><div class="row chips" style="justify-content:flex-start;margin:6px 0">${chips}</div>${misses.length ? `<ol class="list">${misses.map(([id, s]) => {
-        const q = ctx.db.questions.get(id);
-        return `<li><span class="tag">M${q.mondai}</span> <span class="jp" lang="ja">${promptHTML(q, true)}</span> → <span class="jp" lang="ja">${correctHTML(q)}</span> · <b>sai ${s.wrong}/${s.n} lần</b>${viHTML(q)}</li>`;
-      }).join('')}</ol>` : "<p class='muted'>Câu đã trả lời sai sẽ xuất hiện ở đây.</p>"}</section>
-      <section class="panel"><h2>🔀 Cặp dễ nhầm</h2>${confusions.size ? `<p class="muted">Đáp án đúng → phương án đã chọn (Mondai 1, 2, 4)</p><ul class="list">${ranking(confusions, 8).map(([k, n]) => {
-        const [expected, selected, target] = JSON.parse(k);
-        const shown = target ? root.N3Ruby.targetRuby(target, expected) : esc(expected);
-        return `<li><span class="jp" lang="ja">${shown} → ${esc(selected)}</span> · ${n} lần</li>`;
-      }).join('')}</ul>` : "<p class='muted'>Cặp từ và cách đọc bị nhầm sẽ xuất hiện ở đây.</p>"}</section>
-    </div>`;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Cài đặt
-  // ---------------------------------------------------------------------------
-  /** Mục "🎯 Mục tiêu học" (bản 2.0) — sửa lại mọi lựa chọn của phần thiết lập */
-  function stageTotal() {
-    let n = 0;
-    for (let m = 1; m <= 5; m++) n += Plan.stageCount(ctx.db.mondai[m].sets.reduce((a, set) => a + set.questions.length, 0));
-    return n;
-  }
-  function goalSection() {
-    const s = S(), now = Date.now(), y = new Date(now).getFullYear();
-    const left = Plan.daysLeft(s.examMonth, s.examYear, now);
-    const total = stageTotal(), remaining = total - Object.values(B().path).filter(r => r.done).length;
-    const sug = Plan.suggestPace(remaining, left != null && left >= 0 ? left : null);
-    const years = [...new Set([y, y + 1, y + 2, s.examYear].filter(Boolean))].sort();
-    const mins = [...new Set([...Plan.DAILY_MIN_OPTIONS, s.dailyMin])].sort((a, b) => a - b);
-    const p = ST.progress(todaySec(), s.dailyMin);
-    const examLine = left == null ? 'Chưa chọn kỳ thi'
-      : left < 0 ? `Kỳ ${Plan.examLabel(s.examMonth, s.examYear)} đã qua — hãy chọn kỳ sau`
-        : `Thi ${Plan.examLabel(s.examMonth, s.examYear)} · còn <b>${left}</b> ngày`;
-    return `<section class="panel stack" id="goalSection"><h2>🎯 Mục tiêu học</h2>
-      <p class="goal-line">${examLine} · hôm nay ${p.min}/${p.goal} phút</p>
-      <label class="row setting">Kỳ thi JLPT N3 <span class="row" style="gap:6px">
-        <select data-setting="examMonth" aria-label="Tháng thi">${s.examMonth ? '' : '<option value="0" selected>Chưa chọn</option>'}${Plan.EXAM_MONTHS.map(m => `<option value="${m}" ${m === s.examMonth ? 'selected' : ''}>Tháng ${m}</option>`).join('')}</select>
-        <select data-setting="examYear" aria-label="Năm thi">${s.examYear ? '' : '<option value="0" selected>Năm</option>'}${years.map(v => `<option value="${v}" ${v === s.examYear ? 'selected' : ''}>${v}</option>`).join('')}</select></span></label>
-      <label class="row setting">Thời gian học mỗi ngày <select data-setting="dailyMin">${mins.map(m => `<option value="${m}" ${m === s.dailyMin ? 'selected' : ''}>${m} phút</option>`).join('')}</select></label>
-      <label class="row setting"><span>Số chặng lộ trình mỗi ngày <small class="muted">· lộ trình ${total} chặng${left != null && left >= 0 ? ` · gợi ý ${sug.pace} chặng/ngày` : ''}</small></span>
-        <select data-setting="pathPerDay">${Plan.PACE_OPTIONS.map(v => `<option value="${v}" ${v === s.pathPerDay ? 'selected' : ''}>${v} chặng</option>`).join('')}</select></label>
-      <div class="row" style="justify-content:flex-start">${button('🧭 Chạy lại phần thiết lập', 'setup-again')}</div></section>`;
-  }
-
-  function settings() {
-    const s = S(), idx = ctx.db.index, size = (JSON.stringify(B()).length / 1024).toFixed(0);
-    const voices = jaVoices();
-    return `<div class="narrow stack">${title('⚙️ Cài đặt', 'Mục tiêu học, tài khoản, bạn đồng hành, cách học và sao lưu tiến độ.')}
-      ${goalSection()}
-      ${root.N3Cloud ? `<section class="panel stack" id="cloudSection">${root.N3Cloud.sectionHTML()}</section>` : ''}
-      <section class="panel stack"><h2>🐾 Bạn đồng hành</h2><p class="muted">Bạn đồng hành cổ vũ khi bạn trả lời và đội vương miện từ cấp 3.</p>
-      <div class="crew">${Object.entries(A.CREW).map(([id, c]) => `<button data-action="crew" data-id="${id}" aria-pressed="${companion() === id}"><span class="face">${face(id, companion() === id ? level() : 1)}</span>${c.name}<span class="jp small" lang="ja">${c.jp}</span></button>`).join('')}</div></section>
-      <section class="panel"><h2>Trải nghiệm</h2>
-      ${[['dark', 'Giao diện tối (biển đêm)'], ['furigana', 'Furigana trên Hán tự (ẩn ở từ được hỏi cho tới khi trả lời)'], ['sound', 'Âm báo đúng/sai'], ['auto', 'Tự phát âm khi lật thẻ'], ['vibrate', 'Rung khi trả lời sai']].map(([key, label]) => `<label class="row setting">${label}<input type="checkbox" data-setting="${key}" ${s[key] ? 'checked' : ''}></label>`).join('')}
-      <label class="row setting"><span>Hiện bản dịch câu đề (sau khi trả lời) <small class="muted">· đã duyệt ${viCount().toLocaleString('vi-VN')}/${ctx.db.questions.size.toLocaleString('vi-VN')} câu</small></span><input type="checkbox" data-setting="showVi" ${showVi() ? 'checked' : ''}></label>
-      <label class="row setting">Giọng đọc tiếng Nhật <span class="row" style="gap:6px"><select data-setting="voice"><option value="">Tự động · ưu tiên giọng nữ${root.N3Voice.auto(voices) ? ' (' + esc(root.N3Voice.auto(voices).name) + ')' : ''}</option>${voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>${button('♪', 'say', 'data-say="こんにちは、いっしょにがんばろう" aria-label="Nghe thử"')}</span></label></section>
-      <section class="panel stack"><h2>💾 Sao lưu tiến độ</h2>
-        <p class="muted">${Store.error ? esc(Store.error) : 'Tự lưu trên máy này sau mỗi câu trả lời.'} Xuất tệp để giữ một bản sao; nhập tệp sẽ <b>gộp</b> với tiến độ hiện có (không ghi đè).</p>
-        <p class="small muted">Hiện có: ${Object.keys(B().q).length} câu đã làm · ${Object.keys(B().srs).length} thẻ · ${Object.keys(B().sets).length} đề có điểm · ${size} KB · schema ${B().schema}${Store.imported.length ? ' · đã gộp dữ liệu từ bản mẫu cũ' : ''}</p>
-      <div class="row" style="justify-content:flex-start">${button('Xuất tiến độ (.json)', 'export-save')}<label class="btn">Nhập &amp; gộp tiến độ<input type="file" id="restore" accept=".json,application/json" class="sr"></label>${button('Xóa toàn bộ', 'reset')}</div><div id="saveStatus" role="status"></div></section>
-      <section class="panel stack"><h2>📚 Dữ liệu đề</h2>
-        <p class="muted">Phiên bản dữ liệu <b>${esc(idx.version)}</b> · ${ctx.db.vocab.size} từ vựng · ${idx.mondai.reduce((n, m) => n + m.questions, 0)} câu theo Mondai · ${idx.tongHop.questions} câu đề dự đoán.</p>
-        <ul class="list small">${idx.mondai.map(m => `<li>Mondai ${m.mondai} ${jp(m.ja)} ${esc(m.vi)}: ${m.questions} câu / ${m.sets} đề · ${m.vocab} từ</li>`).join('')}</ul>
-        <p class="small muted">Nét viết Kanji: dữ liệu <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener noreferrer">KanjiVG</a> (CC BY-SA 3.0).</p></section></div>`;
-  }
-  function downloadJSON(name, value) {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  /** Nhập file sao lưu: bundle (schema) hoặc file "Xuất tiến độ" của bản mẫu → gộp, không ghi đè */
-  function importBackup(data) {
-    let incoming;
-    if (data && data.schema != null) incoming = P.normalize(data);
-    else if (data && Array.isArray(data.events) && data.cards && typeof data.cards === 'object') incoming = P.fromLegacy(data, 'legacy');
-    else throw new Error('Tệp không phải bản sao lưu tiến độ.');
-    incoming.epoch = B().epoch; // người dùng chủ động nhập → giữ dữ liệu của tệp, không để mốc "xóa" của hai bên loại nhau
-    const before = Object.keys(B().q).length;
-    Store.replace(P.merge(B(), incoming), 'local');
-    return Object.keys(B().q).length - before;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Điều hướng & vẽ
-  // ---------------------------------------------------------------------------
-  Object.assign(ctx.pages, { home, practice, island, quiz, results, flash: flashView, dict: dictionary, stats, settings });
+  Object.assign(ctx.pages, { home, practice, island, quiz, results });
 
   function setTheme() {
     document.documentElement.dataset.theme = S().dark ? 'dark' : 'light';
@@ -893,7 +643,7 @@
     document.querySelectorAll('nav [data-page]').forEach(b => {
       if (b.dataset.page === active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    if (ctx.page === 'dict') dictionaryResults();
+    if (ctx.page === 'dict' && root.N3App._dictRender) root.N3App._dictRender();
     document.body.dataset.page = ctx.page;
     if (root.N3Pomo) root.N3Pomo.paint();
   }
@@ -978,59 +728,15 @@
       el.textContent = (on ? '🔖' : '📑') + (el.classList.contains('flag-btn') ? '' : on ? ' Đã đánh dấu' : ' Đánh dấu');
       toast(on ? '🔖 Đã đánh dấu câu này' : 'Đã bỏ đánh dấu');
     },
-    'stats-filter': el => { ctx.statsMondai = Number(el.dataset.mode); render(); },
-    'retry-misses': () => startRetry(missList(10, ctx.statsMondai).map(([id]) => ctx.db.questions.get(id)), '👾 Ôn câu hay sai'),
     'resume-yes': () => {
       $('#resumeDialog').close();
       if (restoreSession(B().session)) { navigate('quiz'); toast('▶ Làm tiếp từ câu ' + (ctx.session.index + 1)); }
     },
     'resume-no': () => { $('#resumeDialog').close(); dropSession(); toast('Đã bỏ phiên làm dở'); render(); },
-    flip: () => { if (Date.now() > skipClickUntil) flip(); },
-    review: el => review(el.dataset.remember === '1'),
     say: el => speak(el.dataset.say),
     strokes: el => root.N3Strokes.open(el.dataset.word, { tab: el.dataset.tab }),
     'stroke-close': () => root.N3Strokes.close(),
-    'stroke-replay': () => root.N3Strokes.replay(),
-    add: el => {
-      const id = el.dataset.id;
-      if (!ctx.db.vocab.has(id) || B().srs[id]) return;
-      B().srs[id] = SRS.newCard(Date.now() - 1);
-      changed();
-      hud();
-      if (ctx.page === 'dict') { dictionaryResults(); $('#query').focus(); } else { el.disabled = true; el.textContent = '🃏 Đã vào rương'; }
-      announce('Đã thêm vào rương flashcard.');
-      toast('🃏 Đã cho vào rương');
-    },
-    'add-batch': () => {
-      const m = Number($('#addFrom').value);
-      const fresh = ctx.db.mondai[m].vocab.filter(w => !B().srs[w.id]).slice(0, 10);
-      if (!fresh.length) { toast('Mondai ' + m + ' đã vào rương hết rồi'); return; }
-      const now = Date.now() - 1;
-      for (const w of fresh) B().srs[w.id] = SRS.newCard(now);
-      changed();
-      render();
-      toast('🃏 +' + fresh.length + ' thẻ Mondai ' + m);
-    },
-    'dict-filter': el => { ctx.dictMondai = Number(el.dataset.mode); render(); },
-    crew: el => { P.setPref(B(), 'companion', el.dataset.id); changed(); render(); toast(A.CREW[el.dataset.id].hi); },
-    'export-save': () => {
-      if (ctx.session && !ctx.session.finished) persistSession();
-      const b = P.normalize(B());
-      b.exportedAt = new Date().toISOString();
-      downloadJSON('haitrinh-n3-tien-do-' + U.dayKey() + '.json', b);
-      toast('💾 Đã xuất file sao lưu');
-    },
-    reset: el => {
-      if (Date.now() - resetArmed > 4000) { resetArmed = Date.now(); el.textContent = 'Bấm lần nữa để xóa'; return; }
-      const fresh = P.empty();
-      fresh.epoch = Date.now();
-      fresh.settings = Object.assign({}, S());
-      ctx.session = null;
-      clearInterval(timer);
-      Store.replace(fresh, 'local');
-      navigate('home');
-      toast('Đã xóa toàn bộ tiến độ');
-    }
+    'stroke-replay': () => root.N3Strokes.replay()
   });
 
   document.addEventListener('click', event => {
@@ -1043,39 +749,11 @@
     else if (el.dataset.page) navigate(el.dataset.page);
     else if (ctx.handlers[el.dataset.action]) ctx.handlers[el.dataset.action](el);
   });
-  document.addEventListener('input', event => {
-    if (event.target.id !== 'query') return;
-    ctx.query = event.target.value;
-    dictionaryResults();
-  });
-  document.addEventListener('change', async event => {
+  document.addEventListener('change', event => {
     const el = event.target;
-    if (el.id === 'restore') {
-      const file = el.files && el.files[0];
-      el.value = '';
-      if (!file) return;
-      try {
-        const added = importBackup(JSON.parse(await file.text()));
-        render();
-        toast('💾 Đã gộp file sao lưu' + (added > 0 ? ` (+${added} câu đã làm)` : ''));
-      } catch (e) {
-        const box = $('#saveStatus');
-        if (box) box.textContent = e instanceof SyntaxError ? 'Tệp không phải JSON hợp lệ.' : e.message;
-      }
-      return;
-    }
-    // Cài đặt riêng của máy (n3mondai-local, không đồng bộ) — hiện chưa có công tắc nào dùng
-    if (el.dataset.local) {
-      Store.local[el.dataset.local] = el.checked;
-      Store.saveLocal();
-      return;
-    }
     const key = el.dataset.setting;
     if (!key) return;
-    if (key === 'goal') {
-      if (!el.checkValidity() || !el.value) { el.value = S().goal; announce('Mục tiêu cần từ 1 đến 200.'); return; }
-      P.setSetting(B(), 'goal', Number(el.value));
-    } else if (key === 'voice') P.setSetting(B(), 'voice', el.value);
+    if (key === 'voice') P.setSetting(B(), 'voice', el.value);
     else if (['examMonth', 'examYear', 'dailyMin', 'pathPerDay'].includes(key)) {
       // Mục tiêu học (bản 2.0): giá trị số; vẽ lại để cập nhật "còn N ngày", gợi ý nhịp
       P.setSetting(B(), key, Number(el.value));
@@ -1102,40 +780,7 @@
         const map = { 1: 1, 2: 2, 3: 3, 4: 4, a: 1, b: 2, c: 3, d: 4 };
         if (Object.prototype.hasOwnProperty.call(map, key)) { event.preventDefault(); recordAnswer(map[key]); }
       } else if (key === 'enter' && event.target.id !== 'next' && !event.target.closest('button')) { event.preventDefault(); ctx.handlers.next(); }
-    } else if (ctx.page === 'flash') {
-      if (event.key === ' ' && !event.target.closest('button')) { event.preventDefault(); flip(); }
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); review(event.key === 'ArrowRight'); }
     }
-  });
-  function chartTip(event) {
-    const col = event.target.closest && event.target.closest('.chart .col');
-    const wrap = event.target.closest && event.target.closest('.chart-wrap');
-    document.querySelectorAll('.chart .col.on').forEach(c => { if (c !== col) c.classList.remove('on'); });
-    if (!wrap) return;
-    const tip = wrap.querySelector('.chart-tip');
-    if (!col) { tip.hidden = true; return; }
-    col.classList.add('on');
-    tip.textContent = col.dataset.tip;
-    tip.hidden = false;
-    const box = wrap.getBoundingClientRect(), r = col.querySelector('.hit').getBoundingClientRect();
-    tip.style.left = Math.max(0, Math.min(box.width - tip.offsetWidth, r.left - box.left + r.width / 2 - tip.offsetWidth / 2)) + 'px';
-  }
-  app.addEventListener('pointermove', chartTip);
-  app.addEventListener('pointerleave', () => { const t = document.querySelector('.chart-tip'); if (t) t.hidden = true; });
-  app.addEventListener('pointerdown', event => {
-    chartTip(event);
-    if (event.pointerType === 'mouse' || !event.target.closest('#flashCard')) return;
-    swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    event.target.closest('#flashCard').setPointerCapture(event.pointerId);
-  });
-  app.addEventListener('pointercancel', () => { swipe = null; });
-  app.addEventListener('pointerup', event => {
-    if (!swipe || event.pointerId !== swipe.id) return;
-    const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
-    swipe = null;
-    if (Math.abs(dx) < 45 || Math.abs(dx) <= Math.abs(dy)) return;
-    skipClickUntil = Date.now() + 350;
-    review(dx > 0);
   });
   // Lưu thời gian làm bài khi rời trang (đồng hồ tạm dừng khi trang đóng)
   const saveClock = () => { studyTick(); commitStudy(); if (ctx.session && !ctx.session.finished) persistSession(); Store.flush(); };
@@ -1162,7 +807,12 @@
 
   root.N3App = Object.assign(ctx, {
     start, render, navigate, toast, announce, gainExp, addDaily, level, crew, companion, face, button, progress, title, starHTML,
-    finish, recordAnswer, startSession, speak, totals, persistSession, offerResume, importBackup, changed, stageTotal,
+    finish, recordAnswer, startSession, speak, totals, persistSession, offerResume, changed,
+    _: {
+      hud, dueIds, wordRuby, synonymHTML, ruby, kanaOf, hasKanji, jp, SRS_BADGE, DICT_LIMIT,
+      metrics, accuracy, islandStars, promptHTML, correctHTML, viHTML, todaySec, jaVoices, viCount, showVi, startRetry,
+      clearTimer: () => clearInterval(timer)
+    },
     _study: { commit: commitStudy, tick: studyTick, state: study, studying }
   });
 })(typeof window !== 'undefined' ? window : globalThis);
