@@ -2,6 +2,16 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 2.3 — 25/11/2026 · Lộ trình: học từ trước, rồi ôn bằng mini game tự chọn và câu hỏi (chưa lên web)
+- Người dùng muốn **đẩy flashcard lên trước câu hỏi**: đọc hết từ của chặng rồi mới "đúc" lại bằng câu hỏi và mini game, được **tự chọn mini game**.
+- Mỗi chặng có **màn 3 bước** (đánh dấu ✓, bước đang tới lượt viền hồng, Chiikawa nhắc việc tiếp):
+  ① **📖 Học từ** — lật thẻ (Đã nhớ → rương flashcard, Chưa nhớ → cuối hàng) hoặc **📋 xem cả danh sách**; từ của câu bạn **từng trả lời sai** lên trước (nhãn "Từng sai").
+  ② **🎮 Ôn bằng mini game** (tuỳ chọn) — chọn **Ghép đôi** (10 cặp) hoặc **Đua ghép thẻ** (6 cặp) với từ của chặng; xong game có nút "📝 Làm 20 câu hỏi →".
+  ③ **📝 Làm 20 câu** — làm hết là qua chặng (như 2.2), rồi "Tiếp tục →" → "Sang chặng 2: học từ mới trước".
+- "▶ Học tiếp lộ trình" và nút chặng trên bản đồ mở màn 3 bước (không vào thẳng câu hỏi). Bước đã xong nhớ theo máy (`n3mondai-local.pathSteps`).
+- Sửa lỗi từ 2.1: `store.js` bỏ mất các khoá lạ của `n3mondai-local` khi tải trang → **nguồn từ đã chọn ở trang Kanji bị quên sau khi tải lại**; nay giữ `kanjiSrc` + `pathSteps`.
+- Service worker v13. `npm test` 105/105; e2e `path.js` viết lại theo thứ tự mới + smoke / viet / v2 / kanji đạt hết.
+
 ## 2.2 — 25/11/2026 · "🧭 Lộ trình học" (P6)
 - **Lối học chính mới** `js/pages/path.js` + logic thuần `js/lib/path.js` (test `tests/path.test.js`): 40 chặng 20 câu từ đề bài tập
   (M1 10 · M2 7 · M3 13 · M4 5 · M5 5; id ổn định `p-m1-01`…, không lưu cấu trúc chặng vào dữ liệu).

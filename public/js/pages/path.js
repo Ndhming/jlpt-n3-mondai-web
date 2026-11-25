@@ -1,10 +1,13 @@
 /**
- * Trang "🧭 Lộ trình học" (bản 2.2) — lối học chính: chơi chặng 20 câu → xem kết quả → học từ mới → chặng tiếp;
- * hết chặng của một Mondai → "Chơi tổng hợp" 3 vòng (Ghép đôi 15 cặp → ABCD 10 câu đề dự đoán → Đua ghép 6 cặp) → chinh phục.
+ * Trang "🧭 Lộ trình học" — lối học chính.
+ * Mỗi chặng (bản 2.3): ① 📖 HỌC TỪ (đọc hết từ của chặng: lật thẻ hoặc xem danh sách) → ② 🎮 ÔN BẰNG MINI GAME (tuỳ chọn, người dùng
+ * chọn Ghép đôi / Đua ghép thẻ với từ của chặng) → ③ 📝 LÀM 20 CÂU để "đúc" lại → qua chặng, mở chặng sau.
+ * Hết chặng của một Mondai → "Chơi tổng hợp" 3 vòng (Ghép đôi 15 cặp → ABCD 10 câu đề dự đoán → Đua ghép 6 cặp) → chinh phục.
  * Logic thuần ở lib/path.js. Bài làm dùng phiên sẵn có của app.js (kind 'path' / 'path-abcd', "Làm tiếp?" như cũ);
  * 2 game dùng lại js/kanji.js (N3Kanji.start với opts). Chế độ làm đề theo đảo và thi thử giữ nguyên.
  *
- * App.param của trang 'path': null = bản đồ lộ trình · 'words' = học từ mới của chặng · 'next' = màn chuyển tiếp · 'review' = chơi tổng hợp.
+ * App.param của trang 'path': null = bản đồ · 'stage' = 3 bước của một chặng · 'words' = học từ · 'next' = màn chuyển tiếp · 'review' = chơi tổng hợp.
+ * Bước đã xong của chặng (học từ / mini game) nhớ theo máy ở Store.local.pathSteps = { [chặng]: { w: 1, g: 'match'|'race' } }.
  */
 (function (root) {
   'use strict';
@@ -16,9 +19,10 @@
   const S = () => Store.bundle.settings;
   const H = App._;
   const reduced = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const STAGE_GAME = { match: 10, race: 6 };   // số cặp mini game của chặng (chặng ít từ thì lấy hết)
 
   // Trạng thái màn (chỉ trong bộ nhớ)
-  const ui = { words: null, after: null, reviewM: 1, justOpened: null };
+  const ui = { stageId: null, words: null, after: null, reviewM: 1, justOpened: null };
   let cache = null;
   const path = () => (cache && cache.db === App.db ? cache.path : (cache = { db: App.db, path: LP.buildPath(App.db) }).path);
   const status = () => LP.status(path(), B());
@@ -26,16 +30,74 @@
   const stageLabel = st => `Mondai ${st.mondai} · Chặng ${st.index + 1}/${path()[st.mondai].length}`;
   const today = () => LP.todayPlan(P.dayTotals(B(), U.dayKey()), S(), App._study.state.pending);
   const say = (text, who) => `<div class="panel buddy path-say"><span class="face">${App.face(who || App.companion(), App.level())}</span><p><strong>${esc(App.crew().name)}:</strong> ${text}</p></div>`;
+  const stageWords = st => st.vocabIds.map(id => App.db.vocab.get(id)).filter(Boolean);
+
+  // Bước đã xong của chặng (theo máy)
+  function steps(id) { const all = Store.local.pathSteps; return (all && all[id]) || {}; }
+  function markStep(id, patch) {
+    const all = Object.assign({}, Store.local.pathSteps);
+    all[id] = Object.assign({}, all[id], patch);
+    const keys = Object.keys(all);                 // giữ gọn: nhớ tối đa 60 chặng gần nhất
+    if (keys.length > 60) delete all[keys[0]];
+    Store.local.pathSteps = all;
+    Store.saveLocal();
+  }
 
   // ---------------------------------------------------------------------------
-  // Bắt đầu chặng / vòng tổng hợp
+  // Chặng: màn 3 bước
   // ---------------------------------------------------------------------------
-  function startStage(id) {
+  function openStage(id) {
+    const st = LP.findStage(path(), id);
+    if (!st) return;
+    if (!LP.isOpen(status(), id)) { App.toast('🔒 Hoàn thành chặng trước để mở chặng này'); return; }
+    ui.stageId = id;
+    App.navigate('path', 'stage');
+  }
+  function stageView() {
+    const st = LP.findStage(path(), ui.stageId);
+    if (!st) { App.param = null; return mapView(); }
+    const sp = steps(st.id), rec = B().path[st.id], nWords = stageWords(st).length;
+    const done = { w: !!sp.w, g: !!sp.g, q: !!(rec && rec.done) };
+    const todo = !done.w ? 'w' : !done.q ? (done.g ? 'q' : 'g') : null;
+    const mark = (k, n) => `<span class="pstep-num ${done[k] ? 'ok' : ''}" aria-hidden="true">${done[k] ? '✓' : n}</span>`;
+    const cur = k => (todo === k ? ' is-now' : '');
+    const gameBtn = (kind, label) => App.button(label, 'path-sgame', `data-id="${st.id}" data-kind="${kind}" ${nWords >= 2 ? '' : 'disabled'}`, todo === 'g' ? 'primary' : '');
+    const tip = todo === 'w' ? `Chặng này có ${nWords} từ. Đọc hết từ trước rồi mới làm câu hỏi nha~`
+      : todo === 'g' ? 'Đọc xong từ rồi! Chơi một ván mini game để nhớ chắc hơn, hoặc làm câu hỏi luôn cũng được~'
+        : todo === 'q' ? 'Giờ đúc lại bằng 20 câu hỏi nào!' : `Chặng này xong rồi (cao nhất ${rec.best}%). Học lại bao nhiêu lần cũng được~`;
+    return `<div class="narrow stack path-stage">
+      <div class="row"><button class="plain" data-action="path-go">← Lộ trình</button><strong>🧭 ${esc(stageLabel(st))}</strong></div>
+      ${say(tip, A.ISLANDS[st.mondai].host)}
+      <ol class="psteps">
+        <li class="panel pstep${cur('w')}">${mark('w', 1)}<div class="stack"><h2>📖 Học từ</h2><p class="muted small">${nWords} từ của chặng · lật thẻ hoặc xem cả danh sách. "Đã nhớ" đưa thẻ vào rương flashcard.</p>
+          <div class="row" style="justify-content:flex-start">${App.button(done.w ? 'Học lại từ' : '📖 Bắt đầu học từ', 'path-words', `data-id="${st.id}"`, todo === 'w' ? 'primary' : '')}${App.button('📋 Xem danh sách', 'path-words', `data-id="${st.id}" data-list="1"`)}</div></div></li>
+        <li class="panel pstep${cur('g')}">${mark('g', 2)}<div class="stack"><h2>🎮 Ôn bằng mini game <span class="tag">tuỳ chọn</span></h2><p class="muted small">Chọn trò bạn thích, chơi với từ của chặng.${sp.g ? ` Đã chơi: ${sp.g === 'race' ? 'Đua ghép thẻ' : 'Ghép đôi'}.` : ''}</p>
+          <div class="row" style="justify-content:flex-start">${gameBtn('match', `🧩 Ghép đôi (${Math.min(STAGE_GAME.match, nWords)} cặp)`)}${gameBtn('race', `⏱️ Đua ghép thẻ (${Math.min(STAGE_GAME.race, nWords)} cặp)`)}</div></div></li>
+        <li class="panel pstep${cur('q')}">${mark('q', 3)}<div class="stack"><h2>📝 Làm ${st.qids.length} câu hỏi</h2><p class="muted small">Làm hết ${st.qids.length} câu là qua chặng, mở chặng sau. Có giải thích + dịch sau mỗi câu.</p>
+          <div class="row" style="justify-content:flex-start">${App.button(done.q ? 'Làm lại câu hỏi' : '📝 Làm câu hỏi', 'path-quiz', `data-id="${st.id}"`, todo === 'q' ? 'primary' : '')}</div></div></li>
+      </ol>
+      ${todo === null ? `<div class="row">${App.button('← Lộ trình', 'path-go')}${App.button('▶ Học tiếp lộ trình', 'path-continue', '', 'primary')}</div>` : ''}</div>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Bắt đầu câu hỏi / mini game của chặng / vòng tổng hợp
+  // ---------------------------------------------------------------------------
+  function startQuiz(id) {
     const st = LP.findStage(path(), id);
     if (!st) return;
     if (!LP.isOpen(status(), id)) { App.toast('🔒 Hoàn thành chặng trước để mở chặng này'); return; }
     const questions = LP.shuffle(st.qids).map(q => App.db.questions.get(q)).filter(Boolean);
     App.startSession({ kind: 'path', mondai: st.mondai, setId: st.id, questions, host: A.ISLANDS[st.mondai].host, label: '🧭 ' + stageLabel(st) });
+  }
+  function startStageGame(id, kind) {
+    const st = LP.findStage(path(), id), words = st && stageWords(st);
+    if (!words || words.length < 2) return;
+    const back = () => { ui.stageId = id; App.navigate('path', 'stage'); };
+    root.N3Kanji.start(kind, {
+      words, mondai: st.mondai, pairs: Math.min(STAGE_GAME[kind], words.length), noRecord: true,
+      label: `🧭 ${stageLabel(st)}`, exitLabel: '← Chặng', exit: back,
+      onDone: () => markStep(id, { g: kind }), next: () => startQuiz(id), nextLabel: `📝 Làm ${st.qids.length} câu hỏi →`
+    });
   }
   const wordsOfMondai = m => LP.mondaiVocab(path(), m).map(id => App.db.vocab.get(id)).filter(Boolean);
   function conquerCheck(m, round) {
@@ -74,9 +136,7 @@
       App.addDaily('path', 1);
       if (root.N3Pomo) root.N3Pomo.growTree(10);
       const after = status(), m = s.mondai;
-      // Chặng vừa mở khoá (để bản đồ có hiệu ứng)
-      const opened = after.next.type === 'stage' && !LP.isOpen(before, after.next.id) ? after.next.id : null;
-      ui.justOpened = opened;
+      ui.justOpened = after.next.type === 'stage' && !LP.isOpen(before, after.next.id) ? after.next.id : null;
       const t = today();
       if (t.stages === t.stagesGoal) App.toast(`🎉 Đủ ${t.stagesGoal} chặng hôm nay! ${App.crew().name} tự hào ghê~`);
       else if (after.mondai[m].allDone && !before.mondai[m].allDone) App.toast(`🗺️ Xong hết chặng Mondai ${m}! Chơi tổng hợp để chinh phục nhé`);
@@ -90,9 +150,8 @@
     if (s.kind === 'path-abcd') {
       return `<div class="row">${App.button('← Chơi tổng hợp', 'path-review', `data-m="${s.mondai}"`)}${App.button('Vòng 3: Đua ghép thẻ →', 'path-round', `data-m="${s.mondai}" data-round="race"`, 'primary')}</div>`;
     }
-    const st = LP.findStage(path(), s.setId), n = st ? st.vocabIds.length : 0;
-    return `<div class="row">${App.button('← Lộ trình', 'path-go')}<span class="row" style="gap:8px">${nWrong ? App.button('🔁 Làm lại ' + nWrong + ' câu sai', 'retry') : ''}
-      ${n ? App.button(`📖 Học ${n} từ của chặng →`, 'path-words', `data-id="${esc(s.setId)}"`, 'primary') : App.button('Tiếp tục →', 'path-after', `data-id="${esc(s.setId)}"`, 'primary')}</span></div>`;
+    return `<div class="row">${App.button('← Chặng', 'path-stage', `data-id="${esc(s.setId)}"`)}<span class="row" style="gap:8px">${nWrong ? App.button('🔁 Làm lại ' + nWrong + ' câu sai', 'retry') : ''}
+      ${App.button('Tiếp tục →', 'path-after', `data-id="${esc(s.setId)}"`, 'primary')}</span></div>`;
   }
 
   // ---------------------------------------------------------------------------
@@ -111,15 +170,15 @@
     return 'Đã chinh phục cả 5 Mondai!';
   }
   function continueButton(st, cls) {
-    const n = st.next;
-    if (n.type === 'finished') return App.button(`🏴‍☠️ Thi thử ${root.N3Quiz.MOCK_MINUTES} phút`, 'mock', '', 'primary ' + (cls || ''));
-    return App.button(`▶ Học tiếp lộ trình`, 'path-continue', '', 'primary ' + (cls || ''));
+    if (st.next.type === 'finished') return App.button(`🏴‍☠️ Thi thử ${root.N3Quiz.MOCK_MINUTES} phút`, 'mock', '', 'primary ' + (cls || ''));
+    return App.button('▶ Học tiếp lộ trình', 'path-continue', '', 'primary ' + (cls || ''));
   }
   function stageButton(s) {
     const just = ui.justOpened === s.id;
     if (s.state === 'locked') return `<button class="pstage locked" disabled title="Hoàn thành chặng trước" aria-label="Chặng ${s.index + 1}: đang khoá, hoàn thành chặng trước để mở">🔒<small>${s.index + 1}</small></button>`;
-    if (s.state === 'done') return `<button class="pstage done" data-action="path-stage" data-id="${s.id}" aria-label="Chặng ${s.index + 1}: đã qua, cao nhất ${s.best}%. Làm lại">⭐<small>${s.index + 1} · ${s.best}%</small></button>`;
-    return `<button class="pstage current${just && !reduced() ? ' just' : ''}" data-action="path-stage" data-id="${s.id}" aria-label="Chặng ${s.index + 1}: đang học">▶<small>${s.index + 1}</small></button>`;
+    if (s.state === 'done') return `<button class="pstage done" data-action="path-stage" data-id="${s.id}" aria-label="Chặng ${s.index + 1}: đã qua, cao nhất ${s.best}%. Học lại">⭐<small>${s.index + 1} · ${s.best}%</small></button>`;
+    const w = steps(s.id).w;
+    return `<button class="pstage current${just && !reduced() ? ' just' : ''}" data-action="path-stage" data-id="${s.id}" aria-label="Chặng ${s.index + 1}: đang học${w ? ', đã học từ' : ''}">${w ? '📝' : '▶'}<small>${s.index + 1}</small></button>`;
   }
   function mondaiBlock(m, x) {
     const info = App.db.mondai[m].info, isle = A.ISLANDS[m];
@@ -135,7 +194,7 @@
   }
   function mapView() {
     const st = status();
-    const html = `<div class="stack">${App.title('🧭 Lộ trình học', 'Học lần lượt từng chặng 20 câu: làm bài → học từ mới → chặng tiếp. Hết chặng của một Mondai thì chơi tổng hợp 3 vòng để chinh phục.')}
+    const html = `<div class="stack">${App.title('🧭 Lộ trình học', 'Mỗi chặng: 📖 học hết từ → 🎮 ôn bằng mini game (tuỳ chọn) → 📝 làm 20 câu. Hết chặng của một Mondai thì chơi tổng hợp 3 vòng để chinh phục.')}
       <section class="panel path-head"><div class="stack" style="gap:6px"><span class="small muted">Tiếp theo</span><h2>${esc(nextLine(st))}</h2>${continueButton(st, 'big-btn')}</div>${todayBar()}</section>
       ${[1, 2, 3, 4, 5].map(m => mondaiBlock(m, st.mondai[m])).join('')}
       ${st.next.type === 'finished' ? say('Cả 5 Mondai đã chinh phục! Thử sức với đề thi thử như thật nào~') : ''}</div>`;
@@ -144,40 +203,68 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Học từ mới của chặng
+  // ① Học từ của chặng (lật thẻ / danh sách)
   // ---------------------------------------------------------------------------
-  function openWords(stageId) {
+  function openWords(stageId, list) {
     const st = LP.findStage(path(), stageId);
     if (!st) return;
-    const s = App.session;
-    const wrong = s && s.setId === stageId ? s.questions.filter((q, i) => !(s.answers[i] && s.answers[i].correct)).map(q => q.vocab).filter(Boolean) : [];
+    // Từ của câu bạn từng trả lời sai (ở đảo, ôn tập…) lên trước
+    const wrong = st.qids.filter(id => P.qStats(B(), id).wrong > 0).map(id => (App.db.questions.get(id) || {}).vocab).filter(Boolean);
     const queue = LP.wordQueue(st, wrong).filter(w => App.db.vocab.has(w.id));
-    ui.words = { stageId, queue, total: queue.length, learned: 0, flipped: false };
-    if (!queue.length) { afterStage(stageId); return; }
+    ui.stageId = stageId;
+    ui.words = { stageId, queue, all: queue.slice(), total: queue.length, learned: 0, flipped: false, list: !!list };
+    if (!queue.length) { markStep(stageId, { w: 1 }); App.navigate('path', 'stage'); return; }
     App.navigate('path', 'words');
-    App.announce(`Học ${queue.length} từ của chặng. Bấm thẻ để lật.`);
+    App.announce(list ? `Danh sách ${queue.length} từ của chặng.` : `Học ${queue.length} từ của chặng. Bấm thẻ để lật.`);
+  }
+  function wordsDone() {
+    const w = ui.words;
+    if (!w) return;
+    markStep(w.stageId, { w: 1 });
+    ui.words = null;
+    App.toast(w.learned ? `📖 Đã nhớ ${w.learned} từ! Giờ ôn lại bằng mini game hoặc câu hỏi nhé` : '📖 Đã đọc hết từ của chặng!');
+    ui.stageId = w.stageId;
+    App.navigate('path', 'stage');
+  }
+  function listHTML(w) {
+    return `<ol class="pword-list">${w.all.map(({ id, wrong }) => {
+      const v = App.db.vocab.get(id);
+      return `<li class="panel"><div class="row"><span>${H.wordRuby(v.kanji, v.reading, 'head')}</span>${App.button('♪', 'say', `data-say="${esc(H.kanaOf(v))}" aria-label="Phát âm ${esc(v.kanji)}"`)}</div>
+        <p>${wrong ? '<span class="tag pwrong">❗ Từng sai</span> ' : ''}${v.hanViet ? `<b>${esc(v.hanViet)}</b> · ` : ''}${esc(v.meaning)}</p>
+        ${v.synonym ? `<p class="small">${H.synonymHTML(v.synonym)}</p>` : ''}</li>`;
+    }).join('')}</ol>`;
   }
   function wordsView() {
     const w = ui.words;
-    if (!w || !w.queue.length) { App.param = null; return mapView(); }
-    const cur = w.queue[0], word = App.db.vocab.get(cur.id), st = LP.findStage(path(), w.stageId), card = B().srs[cur.id];
+    if (!w) { App.param = null; return mapView(); }
+    const st = LP.findStage(path(), w.stageId);
+    const tabs = `<div class="row chips" role="group" aria-label="Kiểu xem" style="justify-content:flex-start">
+      <button class="chip-btn" data-action="path-wmode" data-list="0" aria-pressed="${!w.list}">🃏 Lật thẻ</button>
+      <button class="chip-btn" data-action="path-wmode" data-list="1" aria-pressed="${w.list}">📋 Danh sách (${w.total})</button></div>`;
+    const head = `<div class="row"><button class="plain" data-action="path-stage" data-id="${esc(w.stageId)}">← Chặng</button><strong>📖 Học từ · ${esc(stageLabel(st))}</strong></div>${tabs}`;
+    if (w.list) {
+      return `<div class="narrow stack path-words">${head}${listHTML(w)}
+        <div class="row">${App.button('🃏 Lật thẻ từng từ', 'path-wmode', 'data-list="0"')}${App.button('✓ Đã đọc hết → Ôn tập', 'path-wdone', '', 'primary')}</div></div>`;
+    }
+    if (!w.queue.length) { wordsDone(); return ''; }
+    const cur = w.queue[0], word = App.db.vocab.get(cur.id), card = B().srs[cur.id];
     const back = `${H.wordRuby(word.kanji, word.reading, 'head word')}
       <strong>${esc(word.hanViet)}${word.hanViet ? ' · ' : ''}${esc(word.meaning)}</strong>
       ${word.synonym ? `<span>${H.synonymHTML(word.synonym)}</span>` : ''}
       ${word.examples ? `<span class="jp" lang="ja">${H.ruby(word.examples[0].ja)}</span>${word.examples[0].vi ? `<span class="small">${esc(word.examples[0].vi)}</span>` : ''}` : ''}
       <small>Bấm để xem mặt trước</small>`;
-    return `<div class="narrow stack path-words">
-      <div class="row"><button class="plain" data-action="path-after" data-id="${esc(w.stageId)}">Bỏ qua, học sau →</button><strong>📖 Từ mới · ${esc(stageLabel(st))}</strong></div>
+    return `<div class="narrow stack path-words">${head}
       <div class="panel"><div class="row"><strong>Đã nhớ ${w.learned}/${w.total}</strong><span class="small muted">còn ${w.queue.length} thẻ</span></div>${App.progress(w.learned, w.total, 'Số từ đã nhớ')}</div>
       <button class="flash" id="pathCard" data-action="path-flip" aria-pressed="${w.flipped}">
-        <small>${cur.wrong ? '<span class="tag pwrong">❗ Bạn vừa sai</span> ' : ''}Mondai ${word.mondai}${card ? ' · ' + H.SRS_BADGE[SRS.badge(card)] : ''}</small>
+        <small>${cur.wrong ? '<span class="tag pwrong">❗ Từng sai</span> ' : ''}Mondai ${word.mondai}${card ? ' · ' + H.SRS_BADGE[SRS.badge(card)] : ''}</small>
         ${w.flipped ? back : `<span class="big jp" lang="ja">${esc(word.kanji)}</span><small>Bấm để lật<span class="kbd-hint"> · phím cách</span></small>`}</button>
       <div class="row">${App.button('← Chưa nhớ', 'path-mem', 'data-ok="0"')}<span class="row" style="gap:6px">${App.button('♪', 'say', `data-say="${esc(H.kanaOf(word))}" aria-label="Phát âm"`)}${H.hasKanji(word.kanji) ? App.button('✍️', 'strokes', `data-word="${esc(word.kanji)}" data-tab="write" aria-label="Tự viết Kanji"`) : ''}</span>${App.button('Đã nhớ →', 'path-mem', 'data-ok="1"', 'primary')}</div>
-      <p class="muted small">"Đã nhớ" đưa thẻ vào rương flashcard để ôn ngắt quãng. "Chưa nhớ" xếp thẻ xuống cuối hàng. Phím ← / → / cách.</p></div>`;
+      <p class="muted small">"Đã nhớ" đưa thẻ vào rương flashcard để ôn ngắt quãng. "Chưa nhớ" xếp thẻ xuống cuối hàng. Phím ← / → / cách.
+        <button class="plain small" data-action="path-wdone">Đọc xong, sang ôn tập →</button></p></div>`;
   }
   function memorize(ok) {
     const w = ui.words;
-    if (!w || !w.queue.length) return;
+    if (!w || w.list || !w.queue.length) return;
     const cur = w.queue.shift(), now = Date.now();
     if (ok) {
       B().srs[cur.id] = SRS.review(B().srs[cur.id] || SRS.newCard(now - 1), true, now);
@@ -190,7 +277,7 @@
     }
     App.changed();
     w.flipped = false;
-    if (!w.queue.length) { App.toast(`📖 Đã nhớ ${w.learned} từ!`); afterStage(w.stageId); return; }
+    if (!w.queue.length) { wordsDone(); return; }
     App.render();
     const c = $('#pathCard');
     if (c) c.focus();
@@ -198,11 +285,10 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Màn chuyển tiếp sau chặng
+  // Màn chuyển tiếp sau khi qua chặng
   // ---------------------------------------------------------------------------
   function afterStage(stageId) {
     ui.after = stageId;
-    ui.words = null;
     App.navigate('path', 'next');
   }
   function nextView() {
@@ -210,7 +296,7 @@
     const n = st.next;
     let text, action;
     if (n.type === 'stage' && from && n.mondai === from.mondai) {
-      text = `Chơi tiếp chặng ${n.index + 1}! Mình đi cùng bạn nè~`;
+      text = `Qua chặng ${from.index + 1} rồi! Sang chặng ${n.index + 1}: học từ mới trước nha~`;
       action = App.button(`▶ Chặng ${n.index + 1}/${path()[n.mondai].length}`, 'path-continue', '', 'primary big-btn');
     } else if (n.type === 'review') {
       text = `Xong hết chặng Mondai ${n.mondai} rồi! Chơi tổng hợp 3 vòng để chinh phục nhé~`;
@@ -254,6 +340,7 @@
   }
 
   function page() {
+    if (App.param === 'stage') return stageView();
     if (App.param === 'words') return wordsView();
     if (App.param === 'next') return nextView();
     if (App.param === 'review') return reviewView();
@@ -263,17 +350,21 @@
   App.pages.path = page;
   Object.assign(App.handlers, {
     'path-go': () => App.navigate('path', null),
-    'path-stage': el => startStage(el.dataset.id),
+    'path-stage': el => openStage(el.dataset.id),
     'path-continue': () => {
       const n = status().next;
-      if (n.type === 'stage') startStage(n.id);
+      if (n.type === 'stage') openStage(n.id);
       else if (n.type === 'review') { ui.reviewM = n.mondai; App.navigate('path', 'review'); }
       else App.handlers.mock();
     },
-    'path-words': el => openWords(el.dataset.id),
+    'path-words': el => openWords(el.dataset.id, el.dataset.list === '1'),
+    'path-wmode': el => { if (!ui.words) return; ui.words.list = el.dataset.list === '1'; ui.words.flipped = false; App.render(); const b = $(`[data-action="path-wmode"][aria-pressed="true"]`); if (b) b.focus(); },
+    'path-wdone': () => wordsDone(),
+    'path-sgame': el => startStageGame(el.dataset.id, el.dataset.kind),
+    'path-quiz': el => startQuiz(el.dataset.id),
     'path-after': el => afterStage(el.dataset.id),
     'path-flip': () => {
-      if (!ui.words) return;
+      if (!ui.words || ui.words.list) return;
       ui.words.flipped = !ui.words.flipped;
       App.render();
       const c = $('#pathCard');
@@ -285,12 +376,12 @@
     'path-round': el => startRound(Number(el.dataset.m), el.dataset.round)
   });
   document.addEventListener('keydown', event => {
-    if (App.page !== 'path' || App.param !== 'words' || event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (App.page !== 'path' || App.param !== 'words' || !ui.words || ui.words.list || event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if ($('#strokeDialog').open || event.target.matches('input,select,textarea')) return;
     if (event.key === ' ' && event.target.id !== 'pathCard') { event.preventDefault(); App.handlers['path-flip'](); }
     else if (event.key === 'ArrowRight') { event.preventDefault(); memorize(true); }
     else if (event.key === 'ArrowLeft') { event.preventDefault(); memorize(false); }
   });
 
-  root.N3PathPage = { owns, onFinish, resultRow, homeCard, startStage, startRound, _ui: ui, _path: path, _status: status };
+  root.N3PathPage = { owns, onFinish, resultRow, homeCard, openStage, startQuiz, startStageGame, startRound, _ui: ui, _path: path, _status: status, _steps: steps };
 })(typeof window !== 'undefined' ? window : globalThis);

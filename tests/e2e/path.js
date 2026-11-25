@@ -1,6 +1,6 @@
 /**
- * E2E bản 2.2 — "🧭 Lộ trình học": thẻ trang chủ, menu ☰ Thêm, chặng 1 Mondai 1 (20 câu, có sai, tải lại giữa chặng → Làm tiếp),
- * học từ mới, mở chặng 2, giả lập xong M1 → 3 vòng tổng hợp → chinh phục; ảnh 390/1366 sáng/tối.
+ * E2E bản 2.2–2.3 — "🧭 Lộ trình học": thẻ trang chủ, menu ☰ Thêm, chặng 1 Mondai 1 theo thứ tự mới: ① học từ (lật thẻ + danh sách)
+ * → ② mini game tự chọn → ③ 20 câu (có sai, tải lại giữa chặng → Làm tiếp), mở chặng 2, giả lập xong M1 → 3 vòng tổng hợp → chinh phục; ảnh 390/1366 sáng/tối.
  * Chạy: npm start (cửa sổ khác) rồi  node tests/e2e/path.js http://localhost:3123/
  */
 'use strict';
@@ -90,38 +90,21 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await evalJs(`document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`); await sleep(100);
   check(await evalJs(`document.getElementById('moreMenu').hidden`), 'Esc đóng menu Thêm');
 
-  // ---- 3) Học tiếp lộ trình → chặng 1 Mondai 1 (20 câu), trả lời có sai, tải lại giữa chặng
+  // ---- 3) Học tiếp lộ trình → màn 3 bước của chặng 1 (giả lập: câu 1 của chặng từng trả lời sai ở đảo)
+  const firstQ = await evalJs(`(() => { const st = N3PathPage._path()[1][0], q = N3App.db.questions.get(st.qids[0]);
+    N3Progress.recordAnswer(N3Store.bundle, N3Store.dev, q.id, (q.answer % 4) + 1, false); N3Store.changed(); return q.vocab; })()`);
   await evalJs(`N3App.navigate('home')`); await sleep(150);
   await click('.path-cta [data-action=path-continue]'); await sleep(300);
-  const s0 = JSON.parse(await evalJs(`JSON.stringify({ page: N3App.page, kind: N3App.session.kind, n: N3App.session.questions.length, id: N3App.session.setId, label: N3App.session.label })`));
-  check(s0.page === 'quiz' && s0.kind === 'path' && s0.n === 20 && s0.id === 'p-m1-01', `Vào chặng 1: phiên 'path', 20 câu (${JSON.stringify(s0)})`);
-  check(await evalJs(`/Lộ trình/.test(document.querySelector('[data-action=path-go]').textContent) && document.querySelector('nav [data-page=path]').getAttribute('aria-current') === 'page'`), 'Bài làm có "← Lộ trình", menu sáng mục Lộ trình');
-  check(await evalJs('N3App._study.studying()'), 'Đang làm chặng → đếm giờ học');
-  const answer = async wrong => evalJs(`(() => { const s = N3App.session, q = s.questions[s.index]; const c = ${wrong} ? (q.answer % 4) + 1 : q.answer;
-    document.querySelector('[data-action=answer][data-choice="' + c + '"]').click(); return 'ok'; })()`);
-  const nextQ = () => evalJs(`(() => { const b = document.getElementById('next'); if (b) b.click(); return !!b; })()`);
-  for (let i = 0; i < 7; i++) { await answer(i < 3); await sleep(60); if (i < 6) { await nextQ(); await sleep(60); } }
-  await shot('390-sang-giuachang');
-  const order = await evalJs(`JSON.stringify(N3App.session.questions.map(q => q.id))`);
-  // Tải lại trang giữa chặng → "Làm tiếp?" đúng câu
-  await send('Page.reload'); await sleep(300);
-  await waitFor(`!!(window.N3App && N3App.db && window.N3Onboard)`);
-  await evalJs(`N3Cloud.simulate()`); await sleep(400);
-  check(await waitFor(`document.getElementById('resumeDialog').open && /Đã làm 7\\/20/.test(document.getElementById('resumeText').innerText)`, 5000), 'Tải lại giữa chặng → hỏi "Làm tiếp?" (đã làm 7/20)');
-  await click('[data-action=resume-yes]'); await sleep(300);
-  check(await evalJs(`N3App.page === 'quiz' && N3App.session.kind === 'path' && N3App.session.index === 6 && JSON.stringify(N3App.session.questions.map(q => q.id)) === ${JSON.stringify(order)}`), 'Làm tiếp: đúng câu 7, đúng thứ tự câu đã xáo');
-  await nextQ(); await sleep(60);
-  for (let i = 7; i < 20; i++) { await answer(false); await sleep(50); await nextQ(); await sleep(60); }
-  check(await evalJs(`N3App.page === 'results' && !!document.querySelector('[data-action=path-words]')`), 'Xong 20 câu → kết quả có nút "Học từ của chặng"');
-  const pr = JSON.parse(await evalJs(`JSON.stringify({ path: N3Store.bundle.path['p-m1-01'], day: N3Progress.dayTotals(N3Store.bundle, N3Util.dayKey()).path })`));
-  check(pr.path && pr.path.done && pr.path.best === 85 && pr.path.runs === 1 && pr.day === 1, `Ghi chặng: 85%, done, daily.path = 1 (${JSON.stringify(pr)})`);
-  await shot('390-sang-ketqua');
+  const hub = JSON.parse(await evalJs(`JSON.stringify({ page: N3App.page + '/' + N3App.param, steps: document.querySelectorAll('.pstep').length, now: [...document.querySelectorAll('.pstep')].findIndex(s => s.classList.contains('is-now')),
+    nav: document.querySelector('nav [data-page=path]').getAttribute('aria-current') })`));
+  check(hub.page === 'path/stage' && hub.steps === 3 && hub.now === 0 && hub.nav === 'page', `Học tiếp → màn chặng 1 có 3 bước, bước 1 "Học từ" đang tới lượt (${JSON.stringify(hub)})`);
+  await shot('390-sang-chang');
 
-  // ---- 4) Học từ mới: từ sai lên trước, Đã nhớ → vào SRS, Chưa nhớ → xuống cuối, Bỏ qua → chuyển tiếp
-  await click('[data-action=path-words]'); await sleep(250);
-  const w0 = JSON.parse(await evalJs(`JSON.stringify({ page: N3App.page + '/' + N3App.param, wrong: /Bạn vừa sai/.test(document.getElementById('pathCard').innerText), n: N3PathPage._ui.words.total, first: N3PathPage._ui.words.queue[0].id })`));
-  check(w0.page === 'path/words' && w0.wrong && w0.n > 5, `Màn từ mới: thẻ đầu là từ vừa sai (${JSON.stringify(w0)})`);
-  check(await evalJs('N3App._study.studying()'), 'Học từ mới → đếm giờ học');
+  // ---- 4) ① Học từ: từng sai lên trước, lật thẻ, Đã nhớ / Chưa nhớ, xem danh sách, đọc xong → bước 2
+  await click('.pstep [data-action=path-words]:not([data-list])'); await sleep(250);
+  const w0 = JSON.parse(await evalJs(`JSON.stringify({ page: N3App.page + '/' + N3App.param, wrong: /Từng sai/.test(document.getElementById('pathCard').innerText), n: N3PathPage._ui.words.total, first: N3PathPage._ui.words.queue[0].id })`));
+  check(w0.page === 'path/words' && w0.wrong && w0.first === firstQ && w0.n > 5, `Học từ: thẻ đầu là từ của câu từng sai (${JSON.stringify(w0)})`);
+  check(await evalJs('N3App._study.studying()'), 'Học từ → đếm giờ học');
   await click('#pathCard'); await sleep(150);
   check(await evalJs(`document.getElementById('pathCard').getAttribute('aria-pressed') === 'true'`), 'Lật thẻ');
   await shot('390-sang-tumoi');
@@ -131,20 +114,71 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   const second = await evalJs(`N3PathPage._ui.words.queue[0].id`);
   await click('[data-action=path-mem][data-ok="0"]'); await sleep(150);
   check(await evalJs(`(q => q[q.length - 1].id === ${JSON.stringify(second)})(N3PathPage._ui.words.queue) && !!N3Store.bundle.srs[${JSON.stringify(second)}]`), '"Chưa nhớ" → thẻ xuống cuối hàng');
-  await click('[data-action=path-after]'); await sleep(250);
-  check(await evalJs(`N3App.param === 'next' && /Chơi tiếp chặng 2/.test(document.getElementById('app').innerText) && /Đã đủ mục tiêu 1 chặng/.test(document.getElementById('app').innerText)`), 'Bỏ qua → màn chuyển tiếp "Chơi tiếp chặng 2", báo đủ mục tiêu hôm nay');
-  await shot('390-sang-chuyentiep');
+  await click('[data-action=path-wmode][data-list="1"]'); await sleep(200);
+  check(await evalJs(`document.querySelectorAll('.pword-list li').length === N3PathPage._ui.words.total && /Từng sai/.test(document.querySelector('.pword-list li').innerText)`), 'Xem danh sách: đủ mọi từ của chặng');
+  await shot('390-sang-danhsach');
+  await click('[data-action=path-wdone]'); await sleep(250);
+  const hub2 = JSON.parse(await evalJs(`JSON.stringify({ page: N3App.page + '/' + N3App.param, ok: document.querySelectorAll('.pstep-num.ok').length, now: [...document.querySelectorAll('.pstep')].findIndex(s => s.classList.contains('is-now')),
+    saved: JSON.parse(localStorage.getItem('n3mondai-local')).pathSteps['p-m1-01'] })`));
+  check(hub2.page === 'path/stage' && hub2.ok === 1 && hub2.now === 1 && hub2.saved && hub2.saved.w === 1, `Đọc xong → về màn chặng: bước 1 ✓, tới lượt mini game; nhớ trên máy (${JSON.stringify(hub2)})`);
+  check(await evalJs(`!N3App._study.studying()`), 'Màn chặng không tính là đang học');
 
-  // ---- 5) Bản đồ lộ trình: chặng 1 ⭐, chặng 2 mở, chặng 3 khoá, Mondai 2 khoá
+  // ---- 5) ② Mini game tự chọn: Đua ghép thẻ với từ của chặng → nút "Làm 20 câu hỏi"
+  await click('[data-action=path-sgame][data-kind=race]'); await sleep(300);
+  check(await evalJs(`N3App.page === 'kanji' && N3Kanji._game.kind === 'race' && N3Kanji._game.st.pairs.length === 6 && N3Kanji._game.st.pairs.every(p => N3PathPage._path()[1][0].vocabIds.includes(p.id)) && document.querySelector('nav [data-page=path]').getAttribute('aria-current') === 'page'`), 'Chọn Đua ghép thẻ: 6 cặp từ của chặng (menu vẫn sáng Lộ trình)');
+  for (let i = 0; i < 10 && !(await evalJs('!!N3Kanji._game.result')); i++) {
+    await evalJs(`(() => { const st = N3Kanji._game.st, i = st.cards.findIndex(c => !c.gone), j = st.cards.findIndex((c, k) => k !== i && !c.gone && c.pair === st.cards[i].pair);
+      document.querySelector('#ktBoard [data-i="' + i + '"]').click(); document.querySelector('#ktBoard [data-i="' + j + '"]').click(); })()`);
+    await sleep(300);
+  }
+  check(await evalJs(`N3PathPage._steps('p-m1-01').g === 'race' && /Làm 20 câu hỏi/.test(document.querySelector('[data-action=kt-next]').textContent) && !N3Store.bundle.games.race['1']`), 'Xong game → ghi bước 2, nút "📝 Làm 20 câu hỏi →" (không ghi kỷ lục game thường)');
+  await click('[data-action=kt-exit]'); await sleep(250);
+  check(await evalJs(`N3App.param === 'stage' && document.querySelectorAll('.pstep-num.ok').length === 2 && [...document.querySelectorAll('.pstep')].findIndex(s => s.classList.contains('is-now')) === 2`), '"← Chặng" → bước 1, 2 ✓, tới lượt câu hỏi');
+  await click('.pstep [data-action=path-sgame][data-kind=match]'); await sleep(300);
+  check(await evalJs(`N3Kanji._game.kind === 'match' && N3Kanji._game.st.pairs.length === 10`), 'Chọn Ghép đôi: 10 cặp từ của chặng');
+  await click('[data-action=kt-exit]'); await sleep(200);
+
+  // ---- 6) ③ 20 câu hỏi: có sai, tải lại giữa chặng → Làm tiếp đúng câu
+  await click('[data-action=path-quiz]'); await sleep(300);
+  const s0 = JSON.parse(await evalJs(`JSON.stringify({ page: N3App.page, kind: N3App.session.kind, n: N3App.session.questions.length, id: N3App.session.setId, label: N3App.session.label })`));
+  check(s0.page === 'quiz' && s0.kind === 'path' && s0.n === 20 && s0.id === 'p-m1-01', `Làm câu hỏi: phiên 'path', 20 câu (${JSON.stringify(s0)})`);
+  check(await evalJs(`/Lộ trình/.test(document.querySelector('[data-action=path-go]').textContent)`), 'Bài làm có "← Lộ trình"');
+  check(await evalJs('N3App._study.studying()'), 'Đang làm chặng → đếm giờ học');
+  const answer = async wrong => evalJs(`(() => { const s = N3App.session, q = s.questions[s.index]; const c = ${wrong} ? (q.answer % 4) + 1 : q.answer;
+    document.querySelector('[data-action=answer][data-choice="' + c + '"]').click(); return 'ok'; })()`);
+  const nextQ = () => evalJs(`(() => { const b = document.getElementById('next'); if (b) b.click(); return !!b; })()`);
+  for (let i = 0; i < 7; i++) { await answer(i < 3); await sleep(60); if (i < 6) { await nextQ(); await sleep(60); } }
+  await shot('390-sang-giuachang');
+  const order = await evalJs(`JSON.stringify(N3App.session.questions.map(q => q.id))`);
+  await send('Page.reload'); await sleep(300);
+  await waitFor(`!!(window.N3App && N3App.db && window.N3Onboard)`);
+  await evalJs(`N3Cloud.simulate()`); await sleep(400);
+  check(await waitFor(`document.getElementById('resumeDialog').open && /Đã làm 7\\/20/.test(document.getElementById('resumeText').innerText)`, 5000), 'Tải lại giữa chặng → hỏi "Làm tiếp?" (đã làm 7/20)');
+  check(await evalJs(`N3PathPage._steps('p-m1-01').w === 1 && N3PathPage._steps('p-m1-01').g === 'race'`), 'Tải lại: vẫn nhớ đã học từ + đã chơi game');
+  await click('[data-action=resume-yes]'); await sleep(300);
+  check(await evalJs(`N3App.page === 'quiz' && N3App.session.kind === 'path' && N3App.session.index === 6 && JSON.stringify(N3App.session.questions.map(q => q.id)) === ${JSON.stringify(order)}`), 'Làm tiếp: đúng câu 7, đúng thứ tự câu đã xáo');
+  await nextQ(); await sleep(60);
+  for (let i = 7; i < 20; i++) { await answer(false); await sleep(50); await nextQ(); await sleep(60); }
+  check(await evalJs(`N3App.page === 'results' && !!document.querySelector('[data-action=path-after]')`), 'Xong 20 câu → kết quả có nút "Tiếp tục"');
+  const pr = JSON.parse(await evalJs(`JSON.stringify({ path: N3Store.bundle.path['p-m1-01'], day: N3Progress.dayTotals(N3Store.bundle, N3Util.dayKey()).path })`));
+  check(pr.path && pr.path.done && pr.path.best === 85 && pr.path.runs === 1 && pr.day === 1, `Ghi chặng: 85%, done, daily.path = 1 (${JSON.stringify(pr)})`);
+  await shot('390-sang-ketqua');
+  await click('[data-action=path-after]'); await sleep(250);
+  check(await evalJs(`N3App.param === 'next' && /Sang chặng 2: học từ mới trước/.test(document.getElementById('app').innerText) && /Đã đủ mục tiêu 1 chặng/.test(document.getElementById('app').innerText)`), 'Tiếp tục → màn chuyển tiếp "Sang chặng 2: học từ mới trước", báo đủ mục tiêu hôm nay');
+  await shot('390-sang-chuyentiep');
+  await click('[data-action=path-continue]'); await sleep(250);
+  check(await evalJs(`N3App.param === 'stage' && /Chặng 2\\/10/.test(document.getElementById('app').innerText) && document.querySelectorAll('.pstep-num.ok').length === 0`), 'Sang chặng 2 → màn 3 bước, chưa bước nào xong');
+
+  // ---- 7) Bản đồ lộ trình: chặng 1 ⭐, chặng 2 mở, chặng 3 khoá, Mondai 2 khoá
   await click('[data-action=path-go]'); await sleep(250);
   const map = JSON.parse(await evalJs(`JSON.stringify({ blocks: document.querySelectorAll('.path-m').length, s1: document.querySelector('.path-m.m1 .pstage:nth-of-type(1)').className,
     stages: [...document.querySelectorAll('.path-m.m1 .pstage')].map(b => b.className.replace('pstage ', '') + (b.disabled ? '-x' : '')).slice(0, 3), m2: document.querySelector('.path-m.m2').classList.contains('is-locked') })`));
   check(map.blocks === 5 && map.stages.join() === 'done,current just,locked-x' && map.m2, `Bản đồ: 5 Mondai; chặng 1 xong, chặng 2 vừa mở (hiệu ứng), chặng 3 khoá; Mondai 2 khoá (${JSON.stringify(map)})`);
   await shot('390-sang-lotrinh');
   await click('.path-m.m1 .pstage.locked'); await sleep(100);
-  check(await evalJs(`N3App.page === 'path'`), 'Bấm chặng khoá: không vào được');
+  check(await evalJs(`N3App.page === 'path' && !N3App.param`), 'Bấm chặng khoá: không vào được');
 
-  // ---- 6) Giả lập xong mọi chặng M1 → chơi tổng hợp 3 vòng → chinh phục
+  // ---- 8) Giả lập xong mọi chặng M1 → chơi tổng hợp 3 vòng → chinh phục
   await evalJs(`(() => { N3PathPage._path()[1].forEach(st => N3Progress.recordPath(N3Store.bundle, st.id, 80)); N3Store.changed(); N3App.navigate('path', null); })()`); await sleep(200);
   check(await evalJs(`N3PathPage._status().next.type === 'review' && !document.querySelector('.path-m.m1 [data-action=path-review]').disabled && !document.querySelector('.path-m.m2').classList.contains('is-locked')`), 'Xong hết chặng M1 → mở Chơi tổng hợp, Mondai 2 mở khoá');
   await click('.path-head [data-action=path-continue]'); await sleep(250);
@@ -176,19 +210,25 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await click('[data-action=path-go]'); await sleep(200);
   check(await evalJs(`/Đã chinh phục/.test(document.querySelector('.path-m.m1').innerText) && /Mondai 2 · Chặng 1\\/7/.test(document.querySelector('.path-head').innerText)`), 'Bản đồ: Mondai 1 🏁, tiếp theo Mondai 2 · Chặng 1/7');
 
-  // ---- 7) Ảnh + không tràn: 390 / 1366, sáng / tối
+  // ---- 9) Ảnh + không tràn: 390 / 1366, sáng / tối
   const tour = async tag => {
     for (const [pg, param, name] of [['home', null, 'trangchu'], ['path', null, 'lotrinh'], ['path', 'review', 'tonghop']]) {
       await evalJs(`N3App.navigate('${pg}', ${JSON.stringify(param)})`); await sleep(250);
       await shot(`${tag}-${name}`);
       check(await evalJs(`document.documentElement.scrollWidth <= innerWidth && document.querySelector('header .top').scrollWidth <= document.querySelector('header .top').clientWidth + 1`), `[${tag}] ${name}: không tràn ngang`);
     }
-    await evalJs(`N3PathPage.startStage('p-m2-01')`); await sleep(250);
+    await evalJs(`N3PathPage.openStage('p-m2-01')`); await sleep(250);
+    await shot(`${tag}-chang`);
+    check(await evalJs(`N3App.param === 'stage' && document.documentElement.scrollWidth <= innerWidth`), `[${tag}] màn chặng: không tràn ngang`);
+    await evalJs(`N3PathPage.startQuiz('p-m2-01')`); await sleep(250);
     await shot(`${tag}-giuachang`);
     check(await evalJs(`document.documentElement.scrollWidth <= innerWidth`), `[${tag}] giữa chặng: không tràn ngang`);
     await evalJs(`N3App.handlers['path-words']({ dataset: { id: 'p-m2-01' } })`); await sleep(250);
     await shot(`${tag}-tumoi`);
     check(await evalJs(`N3App.param === 'words' && document.documentElement.scrollWidth <= innerWidth`), `[${tag}] từ mới: không tràn ngang`);
+    await evalJs(`N3App.handlers['path-wmode']({ dataset: { list: '1' } })`); await sleep(200);
+    await shot(`${tag}-danhsach`);
+    check(await evalJs(`document.documentElement.scrollWidth <= innerWidth`), `[${tag}] danh sách từ: không tràn ngang`);
   };
   await setDark(false); await tour('390-sang');
   await setDark(true); await tour('390-toi');

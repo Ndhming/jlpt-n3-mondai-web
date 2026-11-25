@@ -91,6 +91,11 @@ Ba vòng nối tiếp, dùng toàn bộ từ đã gặp của Mondai đó:
 3. **Đua ghép thẻ** (mini game 2) — 6 cặp, tính giờ.
 Hoàn thành cả 3 vòng → Mondai được đánh dấu "🏁 Đã chinh phục" trên lộ trình. Mỗi vòng cũng chơi riêng được từ trang Lộ trình.
 
+### 3.5 Bản 2.3 — đổi thứ tự trong chặng (theo yêu cầu người dùng 25/11/2026)
+Chặng = ① 📖 học hết từ (lật thẻ hoặc danh sách; từ của câu từng sai lên trước) → ② 🎮 mini game tự chọn (Ghép đôi 10 cặp / Đua ghép 6 cặp, không bắt buộc)
+→ ③ 📝 20 câu (làm hết = qua chặng). Màn 3 bước ghi ✓; bước đã xong nhớ theo máy (`n3mondai-local.pathSteps`, không đồng bộ).
+Mục 3.2 / 3.4 bên dưới mô tả bản 2.2 (câu hỏi trước, từ mới sau) — không còn đúng.
+
 ### 3.4 Thực tế đã làm (bản 2.2) — khác thiết kế ở trên
 - Sau 20 câu vẫn có **màn kết quả** (điểm, câu sai) rồi mới tới "📖 Học từ của chặng" → màn chuyển tiếp "Chơi tiếp chặng k+1!".
 - Khoá: chặng đầu Mondai m+1 mở khi **xong hết chặng** Mondai m (không bắt buộc chinh phục); nút "Học tiếp" vẫn đưa tới chơi tổng hợp trước.

@@ -36,7 +36,9 @@
       dev: typeof local.dev === 'string' && local.dev ? local.dev : newDeviceId(),
       pomo: Object.assign({ mode: 'focus', endAt: null, left: null }, local.pomo),
       signedIn: !!local.signedIn,
-      celebrated: typeof local.celebrated === 'string' ? local.celebrated : '' // ngày đã chúc mừng đạt mục tiêu phút (1 lần/ngày)
+      celebrated: typeof local.celebrated === 'string' ? local.celebrated : '', // ngày đã chúc mừng đạt mục tiêu phút (1 lần/ngày)
+      kanjiSrc: typeof local.kanjiSrc === 'string' ? local.kanjiSrc : '',          // nguồn từ ở trang Luyện Kanji (bản 2.1)
+      pathSteps: local.pathSteps && typeof local.pathSteps === 'object' && !Array.isArray(local.pathSteps) ? local.pathSteps : {} // bước đã xong của chặng (2.3)
     };
     // Bản 1.6–1.7: 2 cài đặt này nằm ở n3mondai-local → giữ nguyên trong file, chỉ đọc để chuyển
     const oldPrefs = { showVi: local.showVi, writeHint: local.writeHint };

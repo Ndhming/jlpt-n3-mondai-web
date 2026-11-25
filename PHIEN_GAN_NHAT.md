@@ -5,7 +5,7 @@
 
 ## Trạng thái hiện tại
 - **Phiên bản trên web:** **2.0** (25/11/2026: đăng nhập bắt buộc, thiết lập mục tiêu, giờ học thực, schema 2) — https://jlpt-n3-mondai.web.app (đã deploy 25/11/2026). Bản **2.1** (Luyện Kanji) + **2.1.1** (tinh chỉnh & tổ chức lại mã nguồn) đã xong ở máy, **chưa deploy**.
-- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 (đã deploy 25/11/2026), P5 = bản 2.1 trang "✍️ Luyện Kanji" + 2.1.1 tinh chỉnh của Gemini (đã deploy 25/11/2026), P6 = bản 2.2 "🧭 Lộ trình học" (đã deploy 25/11/2026). Kế hoạch 2.0 đã làm hết P1→P6.
+- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 (đã deploy 25/11/2026), P5 = bản 2.1 trang "✍️ Luyện Kanji" + 2.1.1 tinh chỉnh của Gemini (đã deploy 25/11/2026), P6 = bản 2.2 "🧭 Lộ trình học" (đã deploy 25/11/2026); 2.3 đổi thứ tự chặng: học từ → mini game tự chọn → câu hỏi (xong, **chưa deploy**). Kế hoạch 2.0 đã làm hết P1→P6.
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
@@ -25,8 +25,17 @@
 | Gemini 4 Neon | 25/11/2026 | 2.1.1 Tinh chỉnh & tổ chức lại: tách `public/js/pages/flash-dict.js`, `public/js/pages/stats-settings.js` từ `app.js`, gom responsive `app.css`, thêm `tests/e2e/lib/cdp.js`, `index.html`, `sw.js` v11 | xong, đã deploy 25/11/2026 (cùng lần 2.1), đã commit `2149b6d` (Claude commit hộ) |
 | Claude Opus 5.5 | 25/11/2026 | 2.2 (P6) Lộ trình học: `public/js/lib/path.js`, `public/js/pages/path.js`, `public/css/path.css` (mới), `app.js` (finish/results/nav/trang chủ), `kanji.js` (game cho vòng tổng hợp), `progress.js` (recordPath/recordReview), `index.html` (menu "Thêm"), `sw.js` v12, `tests/path.test.js`, `tests/e2e/path.js`, `package.json`, `README.md`, `docs/nang-cap-2.0/00-FLOW.md` (mục 3.4) | xong, đã deploy 25/11/2026 |
 | Gemini 4 Neon | 25/11/2026 | Ghép đôi 2 lượt × 5 cặp: `public/js/lib/games.js`, `public/js/kanji.js`, `tests/games.test.js`, `tests/e2e/kanji.js` | xong, đã deploy 25/11/2026 (cùng lần 2.2), Claude commit hộ |
+| Claude Opus 5.5 | 25/11/2026 | 2.3 Lộ trình đổi thứ tự (từ mới → mini game tự chọn → câu hỏi): `public/js/pages/path.js`, `public/css/path.css`, `store.js` (giữ `kanjiSrc`, `pathSteps`), `sw.js` v13, `tests/e2e/path.js`, `docs/nang-cap-2.0/00-FLOW.md` (mục 3.5) | xong, đã commit, **chưa deploy** |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### 2.3 (xong, chưa lên web) — 25/11/2026 · Lộ trình: học từ trước câu hỏi, mini game tự chọn (Claude Opus 5.5)
+- Người dùng: "sửa lại phần lộ trình, đẩy phần flashcard lên trước phần câu hỏi, cho user đọc hết list từ rồi mới đúc lại bằng các câu hỏi và mini game,
+  cho phép user chọn minigame để ôn tập". Sao lưu `_backup/v2.2-truoc-doi-thu-tu-lo-trinh-2026-11-25/`.
+- `pages/path.js` viết lại phần chặng: param 'stage' (màn 3 bước), 'words' (lật thẻ / danh sách, `path-wmode`), mini game chặng qua `N3Kanji.start`
+  (opts.noRecord, exit → màn chặng, next → câu hỏi). Thứ tự từ: từ của câu có `qStats.wrong > 0` lên trước. Bước đã xong: `Store.local.pathSteps` (tối đa 60 chặng).
+- Phát hiện lỗi cũ: `store.js init()` chỉ giữ dev / pomo / signedIn / celebrated → `kanjiSrc` (2.1) mất khi tải lại. Đã sửa.
+- Mini game KHÔNG bắt buộc để qua chặng (người dùng nói "cho phép chọn"); học từ cũng không chặn câu hỏi, chỉ đánh dấu bước tới lượt.
 
 ### 2.2 (đã lên web 25/11/2026) — 25/11/2026 · P6 "🧭 Lộ trình học" (Claude Opus 5.5)
 - Người dùng: "tiếp tục P6". Sao lưu `_backup/v2.1.1-truoc-lo-trinh-2026-11-25/`.
