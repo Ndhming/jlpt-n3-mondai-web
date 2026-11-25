@@ -78,7 +78,7 @@
   // Thời gian học thực (bản 2.0): đếm ở trang làm bài / flashcard / tự viết, khi tab hiện và có thao tác trong 60 giây.
   // Cộng dồn trong bộ nhớ, ghi vào daily.sec mỗi ≥ 30 giây hoặc khi rời trang (đỡ đồng bộ lên mây liên tục).
   // ---------------------------------------------------------------------------
-  const ST = root.N3StudyTime;
+  const ST = root.N3StudyTime, Plan = root.N3Plan;
   const study = { clock: ST.create(), pending: 0 };
   function studying() {
     if (document.getElementById('strokeDialog').open) return !!(root.N3Strokes && root.N3Strokes._state.tab === 'write');
@@ -589,6 +589,7 @@
   // Hỏi "Làm tiếp?" khi mở lại trang
   // ---------------------------------------------------------------------------
   function offerResume() {
+    if (root.N3Onboard && root.N3Onboard.isOpen()) return;
     const saved = B().session;
     if (!saved || saved.done || (ctx.session && ctx.session.id === saved.id)) return;
     const qs = (saved.qids || []).map(id => ctx.db.questions.get(id));
@@ -796,18 +797,46 @@
   // ---------------------------------------------------------------------------
   // Cài đặt
   // ---------------------------------------------------------------------------
+  /** Mục "🎯 Mục tiêu học" (bản 2.0) — sửa lại mọi lựa chọn của phần thiết lập */
+  function stageTotal() {
+    let n = 0;
+    for (let m = 1; m <= 5; m++) n += Plan.stageCount(ctx.db.mondai[m].sets.reduce((a, set) => a + set.questions.length, 0));
+    return n;
+  }
+  function goalSection() {
+    const s = S(), now = Date.now(), y = new Date(now).getFullYear();
+    const left = Plan.daysLeft(s.examMonth, s.examYear, now);
+    const total = stageTotal(), remaining = total - Object.values(B().path).filter(r => r.done).length;
+    const sug = Plan.suggestPace(remaining, left != null && left >= 0 ? left : null);
+    const years = [...new Set([y, y + 1, y + 2, s.examYear].filter(Boolean))].sort();
+    const mins = [...new Set([...Plan.DAILY_MIN_OPTIONS, s.dailyMin])].sort((a, b) => a - b);
+    const p = ST.progress(todaySec(), s.dailyMin);
+    const examLine = left == null ? 'Chưa chọn kỳ thi'
+      : left < 0 ? `Kỳ ${Plan.examLabel(s.examMonth, s.examYear)} đã qua — hãy chọn kỳ sau`
+        : `Thi ${Plan.examLabel(s.examMonth, s.examYear)} · còn <b>${left}</b> ngày`;
+    return `<section class="panel stack" id="goalSection"><h2>🎯 Mục tiêu học</h2>
+      <p class="goal-line">${examLine} · hôm nay ${p.min}/${p.goal} phút</p>
+      <label class="row setting">Kỳ thi JLPT N3 <span class="row" style="gap:6px">
+        <select data-setting="examMonth" aria-label="Tháng thi">${s.examMonth ? '' : '<option value="0" selected>Chưa chọn</option>'}${Plan.EXAM_MONTHS.map(m => `<option value="${m}" ${m === s.examMonth ? 'selected' : ''}>Tháng ${m}</option>`).join('')}</select>
+        <select data-setting="examYear" aria-label="Năm thi">${s.examYear ? '' : '<option value="0" selected>Năm</option>'}${years.map(v => `<option value="${v}" ${v === s.examYear ? 'selected' : ''}>${v}</option>`).join('')}</select></span></label>
+      <label class="row setting">Thời gian học mỗi ngày <select data-setting="dailyMin">${mins.map(m => `<option value="${m}" ${m === s.dailyMin ? 'selected' : ''}>${m} phút</option>`).join('')}</select></label>
+      <label class="row setting"><span>Số chặng lộ trình mỗi ngày <small class="muted">· lộ trình ${total} chặng${left != null && left >= 0 ? ` · gợi ý ${sug.pace} chặng/ngày` : ''}</small></span>
+        <select data-setting="pathPerDay">${Plan.PACE_OPTIONS.map(v => `<option value="${v}" ${v === s.pathPerDay ? 'selected' : ''}>${v} chặng</option>`).join('')}</select></label>
+      <div class="row" style="justify-content:flex-start">${button('🧭 Chạy lại phần thiết lập', 'setup-again')}</div></section>`;
+  }
+
   function settings() {
     const s = S(), idx = ctx.db.index, size = (JSON.stringify(B()).length / 1024).toFixed(0);
     const voices = jaVoices();
-    return `<div class="narrow stack">${title('⚙️ Cài đặt', 'Chọn bạn đồng hành, cá nhân hóa cách học, đồng bộ và sao lưu tiến độ.')}
+    return `<div class="narrow stack">${title('⚙️ Cài đặt', 'Mục tiêu học, tài khoản, bạn đồng hành, cách học và sao lưu tiến độ.')}
+      ${goalSection()}
       ${root.N3Cloud ? `<section class="panel stack" id="cloudSection">${root.N3Cloud.sectionHTML()}</section>` : ''}
       <section class="panel stack"><h2>🐾 Bạn đồng hành</h2><p class="muted">Bạn đồng hành cổ vũ khi bạn trả lời và đội vương miện từ cấp 3.</p>
       <div class="crew">${Object.entries(A.CREW).map(([id, c]) => `<button data-action="crew" data-id="${id}" aria-pressed="${companion() === id}"><span class="face">${face(id, companion() === id ? level() : 1)}</span>${c.name}<span class="jp small" lang="ja">${c.jp}</span></button>`).join('')}</div></section>
       <section class="panel"><h2>Trải nghiệm</h2>
       ${[['dark', 'Giao diện tối (biển đêm)'], ['furigana', 'Furigana trên Hán tự (ẩn ở từ được hỏi cho tới khi trả lời)'], ['sound', 'Âm báo đúng/sai'], ['auto', 'Tự phát âm khi lật thẻ'], ['vibrate', 'Rung khi trả lời sai']].map(([key, label]) => `<label class="row setting">${label}<input type="checkbox" data-setting="${key}" ${s[key] ? 'checked' : ''}></label>`).join('')}
       <label class="row setting"><span>Hiện bản dịch câu đề (sau khi trả lời) <small class="muted">· đã duyệt ${viCount().toLocaleString('vi-VN')}/${ctx.db.questions.size.toLocaleString('vi-VN')} câu</small></span><input type="checkbox" data-setting="showVi" ${showVi() ? 'checked' : ''}></label>
-      <label class="row setting">Giọng đọc tiếng Nhật <span class="row" style="gap:6px"><select data-setting="voice"><option value="">Tự động · ưu tiên giọng nữ${root.N3Voice.auto(voices) ? ' (' + esc(root.N3Voice.auto(voices).name) + ')' : ''}</option>${voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>${button('♪', 'say', 'data-say="こんにちは、いっしょにがんばろう" aria-label="Nghe thử"')}</span></label>
-      <label class="row setting">Mục tiêu mỗi ngày (lượt) <input type="number" data-setting="goal" min="1" max="200" step="1" value="${s.goal}"></label></section>
+      <label class="row setting">Giọng đọc tiếng Nhật <span class="row" style="gap:6px"><select data-setting="voice"><option value="">Tự động · ưu tiên giọng nữ${root.N3Voice.auto(voices) ? ' (' + esc(root.N3Voice.auto(voices).name) + ')' : ''}</option>${voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>${button('♪', 'say', 'data-say="こんにちは、いっしょにがんばろう" aria-label="Nghe thử"')}</span></label></section>
       <section class="panel stack"><h2>💾 Sao lưu tiến độ</h2>
         <p class="muted">${Store.error ? esc(Store.error) : 'Tự lưu trên máy này sau mỗi câu trả lời.'} Xuất tệp để giữ một bản sao; nhập tệp sẽ <b>gộp</b> với tiến độ hiện có (không ghi đè).</p>
         <p class="small muted">Hiện có: ${Object.keys(B().q).length} câu đã làm · ${Object.keys(B().srs).length} thẻ · ${Object.keys(B().sets).length} đề có điểm · ${size} KB · schema ${B().schema}${Store.imported.length ? ' · đã gộp dữ liệu từ bản mẫu cũ' : ''}</p>
@@ -897,6 +926,7 @@
   // ---------------------------------------------------------------------------
   Object.assign(ctx.handlers, {
     island: el => navigate('island', Number(el.dataset.mode)),
+    'setup-again': () => { if (root.N3Onboard) root.N3Onboard.showWizard(); },
     set: el => startSet(el.dataset.id),
     random: el => startRandom(Number(el.dataset.mode)),
     mock: () => startMock(),
@@ -1045,6 +1075,15 @@
       if (!el.checkValidity() || !el.value) { el.value = S().goal; announce('Mục tiêu cần từ 1 đến 200.'); return; }
       P.setSetting(B(), 'goal', Number(el.value));
     } else if (key === 'voice') P.setSetting(B(), 'voice', el.value);
+    else if (['examMonth', 'examYear', 'dailyMin', 'pathPerDay'].includes(key)) {
+      // Mục tiêu học (bản 2.0): giá trị số; vẽ lại để cập nhật "còn N ngày", gợi ý nhịp
+      P.setSetting(B(), key, Number(el.value));
+      changed();
+      render();
+      const again = document.querySelector(`[data-setting="${key}"]`);
+      if (again) again.focus();
+      return;
+    }
     else P.setSetting(B(), key, el.checked);
     changed();
     setTheme();
@@ -1115,12 +1154,14 @@
     }
     render();
     if (Store.imported.length) toast('📦 Đã chuyển tiến độ từ bản cũ sang');
-    offerResume();
+    // Bản 2.0: đăng nhập bắt buộc → thiết lập mục tiêu → (nếu có) hỏi "Làm tiếp?"
+    if (root.N3Onboard) root.N3Onboard.start(offerResume); else offerResume();
     if (root.N3Cloud) root.N3Cloud.init();
   }
 
   root.N3App = Object.assign(ctx, {
     start, render, navigate, toast, announce, gainExp, addDaily, level, crew, companion, face, button, progress, title, starHTML,
-    finish, recordAnswer, startSession, speak, totals, persistSession, offerResume, importBackup, changed
+    finish, recordAnswer, startSession, speak, totals, persistSession, offerResume, importBackup, changed, stageTotal,
+    _study: { commit: commitStudy, tick: studyTick, state: study, studying }
   });
 })(typeof window !== 'undefined' ? window : globalThis);

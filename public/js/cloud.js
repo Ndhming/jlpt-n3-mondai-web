@@ -6,6 +6,8 @@
  * - Thiết bị khác lưu → nhận qua onSnapshot → gộp vào máy này.
  * - Mất mạng: vẫn học, dữ liệu nằm trong localStorage; có mạng lại thì tự gửi.
  * - Chưa cấu hình (FIREBASE_CONFIG = null): mọi thứ chạy như bình thường, chỉ lưu trên máy.
+ * - Bản 2.0: báo cho onboard.js (màn đăng nhập bắt buộc) qua N3Onboard.onAuth / onSynced / onCloudError / onAuthError / onReady.
+ *   Đăng nhập: thử popup trước; popup bị chặn / không hỗ trợ (iPhone, PWA đã cài) → chuyển sang redirect, kết quả xử lý khi trang mở lại.
  */
 (function (root) {
   'use strict';
@@ -30,10 +32,14 @@
   const cloud = {
     configured: !!(root.FIREBASE_CONFIG && root.FIREBASE_CONFIG.apiKey),
     sdkReady: false, user: null, db: null, status: 'local', error: '', lastSync: 0,
-    pushTimer: null, pushing: null, pushAgain: false, lastRemoteJson: null, unsubscribe: null, outArmed: 0
+    pushTimer: null, pushing: null, pushAgain: false, lastRemoteJson: null, unsubscribe: null, outArmed: 0,
+    firstSyncDone: false, simulated: false, loadingSdk: false
   };
 
   const App = () => root.N3App;
+  const Onboard = () => root.N3Onboard;
+  const isStandalone = () => !!((root.matchMedia && root.matchMedia('(display-mode: standalone)').matches) || navigator.standalone);
+  const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   function setStatus(status, error) {
     cloud.status = status;
@@ -54,8 +60,9 @@
     if (!cloud.configured) return '';
     const [label, tone] = STATUS[cloud.status] || STATUS.local;
     const photo = cloud.user && cloud.user.photoURL;
-    return `<button id="cloudChip" class="chip cloud-chip" data-page="settings" title="${esc(label)}" aria-label="Đồng bộ: ${esc(label)}">
-      ${photo ? `<img src="${esc(photo)}" alt="" referrerpolicy="no-referrer">` : '☁️'}<i class="dot ${tone}" aria-hidden="true"></i></button>`;
+    const name = cloud.user ? (cloud.user.displayName || cloud.user.email || 'Tài khoản Google') : '';
+    return `<button id="cloudChip" class="chip cloud-chip" data-page="settings" title="${esc(name ? name + ' · ' + label : label)}" aria-label="${name ? 'Tài khoản ' + esc(name) + '. ' : ''}Đồng bộ: ${esc(label)}">
+      ${photo ? `<img src="${esc(photo)}" alt="${esc(name)}" referrerpolicy="no-referrer">` : '☁️'}<i class="dot ${tone}" aria-hidden="true"></i></button>`;
   }
 
   function sectionHTML() {
@@ -93,26 +100,54 @@
 
   async function init() {
     if (!cloud.configured) { setStatus('local'); return; }
+    if (cloud.sdkReady || cloud.loadingSdk) return;
+    cloud.loadingSdk = true;
     setStatus('loading');
     try {
       const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/`;
       await loadScript(base + 'firebase-app-compat.js');
       await Promise.all([loadScript(base + 'firebase-auth-compat.js'), loadScript(base + 'firebase-firestore-compat.js')]);
-      root.firebase.initializeApp(root.FIREBASE_CONFIG);
+      if (!root.firebase.apps.length) root.firebase.initializeApp(root.FIREBASE_CONFIG);
       cloud.db = root.firebase.firestore();
     } catch (e) {
-      setStatus(navigator.onLine ? 'error' : 'offline', navigator.onLine ? 'Không tải được Firebase: ' + e.message : '');
+      cloud.loadingSdk = false;
+      const offline = !navigator.onLine;
+      setStatus(offline ? 'offline' : 'error', offline ? '' : 'Không tải được Firebase: ' + e.message);
+      if (Onboard()) Onboard().onCloudError(offline
+        ? 'Không có kết nối mạng. Kiểm tra Wi-Fi / 4G rồi bấm "Thử lại".'
+        : 'Không tải được dịch vụ đăng nhập (Firebase). Kiểm tra mạng hoặc trình chặn quảng cáo rồi bấm "Thử lại".');
       // Có mạng lại thì thử lại
       root.addEventListener('online', () => { if (!cloud.sdkReady) init(); }, { once: true });
       return;
     }
+    cloud.loadingSdk = false;
     cloud.sdkReady = true;
+    if (cloud.status === 'loading') setStatus(cloud.user ? cloud.status : 'signedout');
+    if (Onboard()) Onboard().onReady();
+    // Quay lại sau đăng nhập kiểu redirect (iPhone / PWA): báo lỗi nếu có
+    root.firebase.auth().getRedirectResult().catch(e => {
+      if (e && e.code && e.code !== 'auth/no-auth-event') reportAuthError(e);
+    });
     root.firebase.auth().onAuthStateChanged(user => {
+      if (cloud.simulated) return;
+      const wasSignedIn = Store.local.signedIn;
       cloud.user = user;
       Store.local.signedIn = !!user;
       Store.saveLocal();
-      if (user) startUserSync(); else stopUserSync();
+      if (user) {
+        if (Onboard()) Onboard().onAuth(user);
+        startUserSync(!wasSignedIn);
+      } else {
+        stopUserSync();
+        cloud.firstSyncDone = false;
+        if (Onboard()) Onboard().onAuth(null);
+      }
     });
+  }
+
+  function hasLocalProgress() {
+    const b = Store.bundle;
+    return Object.keys(b.q).length > 0 || Object.keys(b.srs).length > 0;
   }
 
   /** Áp dữ liệu đã gộp vào máy này (chỉ khi có thay đổi) */
@@ -127,20 +162,23 @@
     try { return JSON.parse(json); } catch { return null; }
   }
 
-  async function startUserSync() {
+  /** firstLogin: lần đầu đăng nhập trên máy này (trước đó chưa từng) → báo "Đã chuyển tiến độ" nếu máy có tiến độ */
+  async function startUserSync(firstLogin) {
+    if (cloud.simulated) return;
+    const moved = !!firstLogin && hasLocalProgress();
     setStatus('saving');
     try {
       const snap = await docRef().get();
       const remoteJson = snap.exists ? snap.data().data : null;
       cloud.lastRemoteJson = remoteJson;
       const remote = parseRemote(remoteJson);
-      if (remote) {
-        apply(P.merge(Store.bundle, remote));
-        App().toast('☁️ Đã gộp tiến độ với tài khoản ' + (cloud.user.email || ''));
-      }
+      if (remote && apply(P.merge(Store.bundle, remote)) && !moved) App().toast('☁️ Đã gộp tiến độ với tài khoản ' + (cloud.user.email || ''));
       await pushNow();
     } catch (e) {
       setStatus(navigator.onLine ? 'error' : 'offline', navigator.onLine ? e.message : '');
+    } finally {
+      cloud.firstSyncDone = true;
+      if (Onboard()) Onboard().onSynced({ moved });
     }
     if (cloud.unsubscribe) cloud.unsubscribe();
     cloud.unsubscribe = docRef().onSnapshot(snap => {
@@ -166,7 +204,7 @@
   const pack = () => P.fitSize(P.normalize(Store.bundle), MAX_DOC_BYTES).json;
 
   function schedulePush() {
-    if (!cloud.user || !cloud.db) return;
+    if (!cloud.user || !cloud.db || cloud.simulated) return;
     clearTimeout(cloud.pushTimer);
     if (cloud.status !== 'saving') setStatus(navigator.onLine ? 'pending' : 'offline');
     cloud.pushTimer = setTimeout(pushNow, PUSH_MS);
@@ -176,7 +214,7 @@
   async function pushNow() {
     clearTimeout(cloud.pushTimer);
     cloud.pushTimer = null;
-    if (!cloud.user || !cloud.db) return;
+    if (!cloud.user || !cloud.db || cloud.simulated) return;
     if (cloud.pushing) { cloud.pushAgain = true; return cloud.pushing; }
     const json = pack();
     if (json === cloud.lastRemoteJson) { setStatus('synced'); return; }
@@ -216,10 +254,21 @@
       'auth/operation-not-allowed': 'Chưa bật đăng nhập Google: Firebase Console → Authentication → Sign-in method → Google.',
       'auth/configuration-not-found': 'Firebase Authentication chưa được bật: Firebase Console → Authentication → Get started → Sign-in method → Google → Enable → Save.',
       'auth/network-request-failed': 'Không có kết nối mạng.',
-      'auth/popup-blocked': 'Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên (popup) cho trang này rồi bấm lại.'
+      'auth/popup-blocked': 'Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên (popup) cho trang này rồi bấm lại.',
+      'auth/web-storage-unsupported': 'Trình duyệt đang chặn lưu dữ liệu (chế độ riêng tư / chặn cookie). Hãy tắt chế độ riêng tư rồi thử lại.',
+      'auth/too-many-requests': 'Thử đăng nhập quá nhiều lần. Đợi vài phút rồi thử lại.',
+      'auth/user-disabled': 'Tài khoản này đã bị khoá.'
     };
     return map[e && e.code] || ('Đăng nhập thất bại: ' + (e && e.message ? e.message : e));
   }
+
+  function reportAuthError(e) {
+    const msg = authError(e);
+    if (!(Onboard() && Onboard().onAuthError(msg))) setStatus(cloud.status, msg);
+  }
+
+  // Popup lỗi vì môi trường (iPhone / PWA đã cài / trình duyệt chặn) → chuyển sang redirect
+  const REDIRECT_CODES = ['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/internal-error'];
 
   async function signIn() {
     if (!cloud.sdkReady) return;
@@ -228,9 +277,14 @@
     try {
       await root.firebase.auth().signInWithPopup(provider);
     } catch (e) {
-      if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
-      if (e.code === 'auth/popup-blocked' && location.hostname === root.FIREBASE_CONFIG.authDomain) return root.firebase.auth().signInWithRedirect(provider);
-      setStatus(cloud.status, authError(e));
+      if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') {
+        if (Onboard()) Onboard().onAuthError('Bạn đã đóng cửa sổ đăng nhập. Bấm "Đăng nhập bằng Google" để thử lại.');
+        return;
+      }
+      if (REDIRECT_CODES.includes(e.code) && (e.code === 'auth/popup-blocked' || isIOS() || isStandalone())) {
+        try { return await root.firebase.auth().signInWithRedirect(provider); } catch (e2) { return reportAuthError(e2); }
+      }
+      reportAuthError(e);
     }
   }
 
@@ -249,7 +303,32 @@
   root.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
-  root.N3Cloud = { init, chipHTML, sectionHTML, signIn, pushNow, _state: () => Object.assign({}, cloud, { db: undefined }) };
+  /** Màn đăng nhập bấm "Thử lại": tải lại SDK nếu chưa có */
+  function retry() {
+    if (!cloud.configured) return;
+    if (!cloud.sdkReady) init();
+    else if (Onboard()) Onboard().onReady();
+  }
+
+  /** Chỉ cho e2e: giả lập đã đăng nhập (không gọi Firebase, không đồng bộ) */
+  function simulate(user) {
+    cloud.simulated = true;
+    cloud.user = Object.assign({ uid: 'e2e', displayName: 'Người thử', email: 'e2e@example.invalid', photoURL: '' }, user || {});
+    const moved = !Store.local.signedIn && hasLocalProgress();
+    Store.local.signedIn = true;
+    Store.saveLocal();
+    setStatus('synced');
+    if (Onboard()) Onboard().onAuth(cloud.user);
+    cloud.firstSyncDone = true;
+    if (Onboard()) Onboard().onSynced({ moved });
+  }
+
+  root.N3Cloud = {
+    init, retry, chipHTML, sectionHTML, signIn, pushNow, simulate,
+    configured: () => cloud.configured,
+    state: () => ({ user: cloud.user, sdkReady: cloud.sdkReady, firstSyncDone: cloud.firstSyncDone, status: cloud.status }),
+    _state: () => Object.assign({}, cloud, { db: undefined })
+  };
 
   const handlers = () => App().handlers;
   // Đăng ký nút (App đã nạp trước cloud.js)

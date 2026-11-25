@@ -58,6 +58,8 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   // 1) Trang chủ (điện thoại)
   await send('Page.navigate', { url: BASE });
   check(await ready(), 'Dữ liệu đề tải xong');
+  // Bản 2.0: đăng nhập bắt buộc → giả lập đã đăng nhập + đã thiết lập (e2e không dùng tài khoản Google thật)
+  check(await evalJs(`(() => { N3Progress.setOnboarded(N3Store.bundle, true); N3Store.changed(); N3Cloud.simulate(); return !N3Onboard.isOpen(); })()`), 'Giả lập đăng nhập + đã thiết lập → không còn hộp thoại chặn');
   await sleep(800);
   console.log('DB', await evalJs(`JSON.stringify({vocab: N3App.db.vocab.size, questions: N3App.db.questions.size, sets: N3App.db.sets.size, islands: document.querySelectorAll('.island').length})`));
   const mig = await evalJs(`JSON.stringify({exp: N3App.totals().exp, berry: N3App.totals().berry, tree: N3App.totals().treePoints, fert: N3App.totals().fertLeft, card: !!N3Store.bundle.srs['m1:位置:いち'], buddy: N3App.companion(), goal: N3Store.bundle.settings.goal, legacyKept: localStorage.getItem('chiikawa-haitrinh-n3-v1') === ${JSON.stringify(LEGACY)}})`);
@@ -93,7 +95,9 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   const before = await evalJs(`JSON.stringify({a: N3App.totals().a, exp: N3App.totals().exp, cards: Object.keys(N3Store.bundle.srs).length})`);
   await sleep(700);
   await send('Page.navigate', { url: BASE });
-  await ready(); await sleep(800);
+  await ready();
+  await evalJs(`N3Cloud.simulate()`);   // phiên đăng nhập (giả lập) được khôi phục khi mở lại trang
+  await sleep(800);
   const after = await evalJs(`JSON.stringify({a: N3App.totals().a, exp: N3App.totals().exp, cards: Object.keys(N3Store.bundle.srs).length})`);
   console.log('BEFORE', before, 'AFTER', after);
   check(before === after, 'Tải lại trang: tiến trình (số câu, EXP, thẻ) vẫn còn');
