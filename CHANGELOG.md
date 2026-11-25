@@ -2,6 +2,27 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 2.1 — 25/11/2026 · Trang "✍️ Luyện Kanji": Tự viết + 2 mini game (P5) (chưa lên web)
+- Người dùng muốn gom mini game và viết Kanji thành **một nhóm tính năng riêng** để luyện chữ ngoài câu hỏi; nút ✍️ Nét viết sau phần đáp án **giữ nguyên**.
+- Mục mới **"✍️ Kanji"** trên thanh menu (, CSS riêng ). Màn chọn: nguồn từ Mondai 1–5 hoặc 🃏 Rương flashcard, 3 cách luyện:
+  - **✍️ Tự viết:** "Viết 5 chữ" (ưu tiên chữ chưa viết / ít sao) + **Bảng chữ** của nguồn (ô màu theo sao 1★/2★/3★, bấm 1 chữ để viết riêng),
+    "Đã viết x/y chữ · z chữ 3★". Dùng lại hộp thoại Tự viết của bản 1.7.
+  - **🧩 Ghép đôi** (kiểu Duolingo): 10 cặp, 2 cột × 5, 3 tim, cặp mới lấp đúng chỗ trống; sai rung đỏ; chạm thẻ tiếng Nhật thì phát âm (khi bật âm báo).
+  - **⏱️ Đua ghép thẻ** (kiểu Quizlet Match): 12 thẻ, đồng hồ 0,1 giây, sai +1 giây; điện thoại 3×4, máy tính 4×3.
+  - Loại cặp theo Mondai: M1 Hán tự↔cách đọc, M2 cách đọc↔Hán tự, M3/M5 Hán tự↔nghĩa (rút gọn ≤ 24 ký tự), M4 từ↔từ gần nghĩa. Không có 2 thẻ trùng chữ.
+  - Kết thúc: lỗi / sao / thời gian, kỷ lục theo Mondai ( — đã có sẵn trong schema 2, không đổi cấu trúc dữ liệu),
+    EXP (+ berry khi phá kỷ lục Đua ghép), "Từ bị nhầm" → "🃏 Ôn bằng flashcard" (thêm vào rương), "🔁 Chơi lại".
+  - Đang chơi game được tính giờ học thực.
+- Header 901–1100px: thanh menu 7 mục → chỉ giữ logo (bỏ chữ "Hải Trình N3") để không tràn ngang.
+-  (logic thuần, test ), . Service worker v10. Unknown command: "test"
+
+
+Did you mean this?
+  npm test # Test a package
+To see a list of supported npm commands, run:
+  npm help 101/101;
+  e2e mới  (chơi trọn 2 game có 1 lần sai, ảnh 390/360/1366 sáng/tối) + smoke + viet + v2 đạt hết.
+
 ## 2.0 — 25/11/2026 · Đăng nhập bắt buộc, thiết lập mục tiêu, giờ học thực (P4)
 - **Đổi cấu trúc dữ liệu → schema 2** (`progress.js`, `MIGRATIONS[1]`): thêm `profile.onboarded`, `path`, `review`, `games`, `writing`,
   `daily.sec` / `daily.path`, settings mới (`examMonth`, `examYear`, `dailyMin`, `pathPerDay`, `showVi`, `writeHint`). Dữ liệu cũ giữ nguyên;

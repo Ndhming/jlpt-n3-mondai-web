@@ -5,11 +5,11 @@
 
 ## Trạng thái hiện tại
 - **Phiên bản trên web:** **1.7.1** (25/11/2026: khung tự viết Kanji + vừa màn hình iPhone Safari) — https://jlpt-n3-mondai.web.app (người dùng deploy; Claude kiểm tra: curl trang/css/js 200, file riêng tư 404, sw v8, viet.js trên trang thật đạt hết kể cả 390×664 / 360×640).
-- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 (đã deploy 25/11/2026). Tiếp theo: P5 (2 mini game, bản 2.1).
+- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 (đã deploy 25/11/2026), P5 = bản 2.1 trang "✍️ Luyện Kanji" (xong, **chưa deploy**). Tiếp theo: P6 (Lộ trình học, bản 2.2).
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
-- **Test:** `npm test` 93/93; `npm run e2e` = smoke.js + viet.js + v2.js; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
+- **Test:** `npm test` 101/101; `npm run e2e` = smoke.js + viet.js + v2.js + kanji.js; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
 - **Dữ liệu:** `npm run data` → phiên bản dữ liệu `f50abee030` (có q.vi cho 1.272 câu); progress bundle **schema 2** từ bản 2.0 (`n3mondai-progress`).
 - **P2 (bản 1.6) xong, đã deploy:** 25/11/2026 người dùng duyệt đủ 1.272/1.272 câu (sửa 119 câu) → `npm run dich:nhap` + `npm run data` (phiên bản dữ liệu `f50abee030`).
 
@@ -21,8 +21,17 @@
 | Claude Opus 5.5 | 25/11/2026 | 1.7.1: `public/css/app.css` (khối Tự viết), `public/js/strokes.js`, `public/sw.js` v8, `tests/e2e/viet.js` | xong, đã deploy 25/11/2026 |
 | Claude Opus 5.5 | 25/11/2026 | 2.0 (P4): `public/js/lib/progress.js` (schema 2), `lib/plan.js`, `lib/studytime.js`, `public/js/onboard.js` (mới), `cloud.js`, `store.js`, `app.js`, `strokes.js`, `app.css`, `index.html`, `sw.js` v9, `tests/`, `docs/nang-cap-2.0/CHECKLIST-2.0-dang-nhap.md` | xong, đã deploy 25/11/2026 |
 | (chưa rõ chat nào) | 25/11/2026 | `public/css/app.css`: header `z-index:6`, `.toast` trên điện thoại nằm trên thanh nav (≤900px) — **chưa commit**, nhưng đã lên web cùng lần deploy 2.0 | chờ người dùng xác nhận |
+| Claude Opus 5.5 | 25/11/2026 | 2.1 Luyện Kanji: `public/js/kanji.js`, `public/js/lib/games.js`, `public/css/kanji.css` (mới), `app.js` (studying, nav), `index.html`, `sw.js`, `progress.js` (recordGame), `tests/games.test.js`, `tests/e2e/kanji.js`, `package.json` (e2e) — **không sửa `app.css`** | xong, đã commit, **chưa deploy** |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### 2.1 (xong, chưa lên web) — 25/11/2026 · P5 thành trang "✍️ Luyện Kanji" (Claude Opus 5.5)
+- Người dùng: "hãy cho mini game và viết kanji vào thành 1 function (1 nhóm tính năng riêng) để training cho phần kanji ngoài câu hỏi (vẫn giữ viết kanji ở sau phần đáp án)".
+- Sao lưu `_backup/v2.0-truoc-luyen-kanji-2026-11-25/`. Trang `kanji` (ctx.param: null = màn chọn, 'match', 'race'), đăng ký kiểu pomo.js (`App.pages.kanji`, `App.handlers`).
+  Nguồn từ lưu theo máy `Store.local.kanjiSrc`. Kỷ lục chỉ ghi khi nguồn là Mondai (schema chỉ có khoá 1–5). Ván chơi chỉ ở bộ nhớ: rời trang khi ván đã xong → về màn chọn; đang dở → chơi tiếp.
+- CSS để ở file riêng `css/kanji.css` vì `app.css` đang có thay đổi chưa commit của chat khác (header z-index, toast).
+- Khác FLOW: Ghép đôi chơi riêng 10 cặp (FLOW: 15 cặp trong vòng tổng hợp — P6 truyền số cặp riêng); thưởng: Ghép đôi 10 + 5×sao EXP, Đua ghép 15 EXP, phá kỷ lục cũ +5 berry; cây +5.
+- Chưa làm: nguồn "từ hay sai" riêng; đếm số ván game theo ngày (sẽ cần thêm trường daily + test).
 
 ### 2.0 (đã lên web 25/11/2026) — 25/11/2026 · P4: đăng nhập bắt buộc, thiết lập, schema 2, giờ học thực (Claude Opus 5.5)
 - Người dùng: "tiếp tục với P4". Sao lưu `_backup/v1.7.1-truoc-2.0-2026-11-25/` (README có lưu ý: sau khi 2.0 đồng bộ lên mây thì bản 1.7.1 chỉ đọc).

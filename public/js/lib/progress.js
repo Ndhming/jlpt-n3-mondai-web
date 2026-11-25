@@ -367,6 +367,20 @@
     w.best = Math.min(3, Math.max(w.best || 0, Math.round(stars) || 0));
   }
 
+  /**
+   * Kỷ lục mini game theo Mondai (bản 2.1): 'race' → bestMs (ms, nhỏ hơn là tốt), 'match' → bestErr (số lỗi, 0 hợp lệ).
+   * Trả về true khi là kỷ lục mới (kể cả lần đầu).
+   */
+  function recordGame(b, kind, mondai, value) {
+    const field = kind === 'race' ? 'bestMs' : kind === 'match' ? 'bestErr' : null;
+    const m = String(mondai), v = Math.round(Number(value));
+    if (!field || !/^[1-5]$/.test(m) || !Number.isFinite(v) || v < 0 || (field === 'bestMs' && v === 0)) return false;
+    const table = b.games[kind], row = table[m] || (table[m] = {});
+    if (field in row && row[field] <= v) return false;
+    row[field] = v;
+    return true;
+  }
+
   // ---------------------------------------------------------------------------
   // Đọc (giá trị suy ra)
   // ---------------------------------------------------------------------------
@@ -481,7 +495,7 @@
 
   const api = {
     SCHEMA, MIGRATIONS, TREE_GOAL, FERT_START, DEFAULT_SETTINGS, DAILY_FIELDS, WRITE_HINTS,
-    empty, normalize, migrate, merge, addDaily, recordAnswer, setFlag, recordRun, setSetting, setPref, setOnboarded, onboarded, recordWriting,
+    empty, normalize, migrate, merge, addDaily, recordAnswer, setFlag, recordRun, setSetting, setPref, setOnboarded, onboarded, recordWriting, recordGame,
     totals, dayTotals, activity, activeDays, qStats, best, fromLegacy, fitSize
   };
   root.N3Progress = api;

@@ -1,6 +1,6 @@
 /**
  * Ứng dụng chính: Hải đồ, Luyện tập, Đảo (chọn đề), Làm bài, Kết quả, Flashcard, Từ điển, Nhật ký, Cài đặt.
- * Pomodoro & Vườn ở pomo.js, đồng bộ Firebase ở cloud.js. Giao diện / lời thoại giữ theo bản mẫu Chiikawa.
+ * Luyện Kanji (tự viết + mini game) ở kanji.js, Pomodoro & Vườn ở pomo.js, đồng bộ Firebase ở cloud.js. Giao diện / lời thoại giữ theo bản mẫu Chiikawa.
  * Tiến trình nằm trong N3Store.bundle (lib/progress.js); mọi chữ lấy từ dữ liệu đều đi qua esc().
  */
 (function (root) {
@@ -84,6 +84,7 @@
     if (document.getElementById('strokeDialog').open) return !!(root.N3Strokes && root.N3Strokes._state.tab === 'write');
     if (document.getElementById('gateDialog') && document.getElementById('gateDialog').open) return false;
     if (ctx.page === 'quiz') return !!(ctx.session && !ctx.session.finished);
+    if (ctx.page === 'kanji') return !!(root.N3Kanji && root.N3Kanji.studying());   // đang chơi mini game (bản 2.1)
     return ctx.page === 'flash';
   }
   const todaySec = () => P.dayTotals(B(), today()).sec + study.pending;
