@@ -2,7 +2,7 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## 1.7.1 — 25/11/2026 · Tự viết: vừa màn hình iPhone Safari / điện thoại nhỏ (chưa lên web)
+## 1.7.1 — 25/11/2026 · Tự viết: vừa màn hình iPhone Safari / điện thoại nhỏ (đã lên web)
 - **Lỗi (báo từ kiểm thử iOS Safari 390×664, có thanh địa chỉ):** 3 nút hàng dưới xuống 2 hàng; lúc đang viết nút "▶ Xem mẫu" bị cắt một nửa; lúc viết xong nút "Chữ tiếp →" khuất hẳn, phải cuộn trong hộp thoại mới thấy.
 - **Sửa:** màn hình ≤490px thì 3 nút chia đều 3 cột, không bao giờ xuống hàng (≤374px ẩn biểu tượng, chỉ giữ chữ); màn hình thấp ≤700px thì khung vẽ co theo chiều cao (`100svh`), tab và gợi ý gọn hơn; ≤600px khung tối thiểu 176px.
 - Khối "viết xong" dùng chung kiểu hàng nút. Service worker v8.
