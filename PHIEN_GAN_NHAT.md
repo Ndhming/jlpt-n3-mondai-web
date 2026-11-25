@@ -10,8 +10,8 @@
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
 - **Test:** `npm test` 65/65; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
-- **Dữ liệu:** `npm run data` → phiên bản dữ liệu `2e384db9a4`; progress bundle schema 1 (`n3mondai-progress`).
-- **P2 (bản 1.6) xong code, chưa lên web:** phần A + B xong. Hiện 0/1.272 câu đã duyệt → lên web lúc này sẽ chưa thấy bản dịch nào. Chờ người dùng duyệt.
+- **Dữ liệu:** `npm run data` → phiên bản dữ liệu `f50abee030` (có q.vi cho 1.272 câu); progress bundle schema 1 (`n3mondai-progress`).
+- **P2 (bản 1.6) xong, chờ deploy:** 25/11/2026 người dùng duyệt đủ 1.272/1.272 câu (sửa 119 câu) → `npm run dich:nhap` + `npm run data` (phiên bản dữ liệu `f50abee030`).
 
 ## Nhật ký phiên bản (mới nhất ở trên)
 

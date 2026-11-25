@@ -10,6 +10,7 @@ Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng d�
   Cũng hiện ở danh sách "Câu cần ôn" của trang Kết quả và "Câu hay sai" ở Nhật ký. Ôn câu sai / câu đánh dấu dùng trang làm bài nên tự có.
 - Cài đặt: "Hiện bản dịch câu đề" (mặc định bật, kèm số câu đã duyệt), lưu riêng máy này (`n3mondai-local.showVi`).
 - E2E: gắn bản dịch giả cho câu dài nhất M3/M5, kiểm tra trước/sau khi trả lời, thi thử, công tắc; chụp 390×844 và 1366×768, sáng/tối.
+- Người dùng duyệt đủ 1.272/1.272 câu (sửa 119 câu) → dữ liệu `f50abee030`.
 - Service worker v4.
 
 ## 1.5 — 23/11/2026 · Furigana nằm trên chữ ở mọi chỗ hiện cách đọc
