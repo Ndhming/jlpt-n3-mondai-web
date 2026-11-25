@@ -24,6 +24,10 @@ Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng d�
 - **Trang chủ**: thẻ "🧭 Lộ trình học" lên đầu (Mondai x · Chặng y/z, hôm nay chặng / phút / thẻ đến hạn); thẻ "⏱️ Hôm nay" có số chặng.
 - **Thanh menu 6 mục** (mọi cỡ màn): Hải đồ · Lộ trình · Luyện tập · Flashcard · Kanji · **☰ Thêm** (Từ điển, Pomodoro & Vườn, Nhật ký, Cài đặt).
 - Chế độ làm đề theo đảo và thi thử **giữ nguyên**. Không đổi cấu trúc dữ liệu (path / review đã có từ schema 2); thêm `progress.recordPath`, `recordReview`.
+- **Tinh chỉnh UI/UX 2.2 (Gemini 4 Neon):**
+  - Tự đóng menu `☰ Thêm` (`#moreMenu`) khi chuyển trang bằng `navigate()`.
+  - Làm rõ 1 luồng học chính trên Trang chủ: giữ `▶ Học tiếp lộ trình` là nút chính (`primary`) duy nhất; nút `⛵ Ra khơi: Mondai …` ở Hero chuyển về kiểu nút phụ.
+  - Sửa hiệu ứng `.pstage.current` sang tỏa sáng `box-shadow` (đứng yên, dễ chạm hơn); thu gọn `.flash` (`min-height: 210px`) và `.toast` (`border-radius: 14px`) trên mobile; xếp gọn nút `.path-cta` ở màn hình hẹp `≤390px`.
 - Service worker v12. `npm test` 105/105; e2e mới `tests/e2e/path.js` + smoke + viet + v2 + kanji đạt hết.
 
 ## 2.1.1 — 25/11/2026 · Tinh chỉnh, lọc code thừa và tổ chức lại mã nguồn (Gemini 4 Neon; Claude commit hộ)

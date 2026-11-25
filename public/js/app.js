@@ -217,7 +217,7 @@
         <h1>Ra khơi chinh phục<br>5 hòn đảo từ vựng</h1>
         <p class="lead">Mỗi đảo là một dạng bài trong đề N3. Làm từng đề để phá đảo 3 sao, nhặt berry, nuôi bạn đồng hành lên cấp.</p>
         <div class="bubble buddy-say"><strong>${c.name}:</strong> ${due ? `Có ${due} thẻ đến hạn trong rương đó~ Ôn trước khi ra khơi nhé!` : c.hi}</div>
-        <div class="row">${next ? button(`⛵ Ra khơi: Mondai ${next}`, 'island', `data-mode="${next}"`, 'primary') : button('🏴‍☠️ Đấu Tứ Hoàng', 'mock', '', 'primary')}${due ? button('🃏 Ôn ' + due + ' thẻ', 'flash-go') : button(`Thi thử ${Q.MOCK_MINUTES} phút`, 'mock')}</div>
+        <div class="row">${next ? button(`⛵ Ra khơi: Mondai ${next}`, 'island', `data-mode="${next}"`, root.N3PathPage ? '' : 'primary') : button('🏴‍☠️ Đấu Tứ Hoàng', 'mock', '', root.N3PathPage ? '' : 'primary')}${due ? button('🃏 Ôn ' + due + ' thẻ', 'flash-go') : button(`Thi thử ${Q.MOCK_MINUTES} phút`, 'mock')}</div>
       </div>
       <div class="scene">${A.SCENE.replace('BUDDY', buddy)}</div>
     </section>${root.N3Pomo ? root.N3Pomo.mini() : ''}</div>
@@ -657,6 +657,8 @@
   }
   function navigate(next, param) {
     if (!ctx.pages[next]) return;
+    const moreMenu = $('#moreMenu'), moreBtn = $('#navMore');
+    if (moreMenu && !moreMenu.hidden) { moreMenu.hidden = true; if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false'); }
     studyTick();
     commitStudy();
     ctx.page = next;

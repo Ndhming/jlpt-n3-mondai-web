@@ -45,7 +45,7 @@ nav .more-menu .nav-pomo{color:var(--tomato)}
 .pstage.current small{color:#fff}
 .pstage.locked{opacity:.55;font-size:16px;box-shadow:none;cursor:not-allowed}
 .pstage.just{animation:pstage-open .7s ease-out,pstage-pulse 2.2s ease-in-out .7s infinite}
-@keyframes pstage-pulse{0%,100%{transform:none}50%{transform:translateY(-3px)}}
+@keyframes pstage-pulse{0%,100%{box-shadow:0 3px 0 var(--pink-line),0 0 0 0 #D9467A44}50%{box-shadow:0 3px 0 var(--pink-line),0 0 0 7px #D9467A00}}
 @keyframes pstage-open{0%{transform:scale(.6) rotate(-8deg);opacity:.3}60%{transform:scale(1.15) rotate(3deg);opacity:1}100%{transform:none}}
 .preview{gap:10px;flex-wrap:wrap}
 .prounds{justify-content:flex-start;gap:6px;flex-wrap:wrap}
@@ -68,7 +68,9 @@ nav .more-menu .nav-pomo{color:var(--tomato)}
   .pstage{width:54px;height:54px;border-radius:16px;font-size:17px}
   .plink{width:8px}
   .path-m h2{font-size:17px}
+  .path-cta .row .btn{white-space:nowrap}
 }
+@media(max-width:390px){.path-cta .row{display:grid;grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.pstage.current,.pstage.just{animation:none}}
 
 /* ---- Bản 2.3: màn 3 bước của chặng + danh sách từ ---- */
