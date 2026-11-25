@@ -250,7 +250,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
     check(!before.line && !before.leak, `[${tag}] Trước khi trả lời: không có bản dịch (cả trang lẫn vùng announce)`);
     await answer(false); await sleep(400);
     const after = await evalJs(viState);
-    check(after.line && after.lang === 'vi' && /BẢN DỊCH THỬ m3-/.test(after.text), `[${tag}] Sau khi trả lời M3: hiện dòng 🇻🇳, lang="vi"`);
+    check(after.line && after.lang === 'vi' && /^Dịch câu → BẢN DỊCH THỬ m3-/.test(after.text), `[${tag}] Sau khi trả lời M3: hiện khung "Dịch câu →", lang="vi"`);
     await evalJs(`window.scrollTo(0, 0)`); await shot(`vi-${tag}-m3`);
     await click('[data-action=next]'); await sleep(300);
     await answer(false); await sleep(400);

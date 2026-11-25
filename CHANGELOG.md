@@ -2,6 +2,11 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 1.6.1 — 25/11/2026 · Dòng dịch câu nổi bật hơn (chưa lên web)
+- Người dùng: bỏ "VN" (Windows không vẽ cờ 🇻🇳), ghi "Dịch câu", làm nổi bật hơn.
+- Dòng dịch thành khung nền hồng nhạt, vạch hồng bên trái; nhãn **"Dịch câu →"** màu hồng đậm, chữ dịch in đậm, 15px, màu chữ chính.
+  Áp dụng ở trang làm bài, trang Kết quả, Nhật ký "Câu hay sai". Service worker v5.
+
 ## 1.6 — 25/11/2026 · Bản dịch tiếng Việt cho câu đề (chưa lên web)
 - **Phần A (dữ liệu):** `scripts/dich-cau-de.json` có bản dịch cho đủ 1.272 câu (M3 dịch câu đã điền đáp án, M5 dịch câu đúng).
   Duyệt qua Excel: `npm run dich:xuat` → `tai-nguyen/duyet-dich.xlsx`, `npm run dich:nhap` đọc lại. `npm run data` chỉ gắn `q.vi` cho câu đã duyệt.

@@ -15,6 +15,10 @@
 
 ## Nhật ký phiên bản (mới nhất ở trên)
 
+### 1.6.1 (chưa lên web) — 25/11/2026 · Dòng dịch câu nổi bật
+- Người dùng: bỏ "VN", ghi "Dịch câu", nổi bật hơn (in đậm, mũi tên). → khung hồng nhạt + nhãn "Dịch câu →" + chữ đậm. sw v5, e2e đạt hết.
+- Đánh số 1.6.1 (sửa nhỏ) để giữ 1.7 cho P3 (khung tự viết Kanji) như kế hoạch.
+
 ### 1.6 (đã deploy) — 25/11/2026 · P2 phần B: hiển thị bản dịch
 - Người dùng: "tiếp tục P2". Làm phần B: dòng 🇻🇳 sau khi trả lời (không ở thi thử), trang Kết quả, Nhật ký "Câu hay sai", công tắc Cài đặt
   (`n3mondai-local.showVi`), `N3App.startSession` xuất ra cho e2e. sw v4. e2e đạt hết (dùng bản dịch giả gắn lúc chạy).

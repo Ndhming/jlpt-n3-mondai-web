@@ -388,7 +388,7 @@
   function viHTML(q) {
     if (!q.vi || !showVi()) return '';
     const lead = q.mondai === 5 ? `Câu ${NUM[q.answer - 1]}: ` : '';
-    return `<p class="vi-line" lang="vi"><span aria-hidden="true">🇻🇳</span><span class="sr">Bản dịch: </span> ${lead}${esc(q.vi)}</p>`;
+    return `<p class="vi-line" lang="vi"><b class="vi-label">Dịch câu <span aria-hidden="true">→</span></b> <span class="vi-text">${lead}${esc(q.vi)}</span></p>`;
   }
 
   /** Giải thích sau khi trả lời: từ vựng đã nối (cách đọc, Hán Việt, nghĩa, từ gần nghĩa, ví dụ) + nút nghe / nét viết */
