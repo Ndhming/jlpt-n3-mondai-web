@@ -5,7 +5,7 @@
 
 ## Trạng thái hiện tại
 - **Phiên bản trên web:** **2.0** (25/11/2026: đăng nhập bắt buộc, thiết lập mục tiêu, giờ học thực, schema 2) — https://jlpt-n3-mondai.web.app (đã deploy 25/11/2026). Bản **2.1** (Luyện Kanji) + **2.1.1** (tinh chỉnh & tổ chức lại mã nguồn) đã xong ở máy, **chưa deploy**.
-- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 (đã deploy 25/11/2026), P5 = bản 2.1 trang "✍️ Luyện Kanji" (xong, **chưa deploy**). Tiếp theo: P6 (Lộ trình học, bản 2.2).
+- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 (đã deploy 25/11/2026), P5 = bản 2.1 trang "✍️ Luyện Kanji" + 2.1.1 tinh chỉnh của Gemini (đã deploy 25/11/2026). Tiếp theo: P6 (Lộ trình học, bản 2.2).
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
@@ -21,10 +21,15 @@
 | Claude Opus 5.5 | 25/11/2026 | 1.7.1: `public/css/app.css` (khối Tự viết), `public/js/strokes.js`, `public/sw.js` v8, `tests/e2e/viet.js` | xong, đã deploy 25/11/2026 |
 | Claude Opus 5.5 | 25/11/2026 | 2.0 (P4): `public/js/lib/progress.js` (schema 2), `lib/plan.js`, `lib/studytime.js`, `public/js/onboard.js` (mới), `cloud.js`, `store.js`, `app.js`, `strokes.js`, `app.css`, `index.html`, `sw.js` v9, `tests/`, `docs/nang-cap-2.0/CHECKLIST-2.0-dang-nhap.md` | xong, đã deploy 25/11/2026 |
 | Gemini 4 Neon | 25/11/2026 | `public/css/app.css`: header `z-index:6`, `.toast` trên điện thoại nằm trên thanh nav (≤900px) — đã xác nhận & gộp vào bản 2.1.1 | xong |
-| Claude Opus 5.5 | 25/11/2026 | 2.1 Luyện Kanji: `public/js/kanji.js`, `public/js/lib/games.js`, `public/css/kanji.css` (mới), `app.js` (studying, nav), `index.html`, `sw.js`, `progress.js` (recordGame), `tests/games.test.js`, `tests/e2e/kanji.js`, `package.json` (e2e) — **không sửa `app.css`** | xong, đã commit, **chưa deploy** |
-| Gemini 4 Neon | 25/11/2026 | 2.1.1 Tinh chỉnh & tổ chức lại: tách `public/js/pages/flash-dict.js`, `public/js/pages/stats-settings.js` từ `app.js`, gom responsive `app.css`, thêm `tests/e2e/lib/cdp.js`, `index.html`, `sw.js` v11 | xong, **chưa deploy** |
+| Claude Opus 5.5 | 25/11/2026 | 2.1 Luyện Kanji: `public/js/kanji.js`, `public/js/lib/games.js`, `public/css/kanji.css` (mới), `app.js` (studying, nav), `index.html`, `sw.js`, `progress.js` (recordGame), `tests/games.test.js`, `tests/e2e/kanji.js`, `package.json` (e2e) — **không sửa `app.css`** | xong, đã deploy 25/11/2026 |
+| Gemini 4 Neon | 25/11/2026 | 2.1.1 Tinh chỉnh & tổ chức lại: tách `public/js/pages/flash-dict.js`, `public/js/pages/stats-settings.js` từ `app.js`, gom responsive `app.css`, thêm `tests/e2e/lib/cdp.js`, `index.html`, `sw.js` v11 | xong, đã deploy 25/11/2026 (cùng lần 2.1), đã commit `2149b6d` (Claude commit hộ) |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### Quy trình — 25/11/2026 (Claude Opus 5.5)
+- Người dùng: "bạn sẽ tự commit tất cả, ghi điều đó vào trong quy trình" → skill `n3-mondai-web-dev`: **Claude commit hộ việc của mọi chat**
+  (commit riêng, tiêu đề ghi tên chat, test trước khi commit; phần "đang làm" thì hỏi trước). Đã commit 2.1.1 của Gemini 4 Neon (`2149b6d`).
+- Deploy 25/11/2026 gồm 2.1 (Claude) + 2.1.1 (Gemini): trang thật sw v11, smoke / viet / v2 / kanji đạt trên https://jlpt-n3-mondai.web.app.
 
 ### 2.1.1 (xong, chưa lên web) — 25/11/2026 · Tinh chỉnh, lọc code thừa & tổ chức lại mã nguồn (Gemini 4 Neon)
 - Sao lưu: `_backup/v2.1-truoc-tinh-chinh-2026-11-25/` (kèm `README.md` cách khôi phục).
@@ -34,7 +39,7 @@
 - Thêm `tests/e2e/lib/cdp.js` làm module khởi tạo Edge/CDP dùng chung cho thư mục `tests/e2e/`.
 - Service worker **v11** (`public/sw.js`). Kiểm thử: `npm test` **101/101** đạt (gồm `tests/pwa.test.js`); Playwright xác nhận PC 1366×768 & iOS WebKit 390×844 đạt 0 lỗi console/HTTP.
 
-### 2.1 (xong, chưa lên web) — 25/11/2026 · P5 thành trang "✍️ Luyện Kanji" (Claude Opus 5.5)
+### 2.1 (đã lên web 25/11/2026) — 25/11/2026 · P5 thành trang "✍️ Luyện Kanji" (Claude Opus 5.5)
 - Người dùng: "hãy cho mini game và viết kanji vào thành 1 function (1 nhóm tính năng riêng) để training cho phần kanji ngoài câu hỏi (vẫn giữ viết kanji ở sau phần đáp án)".
 - Sao lưu `_backup/v2.0-truoc-luyen-kanji-2026-11-25/`. Trang `kanji` (ctx.param: null = màn chọn, 'match', 'race'), đăng ký kiểu pomo.js (`App.pages.kanji`, `App.handlers`).
   Nguồn từ lưu theo máy `Store.local.kanjiSrc`. Kỷ lục chỉ ghi khi nguồn là Mondai (schema chỉ có khoá 1–5). Ván chơi chỉ ở bộ nhớ: rời trang khi ván đã xong → về màn chọn; đang dở → chơi tiếp.

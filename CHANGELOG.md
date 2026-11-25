@@ -2,14 +2,14 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## 2.1.1 — 25/11/2026 · Tinh chỉnh, lọc code thừa và tổ chức lại mã nguồn (chưa lên web)
+## 2.1.1 — 25/11/2026 · Tinh chỉnh, lọc code thừa và tổ chức lại mã nguồn (Gemini 4 Neon; Claude commit hộ)
 - **Tách `public/js/app.js` (1.168 → ~800 dòng):** tách trang **Flashcard & Từ điển** sang `public/js/pages/flash-dict.js` và trang **Nhật ký & Cài đặt** sang `public/js/pages/stats-settings.js` (đăng ký vào `N3App.pages` / `N3App.handlers` đồng nhất với `pomo.js` và `kanji.js`).
 - **Lọc code thừa trong `app.js`:** bỏ nhánh xử lý `data-local` (không còn công tắc nào dùng sau bản 2.0) và `setting="goal"` (đã bỏ khỏi giao diện Cài đặt từ 2.0).
 - **Gom gọn `public/css/app.css`:** gộp toàn bộ 15+ khối `@media` rải rác về một khu Responsive duy nhất theo thứ tự breakpoint từ lớn xuống nhỏ (`1400 → 1280 → 1180 → 1000 → 900 → 860 → 600 → 490 → 374`, chiều cao `700/600`, `hover: none`, `prefers-reduced-motion`); sửa lỗi `@media(max-width:1400px)` ghi đè `.hud { gap }` trên mobile; gộp bản sửa `header z-index: 6` và `.toast` nằm trên thanh đáy mobile.
 - **Hạ tầng E2E:** thêm helper dùng chung `tests/e2e/lib/cdp.js` cho các bài kiểm thử Edge/CDP.
 - Cập nhật `public/index.html` và `public/sw.js` (Service Worker **v11**). `npm test` **101/101** đạt; Playwright kiểm tra lại PC 1366×768 và iOS WebKit 390×844 đạt 0 lỗi console/HTTP.
 
-## 2.1 — 25/11/2026 · Trang "✍️ Luyện Kanji": Tự viết + 2 mini game (P5) (chưa lên web)
+## 2.1 — 25/11/2026 · Trang "✍️ Luyện Kanji": Tự viết + 2 mini game (P5)
 - Người dùng muốn gom mini game và viết Kanji thành **một nhóm tính năng riêng** để luyện chữ ngoài câu hỏi; nút ✍️ Nét viết sau phần đáp án **giữ nguyên**.
 - Mục mới **"✍️ Kanji"** trên thanh menu (`js/kanji.js`, CSS riêng `css/kanji.css`). Màn chọn: nguồn từ Mondai 1–5 hoặc 🃏 Rương flashcard, 3 cách luyện:
   - **✍️ Tự viết:** "Viết 5 chữ" (ưu tiên chữ chưa viết / ít sao) + **Bảng chữ** của nguồn (ô màu theo sao 1★/2★/3★, bấm 1 chữ để viết riêng),
