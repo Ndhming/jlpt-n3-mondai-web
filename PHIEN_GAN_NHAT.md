@@ -47,6 +47,7 @@
 - Lọc code thừa sau 2.0 trong `app.js` (`data-local`, `setting="goal"`).
 - Gom gọn toàn bộ `@media` trong `public/css/app.css` về một khối cuối file theo thứ tự từ lớn đến nhỏ (`1400 → 374`, `max-height`, `hover:none`, `prefers-reduced-motion`), hết lỗi `@media(max-width:1400px)` ghi đè `.hud{gap}` trên mobile; bao gồm cả bản sửa `.toast` mobile và `header z-index: 6`.
 - Thêm `tests/e2e/lib/cdp.js` làm module khởi tạo Edge/CDP dùng chung cho thư mục `tests/e2e/`.
+- Game **Ghép đôi** (`lib/games.js`, `kanji.js`): sửa thành chơi theo **2 lượt × 5 cặp** (cặp đúng biến mất, hết sạch 5 cặp lượt 1 mới hiện 5 cặp lượt 2) để tránh lộ đáp án; cập nhật `tests/games.test.js` và `tests/e2e/kanji.js`.
 - Service worker **v11** (`public/sw.js`). Kiểm thử: `npm test` **101/101** đạt (gồm `tests/pwa.test.js`); Playwright xác nhận PC 1366×768 & iOS WebKit 390×844 đạt 0 lỗi console/HTTP.
 
 ### 2.1 (đã lên web 25/11/2026) — 25/11/2026 · P5 thành trang "✍️ Luyện Kanji" (Claude Opus 5.5)

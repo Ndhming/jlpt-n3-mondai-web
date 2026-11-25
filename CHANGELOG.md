@@ -21,6 +21,7 @@ Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng d�
 - **Lọc code thừa trong `app.js`:** bỏ nhánh xử lý `data-local` (không còn công tắc nào dùng sau bản 2.0) và `setting="goal"` (đã bỏ khỏi giao diện Cài đặt từ 2.0).
 - **Gom gọn `public/css/app.css`:** gộp toàn bộ 15+ khối `@media` rải rác về một khu Responsive duy nhất theo thứ tự breakpoint từ lớn xuống nhỏ (`1400 → 1280 → 1180 → 1000 → 900 → 860 → 600 → 490 → 374`, chiều cao `700/600`, `hover: none`, `prefers-reduced-motion`); sửa lỗi `@media(max-width:1400px)` ghi đè `.hud { gap }` trên mobile; gộp bản sửa `header z-index: 6` và `.toast` nằm trên thanh đáy mobile.
 - **Hạ tầng E2E:** thêm helper dùng chung `tests/e2e/lib/cdp.js` cho các bài kiểm thử Edge/CDP.
+- **Game Ghép đôi (`lib/games.js`, `kanji.js`):** đổi từ lấp cặp mới ngay (dễ lộ đáp án) sang **2 lượt × 5 cặp** — mỗi cặp ghép đúng sẽ biến mất, chỉ khi hết sạch 5 cặp đầu mới hiện 5 cặp còn lại (xáo trộn độc lập 2 cột), xong hết 10 cặp thì hoàn thành.
 - Cập nhật `public/index.html` và `public/sw.js` (Service Worker **v11**). `npm test` **101/101** đạt; Playwright kiểm tra lại PC 1366×768 và iOS WebKit 390×844 đạt 0 lỗi console/HTTP.
 
 ## 2.1 — 25/11/2026 · Trang "✍️ Luyện Kanji": Tự viết + 2 mini game (P5)

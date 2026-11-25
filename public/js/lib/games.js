@@ -5,7 +5,7 @@
  * Loại cặp theo Mondai (00-FLOW.md mục 4):
  *   M1 Hán tự ↔ cách đọc · M2 cách đọc ↔ Hán tự · M3, M5 Hán tự ↔ nghĩa rút gọn · M4 từ ↔ từ gần nghĩa (thiếu thì nghĩa Việt)
  *
- * Ghép đôi (match): 2 cột × SLOTS thẻ; đúng → cặp kế tiếp lấp vào đúng 2 chỗ trống; sai → +1 lỗi, −1 tim (tối thiểu 0).
+ * Ghép đôi (match): 2 cột × SLOTS thẻ theo từng lượt 5 cặp; đúng → 2 thẻ biến mất, hết 5 cặp mới hiện 5 cặp tiếp; sai → +1 lỗi, −1 tim (tối thiểu 0).
  * Đua ghép thẻ (race): lưới 2n thẻ xáo lẫn; đúng → 2 thẻ biến mất; sai → phạt +PENALTY_MS; hết thẻ → thời gian cuối.
  */
 (function (root) {
@@ -84,20 +84,29 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Ghép đôi (kiểu Duolingo)
+  // Ghép đôi (theo từng lượt 5 cặp: hết 5 cặp đầu mới hiện 5 cặp tiếp để tránh lộ đáp án)
   // ---------------------------------------------------------------------------
+  function nextWave(st) {
+    const count = Math.min(SLOTS, st.pairs.length - st.next);
+    const batch = [];
+    for (let i = 0; i < count; i++) batch.push(st.next++);
+    st.left = shuffle(batch, st.rnd);
+    st.right = shuffle(batch, st.rnd);
+    while (st.left.length < SLOTS) { st.left.push(null); st.right.push(null); }
+    return count > 0;
+  }
   function matchCreate(pairs, rnd = Math.random) {
-    const first = pairs.slice(0, SLOTS).map((_, i) => i);
     const st = {
-      pairs, next: first.length, left: shuffle(first, rnd), right: shuffle(first, rnd),
+      pairs, next: 0, left: [], right: [],
       sel: null, errors: 0, hearts: HEARTS, solved: 0, wrong: {}, done: pairs.length === 0, rnd
     };
+    nextWave(st);
     return st;
   }
   /**
    * Chạm thẻ ở cột side ('a' trái / 'b' phải), hàng slot.
-   * Trả về { kind: 'select' | 'unselect' | 'correct' | 'wrong' | 'none', pair?, slots?, fill? }
-   *   correct: slots = { a: hàng trái, b: hàng phải } đã được lấp bằng cặp mới (fill = chỉ số cặp mới hoặc null)
+   * Trả về { kind: 'select' | 'unselect' | 'correct' | 'wrong' | 'none', pair?, slots?, wave? }
+   *   correct: slots = { a: hàng trái, b: hàng phải } vừa biến mất; wave = true khi vừa sang lượt 5 cặp mới
    *   wrong: slots = 2 thẻ vừa chạm (để rung đỏ)
    */
   function matchPick(st, side, slot) {
@@ -114,23 +123,13 @@
     const pa = st.left[aSlot], pb = st.right[bSlot];
     if (pa === pb) {
       st.solved++;
-      let fill = null;
-      if (st.next < st.pairs.length) {
-        fill = st.next++;
-        st.left[aSlot] = fill; st.right[bSlot] = fill;
-        // Cặp mới không nằm ngay cùng hàng (quá dễ): đổi chỗ thẻ phải với một thẻ phải khác còn trên bàn
-        if (aSlot === bSlot) {
-          const others = st.right.map((p, i) => (p != null && i !== bSlot ? i : -1)).filter(i => i >= 0);
-          if (others.length) {
-            const j = others[Math.floor(st.rnd() * others.length)];
-            [st.right[bSlot], st.right[j]] = [st.right[j], st.right[bSlot]];
-            return finishPick(st, { kind: 'correct', pair: pa, slots: { a: aSlot, b: bSlot }, fill, swapped: j });
-          }
-        }
-      } else {
-        st.left[aSlot] = null; st.right[bSlot] = null;
+      st.left[aSlot] = null;
+      st.right[bSlot] = null;
+      let wave = false;
+      if (st.left.every(p => p == null) && st.next < st.pairs.length) {
+        wave = nextWave(st);
       }
-      return finishPick(st, { kind: 'correct', pair: pa, slots: { a: aSlot, b: bSlot }, fill });
+      return finishPick(st, { kind: 'correct', pair: pa, slots: { a: aSlot, b: bSlot }, wave });
     }
     st.errors++;
     st.hearts = Math.max(0, st.hearts - 1);

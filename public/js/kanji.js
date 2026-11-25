@@ -190,18 +190,15 @@
       if (res.kind === 'select' || res.kind === 'unselect') { paintBoard(sel(side, slot)); return; }
       if (res.kind === 'correct') {
         game.busy = true;
-        // Tạm hiện lại cặp vừa đúng ở 2 chỗ (trạng thái đã đổi sang cặp mới) để chạy hiệu ứng xanh + mờ
         const ok = st.pairs[res.pair];
-        const a = $('#ktBoard ' + sel('a', res.slots.a)), b = $('#ktBoard ' + sel('b', res.slots.b));
-        if (a) a.textContent = ok.a.text;
-        if (b) b.textContent = ok.b.text;
         App.announce('Đúng: ' + ok.a.text + ' — ' + ok.b.text);
         await flash([sel('a', res.slots.a), sel('b', res.slots.b)], 'ok', 380);
         game.busy = false;
         if (st.done) { finish(); return; }
-        paintBoard(sel(side, slot));
-        [sel('a', res.slots.a), sel('b', res.slots.b)].concat(res.swapped != null ? [sel('b', res.swapped)] : [])
-          .forEach(q => { const x = $('#ktBoard ' + q); if (x && res.fill != null && !reduced()) x.classList.add('in'); });
+        paintBoard(res.wave ? 'button' : sel(side, slot));
+        if (res.wave && !reduced()) {
+          document.querySelectorAll('#ktBoard button.kt-card').forEach(x => x.classList.add('in'));
+        }
         return;
       }
       if (res.kind === 'wrong') {

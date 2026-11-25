@@ -83,7 +83,7 @@ function solveMatch(st, mistakesAt) {
   }
 }
 
-test('Ghép đôi: chơi trọn 10 cặp, cặp mới lấp vào chỗ trống, tim / lỗi / sao', () => {
+test('Ghép đôi: chơi trọn 10 cặp theo 2 lượt 5 cặp (hết 5 cặp đầu mới ra 5 cặp sau), tim / lỗi / sao', () => {
   const pairs = G.pairsFor(VOCAB.filter(v => v.mondai === 1), 10, seeded(11));
   const st = G.matchCreate(pairs, seeded(12));
   assert.equal(st.left.filter(p => p != null).length, 5);
@@ -95,11 +95,27 @@ test('Ghép đôi: chơi trọn 10 cặp, cặp mới lấp vào chỗ trống, 
   assert.equal(G.matchPick(st, 'a', 1).kind, 'select');
   assert.deepEqual(st.sel, { side: 'a', slot: 1 });
   st.sel = null;
-  // Luôn đủ 5 hàng khi còn cặp chưa ra
-  const r = G.matchPick(st, 'a', 0) && G.matchPick(st, 'b', st.right.indexOf(st.left[0]));
-  assert.equal(r.kind, 'correct');
+  // Ghép đúng từng cặp trong 4 cặp đầu: thẻ biến mất, KHÔNG lấp cặp mới ngay
+  for (let expectLeft = 4; expectLeft >= 1; expectLeft--) {
+    const a = st.left.findIndex(p => p != null);
+    const b = st.right.indexOf(st.left[a]);
+    assert.equal(G.matchPick(st, 'a', a).kind, 'select');
+    const r = G.matchPick(st, 'b', b);
+    assert.equal(r.kind, 'correct');
+    assert.equal(r.wave, false);
+    assert.equal(st.left.filter(p => p != null).length, expectLeft);
+    assert.equal(st.right.filter(p => p != null).length, expectLeft);
+  }
+  // Ghép cặp thứ 5 (cặp cuối lượt 1): tự hiện lượt 2 gồm 5 cặp còn lại (chỉ số 5..9)
+  const lastA = st.left.findIndex(p => p != null);
+  assert.equal(G.matchPick(st, 'a', lastA).kind, 'select');
+  const rWave = G.matchPick(st, 'b', st.right.indexOf(st.left[lastA]));
+  assert.equal(rWave.kind, 'correct');
+  assert.equal(rWave.wave, true);
   assert.equal(st.left.filter(p => p != null).length, 5);
-  assert.deepEqual([...st.left].sort(), [...st.right].sort());
+  assert.deepEqual([...st.left].sort((x, y) => x - y), [5, 6, 7, 8, 9]);
+  assert.deepEqual([...st.right].sort((x, y) => x - y), [5, 6, 7, 8, 9]);
+  // Hoàn thành nốt 5 cặp lượt 2 (có 1 lần sai)
   solveMatch(st, new Set([2]));
   assert.ok(st.done);
   assert.equal(st.solved, 10);

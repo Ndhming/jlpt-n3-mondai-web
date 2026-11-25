@@ -109,9 +109,11 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await matchStep(true); await sleep(550);
   check(await evalJs(`N3Kanji._game.st.errors === 1 && N3Kanji._game.st.hearts === 2 && /❤️❤️🤍/.test(document.querySelector('.kt-hearts').textContent)`), 'Sai 1 lần → mất 1 tim');
   await matchStep(false); await sleep(550);
-  check(await evalJs(`N3Kanji._game.st.solved === 1 && document.querySelectorAll('#ktBoard button.kt-card').length === 10`), 'Đúng → cặp mới lấp chỗ trống, vẫn đủ 10 thẻ');
+  check(await evalJs(`N3Kanji._game.st.solved === 1 && document.querySelectorAll('#ktBoard button.kt-card').length === 8`), 'Đúng → 2 thẻ biến mất (còn 8 thẻ), không lộ cặp mới');
   await shot('390-sang-ghepdoi');
-  for (let i = 0; i < 12 && !(await evalJs('!!N3Kanji._game.result')); i++) { await matchStep(false); await sleep(550); }
+  for (let i = 0; i < 4; i++) { await matchStep(false); await sleep(550); }
+  check(await evalJs(`N3Kanji._game.st.solved === 5 && document.querySelectorAll('#ktBoard button.kt-card').length === 10`), 'Hết 5 cặp đầu → hiện lượt 2 gồm 5 cặp còn lại (10 thẻ)');
+  for (let i = 0; i < 8 && !(await evalJs('!!N3Kanji._game.result')); i++) { await matchStep(false); await sleep(550); }
   const mr = await evalJs(`JSON.stringify({ r: N3Kanji._game.result && { errors: N3Kanji._game.result.errors, stars: N3Kanji._game.result.stars, record: N3Kanji._game.result.record, wrong: N3Kanji._game.result.wrong.length },
     best: N3Store.bundle.games.match['1'], view: !!document.getElementById('ktResult') })`);
   check(/"errors":1,"stars":2,"record":true,"wrong":2/.test(mr) && /"bestErr":1/.test(mr) && /"view":true/.test(mr), `Ghép đôi xong: 1 lỗi, 2★, kỷ lục Mondai 1 = 1 lỗi, 2 từ bị nhầm (${mr})`);
