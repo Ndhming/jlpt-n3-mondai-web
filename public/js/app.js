@@ -431,7 +431,7 @@
           return `<button class="answer ${style}" data-action="answer" data-choice="${n}" ${answered ? 'disabled' : ''}><span aria-hidden="true">${NUM[i]}</span><span class="sr">Phương án ${n}. </span><span class="jp" lang="ja">${choiceHTML(q, choice, !!answered)}</span>${style ? `<span aria-label="${style === 'right' ? 'Đáp án đúng' : 'Bạn chọn sai'}">${style === 'right' ? '✓' : '✕'}</span>` : ''}</button>`;
         }).join('')}</div>
         ${answered ? `<div class="feedback ${answered.correct ? 'right' : 'wrong'}"><span class="face">${face(companion(), level())}</span><div class="stack" style="gap:6px"><p><strong>${answered.correct ? 'Chính xác! +10 EXP' : 'Chưa chính xác'}</strong> <span class="muted small">${c.name}: “${esc(answered.say)}”</span></p>${explainHTML(q)}</div></div>` : ''}
-        <div class="row quiz-actions"><small class="muted">Phím tắt 1–4 · Enter sang câu · F đánh dấu · R furigana · tự lưu sau mỗi câu</small><div>
+        <div class="row quiz-actions"><small class="muted"><span class="kbd-hint">Phím tắt 1–4 · Enter sang câu · F đánh dấu · R furigana · </span>Tự lưu sau mỗi câu</small><div>
         ${timed && (!answered || index + 1 < questions.length) ? button('Nộp bài', 'submit') : ''}
         ${answered ? button(index + 1 === questions.length ? 'Xem kết quả' : 'Câu tiếp theo →', 'next', 'id="next"', 'primary') : ''}</div></div>
       </section></div>`;
@@ -583,7 +583,7 @@
       ${srsSummary()}
       ${word ? `<button class="flash" id="flashCard" data-action="flip" aria-pressed="${ctx.flipped}">
         <small>Mondai ${word.mondai} · ${SRS_BADGE[SRS.badge(card)]}</small>
-        ${ctx.flipped ? flashBack(word) : `<span class="big jp" lang="ja">${esc(word.kanji)}</span><small>Bấm để lật · phím cách</small>`}</button>
+        ${ctx.flipped ? flashBack(word) : `<span class="big jp" lang="ja">${esc(word.kanji)}</span><small>Bấm để lật<span class="kbd-hint"> · phím cách</span></small>`}</button>
         <div class="row">${button('← Chưa nhớ', 'review', 'data-remember="0"')}<span class="row" style="gap:6px">${button('♪', 'say', `data-say="${esc(kanaOf(word))}" aria-label="Phát âm"`)}${hasKanji(word.kanji) ? button('✍️', 'strokes', `data-word="${esc(word.kanji)}" aria-label="Nét viết"`) : ''}</span>${button('Nhớ rồi →', 'review', 'data-remember="1"', 'primary')}</div>
         <p class="muted small">Vuốt hoặc dùng phím mũi tên trái/phải để đánh giá. Mỗi thẻ ôn +3 EXP.</p>` :
       `<div class="panel buddy"><span class="face">${face(companion(), level())}</span><div class="stack"><p><strong>${c.name}:</strong> Rương trống rồi~ Hết thẻ đến hạn!</p>

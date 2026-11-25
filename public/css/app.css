@@ -40,7 +40,7 @@ header{background:var(--paper);border-bottom:2px solid var(--line);position:stic
 .brand{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;text-align:left;line-height:1.15}
 .avatar{width:42px;height:42px;border-radius:14px;background:var(--pink-soft);border:2px solid var(--pink-line);padding:2px;flex:none}
 .brand strong{white-space:nowrap;font-size:17px;letter-spacing:-.04em}
-.brand small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.brand small{display:block;font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap}
 nav{display:flex;align-items:center;gap:4px}
 nav button,.plain{min-height:42px;border:0;background:none;padding:7px 11px;border-radius:12px;color:var(--muted);font-weight:700}
 nav button[aria-current=page]{background:var(--pink-soft);color:var(--pink-text)}
@@ -184,7 +184,7 @@ u{text-decoration-thickness:1px;text-underline-offset:.17em;text-decoration-skip
 .entry .example{font-size:17px;margin-top:6px}
 label{font-weight:600}
 select,input[type=number],input[type=text],input[type=file]{max-width:100%;min-height:44px;padding:7px 10px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink)}
-input[type=checkbox]{width:19px;height:19px;accent-color:var(--pink)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--pink)}
 .setting{padding:11px 0;border-bottom:2px dashed var(--line)}
 .setting:last-child{border-bottom:0}
 .strip{display:grid;grid-template-columns:repeat(14,minmax(0,22px));gap:5px;margin-top:14px}
@@ -229,7 +229,7 @@ body.pomo-break .ring-fg{stroke:var(--green)}
 .center{text-align:center}
 .pomo-opts{justify-content:center;margin-top:10px;font-size:13px}
 .pomo-opts select{min-height:38px;padding:4px 8px}
-label.inline{display:inline-flex;gap:6px;align-items:center}
+label.inline{display:inline-flex;gap:8px;align-items:center;min-height:44px;padding:4px 6px;cursor:pointer}
 body.pomo-on .pomo-card,body.pomo-on .pomo-mini{animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{0%,100%{box-shadow:0 4px 0 #FFB4A2,0 0 0 0 #FF704340}50%{box-shadow:0 4px 0 #FFB4A2,0 0 0 10px #FF704300}}
 .pomo-fab{position:fixed;right:20px;bottom:20px;z-index:7;display:flex;align-items:center;gap:6px;background:var(--card);border:2px solid #FFB4A2;border-radius:999px;padding:5px 14px 5px 5px;box-shadow:0 4px 0 #FFB4A2}
@@ -240,7 +240,7 @@ body.pomo-break .pomo-fab{border-color:#A5D6A7;box-shadow:0 4px 0 #A5D6A7}
 .pomo-fab .fab-clock{border:0;background:none;padding:0;display:grid;text-align:left;line-height:1.15}
 .pomo-fab .fab-clock strong{font-size:20px;font-variant-numeric:tabular-nums}
 .pomo-fab .fab-clock span{font-size:11px;color:var(--muted);font-weight:700}
-body[data-page=garden] .pomo-fab,body[data-page=quiz] .pomo-fab:not(.live){display:none}
+body[data-page=garden] .pomo-fab,body[data-page=home] .pomo-fab,body[data-page=quiz] .pomo-fab:not(.live){display:none}
 
 /* Vườn */
 .garden-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
@@ -268,16 +268,18 @@ body[data-page=garden] .pomo-fab,body[data-page=quiz] .pomo-fab:not(.live){displ
 @media(max-width:1180px){.nav-long{display:none}.hud .chip.berry{display:none}nav button{padding-inline:7px;font-size:13px}.top{gap:8px}}
 @media(max-width:1000px){.home-top,.home-bottom{grid-template-columns:1fr}.pomo-mini{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"head head" "dial go" "dial open";align-items:center;column-gap:16px}.pomo-mini>.row{grid-area:head}.pomo-mini .pomo-dial{grid-area:dial;margin:4px 0}.pomo-mini>[data-action=pomo-toggle]{grid-area:go}.pomo-mini>[data-action=garden-go]{grid-area:open}.home-bottom .tree-card{display:grid}.cards{grid-template-columns:repeat(3,minmax(0,1fr))}nav button{padding-inline:8px}.hud .xp,.hud .lvtext{display:none}.metrics{grid-template-columns:1fr 1fr}}
 @media(max-width:860px){.garden-grid{grid-template-columns:1fr}}
-@media(max-width:900px){.pomo-fab{right:12px;bottom:calc(72px + env(safe-area-inset-bottom));padding-right:12px}.pomo-fab .fab-clock strong{font-size:17px}.big-btn{min-width:0;flex:1}.pomo-clock{font-size:40px}.hud .chip:not(.lv){padding-inline:7px}
+@media(max-width:900px){.pomo-fab{right:12px;bottom:calc(72px + env(safe-area-inset-bottom));padding:4px 10px 4px 4px}.pomo-fab .fab-main{width:42px;height:42px}.pomo-fab .fab-clock strong{font-size:15px}.big-btn{min-width:0;flex:1}.pomo-clock{font-size:40px}.hud .chip:not(.lv){padding-inline:7px}
   .top{min-height:58px}.wrap{padding-inline:16px}main{padding-top:16px;padding-bottom:28px}
   nav{position:fixed;z-index:6;inset:auto 0 0;justify-content:space-around;gap:0;background:var(--paper);border-top:2px solid var(--line);padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
-  nav button{flex:1;padding:3px 2px;font-size:10px;min-height:48px;line-height:1.25}.nav-icon,.nav-pomo .nav-icon{display:block;font-size:18px;line-height:1.2;margin:0 0 2px}
+  nav button{flex:1;padding:3px 2px;font-size:10px;min-height:48px;line-height:1.25}.nav-icon,.nav-pomo .nav-icon,body.pomo-on .nav-pomo .nav-icon{display:block;font-size:18px;line-height:1.2;margin:0 0 2px}
   footer{margin-bottom:64px}.brand small{display:none}
-  .hero{padding:22px 18px;min-height:300px;align-items:flex-start}.hero-copy{max-width:100%}.scene{width:100%;opacity:.5}.scene>svg{width:230px;right:-10px}
+  input[type=search],input[type=text],input[type=number],select,textarea,.pomo-opts select{font-size:16px}
+  .hero{padding:22px 18px 144px;min-height:0;align-items:flex-start}.hero-copy{max-width:100%}.scene{width:100%;height:150px;opacity:.92}.scene>svg{width:220px;right:8px;bottom:0}
   .island{padding:8px 14px 8px 8px;gap:10px;border-radius:26px}.route>.island.l,.route>.island.r{justify-self:center}.isle-badge{width:54px;height:54px}.isle-badge .face{width:42px;height:42px}
   .srs-row{grid-template-columns:repeat(3,minmax(0,1fr))}.crew{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media(max-width:490px){.answers.sentences .jp{font-size:17px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.answers{grid-template-columns:1fr}.metrics{gap:8px}.metric{padding:11px;min-height:100px}.metric strong{font-size:20px}.section-head>.btn{width:100%}.chip.berry,.hud [data-page=flash].chip{display:none}.pomo-dial.big svg{width:210px;height:210px}.pomo-mini .pomo-dial svg{width:120px;height:120px}.pomo-dial.mid .pomo-clock{font-size:26px}.isle-info p{display:none}}
+@media(max-width:490px){.wrap{padding-inline:12px}.top{gap:6px}.brand{gap:7px;min-width:0}.brand strong{font-size:15px}.avatar{width:36px;height:36px;border-radius:11px}.hud{gap:4px;flex-shrink:0}.hud .chip{padding:3px 7px;min-height:32px;font-size:11px}.hud .mode-icon{min-width:34px;min-height:34px;font-size:16px}.answers.sentences .jp{font-size:17px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.answers{grid-template-columns:1fr}.metrics{gap:8px}.metric{padding:11px;min-height:100px}.metric strong{font-size:20px}.section-head>.btn{width:100%}.chip.berry,.hud [data-page=flash].chip{display:none}.pomo-dial.big svg{width:210px;height:210px}.pomo-mini .pomo-dial svg{width:120px;height:120px}.pomo-dial.mid .pomo-clock{font-size:26px}.isle-info p{display:none}}
+@media(hover:none),(pointer:coarse){.kbd-hint{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* =====================================================================
@@ -341,7 +343,7 @@ code{font-size:12px;background:var(--paper);border:1px solid var(--line);border-
 .stroke-missing{width:150px;height:150px;display:grid;place-items:center;font-size:72px;font-family:var(--jp);color:var(--muted);border:2px dashed var(--line);border-radius:14px}
 @media(max-width:490px){.stroke-svg,.stroke-missing{width:120px;height:120px}.set-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Điện thoại: đã có tab Pomodoro ở thanh dưới → nút nổi chỉ hiện khi đồng hồ đang chạy; chừa chỗ để nút nổi không che nội dung */
-@media(max-width:900px){body:not(.pomo-on) .pomo-fab{display:none}body.pomo-on main{padding-bottom:96px}}
+@media(max-width:900px){body:not(.pomo-on) .pomo-fab{display:none}body.pomo-on main{padding-bottom:112px}}
 
 /* Đồng bộ đám mây + hộp thoại "Làm tiếp?" */
 .cloud-chip{position:relative;padding-inline:8px}

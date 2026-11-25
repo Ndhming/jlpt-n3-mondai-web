@@ -4,19 +4,19 @@
 > "Nhật ký phiên bản" (giữ bản cũ), cập nhật "Việc còn mở". Chi tiết: `CHANGELOG.md`, `git log`.
 
 ## Trạng thái hiện tại
-- **Phiên bản trên web:** **1.6** (25/11/2026: bản dịch tiếng Việt câu đề, 1.272/1.272 câu đã duyệt) — https://jlpt-n3-mondai.web.app (đã deploy; curl: trang + data 200, file riêng tư 404, sw v4; smoke test trên trang thật đạt hết).
+- **Phiên bản trên web:** **1.6.2** (25/11/2026: 1.6.1 dòng "Dịch câu →" + 1.6.2 sửa giao diện điện thoại của Gemini) — https://jlpt-n3-mondai.web.app (người dùng tự deploy; Claude kiểm tra: curl trang + data + stroke-match.js 200, file riêng tư 404, sw v6, smoke test trang thật đạt hết, ảnh 390px header không tràn).
 - **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6 xong. Tiếp theo: P3 (khung tự viết Kanji, bản 1.7).
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
-- **Test:** `npm test` 65/65; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
+- **Test:** `npm test` 79/79; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
 - **Dữ liệu:** `npm run data` → phiên bản dữ liệu `f50abee030` (có q.vi cho 1.272 câu); progress bundle schema 1 (`n3mondai-progress`).
 - **P2 (bản 1.6) xong, đã deploy:** 25/11/2026 người dùng duyệt đủ 1.272/1.272 câu (sửa 119 câu) → `npm run dich:nhap` + `npm run data` (phiên bản dữ liệu `f50abee030`).
 
 ## Đang sửa dở (chat nào sửa phần nào)
 | Chat | Ngày | File / phần | Trạng thái |
 |---|---|---|---|
-| Gemini 4 Neon | 25/11/2026 | `public/css/app.css` (giao diện điện thoại: header ≤490px, ô nhập 16px, hero, nút Pomodoro nổi, vùng bấm checkbox, ẩn `.kbd-hint` trên cảm ứng), `public/js/app.js` (bọc dòng phím tắt trong `.kbd-hint`) | đang làm, chưa commit — chưa deploy 1.6.1 cho tới khi xong |
+| Gemini 4 Neon | 25/11/2026 | `public/css/app.css` (giao diện điện thoại: header ≤490px, ô nhập 16px, hero, nút Pomodoro nổi, vùng bấm checkbox, ẩn `.kbd-hint` trên cảm ứng), `public/js/app.js` (bọc dòng phím tắt trong `.kbd-hint`) | xong (bản 1.6.2), Claude commit hộ, đã deploy |
 | Claude Opus 5.5 | 25/11/2026 | P3 phần logic: `public/js/lib/stroke-match.js`, `tests/stroke-match.test.js`, `tests/fixtures/kanjivg/`, `scripts/tai-kanjivg-fixture.js` | phần logic xong, đã commit; phần giao diện (`strokes.js`, CSS, sw) chưa làm — chờ Gemini xong `app.css`/`app.js` |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
@@ -32,7 +32,7 @@
 - Thử trên 160 nét: tự khớp 160/160, nhiễu ±3 800/800, ngược hướng & lệch chỗ từ chối hết, vẽ nét chưa tới lượt 0/723 lọt.
   `npm test` 79/79.
 
-### 1.6.2 (chưa lên web) — 25/11/2026 · Kiểm thử QA đa nền tảng (PC / Android / iOS WebKit) & sửa lỗi giao diện
+### 1.6.2 (đã deploy; Gemini 4 Neon) — 25/11/2026 · Kiểm thử QA đa nền tảng (PC / Android / iOS WebKit) & sửa lỗi giao diện
 - Chạy kiểm thử tự động Playwright (`playwright-skill`) trên bản web thật cho 3 môi trường PC (1440×900), Android (Pixel 7 · 412×915) và iOS (iPhone 14 WebKit · 390×844), phát hiện và sửa 8 lỗi giao diện/UX:
   - Hết tràn ngang 8–11px ở header iOS 390px và màn hình hẹp 360px (không còn cắt nút Dark mode).
   - Ẩn `.pomo-fab` trên trang `home` (tránh đè thẻ Pomodoro), thu gọn FAB & chừa đệm đáy trên mobile.
@@ -41,9 +41,9 @@
   - Chừa khoảng dưới trong Hero banner mobile để 2 nút không đè lên hình thuyền Chiikawa.
   - Ẩn gợi ý phím tắt PC trên thiết bị cảm ứng (`.kbd-hint`), sửa chữ `N3` rớt dòng ở `.brand small` trên PC, mở rộng vùng chạm checkbox Pomodoro lên `44px`.
 - Service worker v6 (`public/sw.js`). Kiểm thử lại đạt `npm test` 65/65 và Playwright đạt 0 lỗi console / 0px tràn ngang trên cả 4 cấu hình (PC, Android 412px, Android 360px, iOS WebKit 390px).
-- Đợi người dùng chạy `npm run deploy` để đưa 1.6.1 + 1.6.2 lên web.
+- Người dùng đã deploy 1.6.1 + 1.6.2 (25/11/2026). `public/js/lib/stroke-match.js` (1.7, chưa dùng) lên web cùng — vô hại.
 
-### 1.6.1 (chưa lên web) — 25/11/2026 · Dòng dịch câu nổi bật
+### 1.6.1 (đã deploy cùng 1.6.2) — 25/11/2026 · Dòng dịch câu nổi bật
 - Người dùng: bỏ "VN", ghi "Dịch câu", nổi bật hơn (in đậm, mũi tên). → khung hồng nhạt + nhãn "Dịch câu →" + chữ đậm. sw v5, e2e đạt hết.
 - Đánh số 1.6.1 (sửa nhỏ) để giữ 1.7 cho P3 (khung tự viết Kanji) như kế hoạch.
 

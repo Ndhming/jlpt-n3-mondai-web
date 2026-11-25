@@ -2,6 +2,15 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 1.6.2 — 25/11/2026 · Sửa lỗi giao diện PC, Android & iOS qua kiểm thử Playwright (chưa lên web)
+- **Header mobile (iOS 390px & Android 360px):** thu gọn khoảng cách, cỡ chữ logo và nút HUD ở `≤490px` → hết tràn ngang 8–11px (không còn cắt viền nút Dark mode).
+- **Nút nổi Pomodoro (`.pomo-fab`):** ẩn trên trang `home` (đã có thẻ Pomodoro lớn) để không đè lên nút Tạm dừng / Mở phòng tập trung; thu gọn FAB và tăng `padding-bottom` vùng nội dung trên mobile khi đang chạy.
+- **Tab `Pomodoro` ở thanh điều hướng đáy:** giữ `display: block` cho `.nav-icon` khi `body.pomo-on` để không bị lệch sang nằm ngang so với 5 tab còn lại.
+- **Chống tự zoom trên iOS Safari:** đặt `font-size: 16px` cho ô tìm kiếm Từ điển và các `<select>` Pomodoro trên mobile (`≤900px`).
+- **Hero banner trên mobile:** tăng `padding-bottom` và giữ chiều cao vùng `.scene` để nút bấm không đè che hình thuyền Chiikawa.
+- **Tinh chỉnh nhỏ:** ẩn gợi ý phím tắt bàn phím PC (`.kbd-hint`) trên thiết bị cảm ứng (`hover: none` / `pointer: coarse`); thêm `white-space: nowrap` cho `.brand small` trên PC để không rớt lẻ chữ `N3`; tăng vùng chạm `label.inline` (checkbox Pomodoro) lên `44px`.
+- Service worker v6. Kiểm thử lại đạt 0 lỗi JS/overflow trên PC 1440×900, Android 412px/360px và iOS WebKit 390px; `npm test` 65/65.
+
 ## 1.6.1 — 25/11/2026 · Dòng dịch câu nổi bật hơn (chưa lên web)
 - Người dùng: bỏ "VN" (Windows không vẽ cờ 🇻🇳), ghi "Dịch câu", làm nổi bật hơn.
 - Dòng dịch thành khung nền hồng nhạt, vạch hồng bên trái; nhãn **"Dịch câu →"** màu hồng đậm, chữ dịch in đậm, 15px, màu chữ chính.
