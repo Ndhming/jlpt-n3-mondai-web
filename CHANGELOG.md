@@ -2,7 +2,7 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## 2.3.1 — 25/11/2026 · Flashcard: mặt trước Kanji, mặt sau hiragana (chưa lên web)
+## 2.3.1 — 25/11/2026 · Flashcard: mặt trước Kanji, mặt sau hiragana
 - Người dùng: "flashcard sẽ phải là dạng mặt trước là kanji mặt sau là hiragana", mặt sau giữ "tất cả các yếu tố trừ việc lặp lại kanji một lần nữa".
 - Mặt sau (trang Flashcard + màn học từ của Lộ trình) dùng chung `flashBack` ở `app.js`: **hiragana cỡ lớn** (thay cho Kanji có furigana)
   + Hán Việt · nghĩa tiếng Việt + từ gần nghĩa + câu ví dụ & dịch. Mặt trước: chỉ Kanji, không furigana (`flashFront`).

@@ -4,7 +4,7 @@
 > "Nhật ký phiên bản" (giữ bản cũ), cập nhật "Việc còn mở". Chi tiết: `CHANGELOG.md`, `git log`.
 
 ## Trạng thái hiện tại
-- **Phiên bản trên web:** **2.2** (25/11/2026: "🧭 Lộ trình học" + Ghép đôi 2 lượt × 5 cặp, sw v12) — https://jlpt-n3-mondai.web.app. Bản **2.3** (đổi thứ tự chặng: học từ → mini game tự chọn → câu hỏi) + tinh chỉnh UI/UX của Gemini 4 Neon **đã deploy 25/11/2026** (sw v13).
+- **Phiên bản trên web:** **2.3.1** (25/11/2026: flashcard mặt trước Kanji / mặt sau hiragana; Lộ trình học từ → mini game tự chọn → câu hỏi; sw v14) — https://jlpt-n3-mondai.web.app
 - **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 (đã deploy 25/11/2026), P5 = bản 2.1 trang "✍️ Luyện Kanji" + 2.1.1 tinh chỉnh của Gemini (đã deploy 25/11/2026), P6 = bản 2.2 "🧭 Lộ trình học" (đã deploy 25/11/2026); 2.3 đổi thứ tự chặng: học từ → mini game tự chọn → câu hỏi (đã deploy 25/11/2026). Kế hoạch 2.0 đã làm hết P1→P6.
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
@@ -27,11 +27,11 @@
 | Gemini 4 Neon | 25/11/2026 | Ghép đôi 2 lượt × 5 cặp: `public/js/lib/games.js`, `public/js/kanji.js`, `tests/games.test.js`, `tests/e2e/kanji.js` | xong, đã deploy 25/11/2026 (cùng lần 2.2), Claude commit hộ |
 | Claude Opus 5.5 | 25/11/2026 | 2.3 Lộ trình đổi thứ tự (từ mới → mini game tự chọn → câu hỏi): `public/js/pages/path.js`, `public/css/path.css`, `store.js` (giữ `kanjiSrc`, `pathSteps`), `sw.js` v13, `tests/e2e/path.js`, `docs/nang-cap-2.0/00-FLOW.md` (mục 3.5) | xong, đã deploy 25/11/2026 |
 | Gemini 4 Neon | 25/11/2026 | Tinh chỉnh UI/UX 2.2 + làm rõ 1 luồng học chính Trang chủ: `public/js/app.js` (hạ nút Hero thành phụ khi có Lộ trình, tự đóng `#moreMenu` khi `navigate()`), `public/css/path.css` (đổi `pstage-pulse` sang nhịp viền đứng yên, xếp nút `.path-cta` gọn ≤390px), `public/css/app.css` (`.toast` mobile bo 14px, `.flash` `min-height: 210px` ≤600px) | xong, đã deploy 25/11/2026 (cùng 2.3), Claude commit hộ |
-| Claude Opus 5.5 | 25/11/2026 | 2.3.1 Flashcard mặt trước Kanji / mặt sau hiragana: `public/js/app.js` (flashFront/flashBack), `pages/flash-dict.js`, `pages/path.js`, `css/app.css` (`.flash .big.kana`, `.flash-mean`), `sw.js` v14, `tests/e2e/path.js` | xong, đã commit, **chưa deploy** |
+| Claude Opus 5.5 | 25/11/2026 | 2.3.1 Flashcard mặt trước Kanji / mặt sau hiragana: `public/js/app.js` (flashFront/flashBack), `pages/flash-dict.js`, `pages/path.js`, `css/app.css` (`.flash .big.kana`, `.flash-mean`), `sw.js` v14, `tests/e2e/path.js` | xong, đã deploy 25/11/2026 |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
 
-### 2.3.1 (xong, chưa lên web) — 25/11/2026 · Flashcard: Kanji → hiragana (Claude Opus 5.5)
+### 2.3.1 (đã lên web 25/11/2026) — 25/11/2026 · Flashcard: Kanji → hiragana (Claude Opus 5.5)
 - Người dùng: mặt trước Kanji, mặt sau hiragana; giữ mọi thông tin khác ở mặt sau, chỉ bỏ việc lặp lại Kanji (lần đầu mình chỉ để hiragana + nghĩa, người dùng sửa lại).
 - Mặt sau dùng chung `App._.flashBack` / `flashFront` (app.js) cho trang Flashcard và màn học từ Lộ trình.
 
