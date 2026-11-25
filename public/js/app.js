@@ -382,6 +382,15 @@
     return ruby(text, { hide: q.mondai === 2 && !reveal ? true : null });
   }
 
+  /** Bản dịch câu đề (chỉ câu đã duyệt mới có q.vi). Gọi SAU khi trả lời. Mondai 5 dịch câu đúng → ghi rõ số câu. */
+  const showVi = () => Store.local.showVi !== false;
+  const viCount = () => { let n = 0; for (const q of ctx.db.questions.values()) if (q.vi) n++; return n; };
+  function viHTML(q) {
+    if (!q.vi || !showVi()) return '';
+    const lead = q.mondai === 5 ? `Câu ${NUM[q.answer - 1]}: ` : '';
+    return `<p class="vi-line" lang="vi"><span aria-hidden="true">🇻🇳</span><span class="sr">Bản dịch: </span> ${lead}${esc(q.vi)}</p>`;
+  }
+
   /** Giải thích sau khi trả lời: từ vựng đã nối (cách đọc, Hán Việt, nghĩa, từ gần nghĩa, ví dụ) + nút nghe / nét viết */
   function explainHTML(q) {
     const v = q.vocab && ctx.db.vocab.get(q.vocab);
@@ -414,6 +423,7 @@
       <section class="panel quiz-panel" aria-labelledby="quizPrompt">
         <div class="quiz-head"><span class="face">${face(A.ISLANDS[q.mondai].host, 2)}</span><p class="muted"><strong>Mondai ${q.mondai}</strong> · ${esc(info.task)}${q.years ? ` <span class="tag">${q.years.join(' · ')}</span>` : ''}</p></div>
         <h1 id="quizPrompt" class="prompt jp m${q.mondai}" lang="ja" tabindex="-1">${promptHTML(q, !!answered)}</h1>
+        ${answered && s.kind !== 'mock' ? viHTML(q) : ''}
         <div class="answers ${q.mondai === 5 ? 'sentences' : ''}">
         ${q.choices.map((choice, i) => {
           const n = i + 1;
@@ -526,7 +536,7 @@
       </div>
       ${review.length ? `<div class="panel"><h3>📌 Câu cần ôn (từ liên quan đã vào rương flashcard)</h3><ol class="list review-list">${review.map(([q, i]) => `<li>
         <p><span class="tag">Mondai ${q.mondai}</span> <span class="jp" lang="ja">${promptHTML(q, true)}</span> · <span class="muted">${answers[i] ? 'Bạn chọn ' + NUM[answers[i].choice - 1] : 'Chưa trả lời'}</span></p>
-        ${explainHTML(q)}</li>`).join('')}</ol></div>` : ''}
+        ${viHTML(q)}${explainHTML(q)}</li>`).join('')}</ol></div>` : ''}
       <div class="row">${button('🗺️ Về hải đồ', 'home')}${s.mondai ? button('🏝️ Về đảo', 'island', `data-mode="${s.mondai}"`) : ''}${review.length ? button('🔁 Làm lại ' + review.length + ' câu sai', 'retry', '', 'primary') : next ? button('⛵ ' + esc(next.title), 'set', `data-id="${esc(next.id)}"`, 'primary') : ''}</div></div>`;
   }
 
@@ -724,7 +734,7 @@
       }).join('')}</section>
       <section class="panel"><div class="row"><h2>👾 Câu hay sai</h2>${misses.length ? button('🔁 Làm lại các câu này', 'retry-misses', '', 'primary') : ''}</div><div class="row chips" style="justify-content:flex-start;margin:6px 0">${chips}</div>${misses.length ? `<ol class="list">${misses.map(([id, s]) => {
         const q = ctx.db.questions.get(id);
-        return `<li><span class="tag">M${q.mondai}</span> <span class="jp" lang="ja">${promptHTML(q, true)}</span> → <span class="jp" lang="ja">${correctHTML(q)}</span> · <b>sai ${s.wrong}/${s.n} lần</b></li>`;
+        return `<li><span class="tag">M${q.mondai}</span> <span class="jp" lang="ja">${promptHTML(q, true)}</span> → <span class="jp" lang="ja">${correctHTML(q)}</span> · <b>sai ${s.wrong}/${s.n} lần</b>${viHTML(q)}</li>`;
       }).join('')}</ol>` : "<p class='muted'>Câu đã trả lời sai sẽ xuất hiện ở đây.</p>"}</section>
       <section class="panel"><h2>🔀 Cặp dễ nhầm</h2>${confusions.size ? `<p class="muted">Đáp án đúng → phương án đã chọn (Mondai 1, 2, 4)</p><ul class="list">${ranking(confusions, 8).map(([k, n]) => {
         const [expected, selected, target] = JSON.parse(k);
@@ -746,6 +756,7 @@
       <div class="crew">${Object.entries(A.CREW).map(([id, c]) => `<button data-action="crew" data-id="${id}" aria-pressed="${companion() === id}"><span class="face">${face(id, companion() === id ? level() : 1)}</span>${c.name}<span class="jp small" lang="ja">${c.jp}</span></button>`).join('')}</div></section>
       <section class="panel"><h2>Trải nghiệm</h2>
       ${[['dark', 'Giao diện tối (biển đêm)'], ['furigana', 'Furigana trên Hán tự (ẩn ở từ được hỏi cho tới khi trả lời)'], ['sound', 'Âm báo đúng/sai'], ['auto', 'Tự phát âm khi lật thẻ'], ['vibrate', 'Rung khi trả lời sai']].map(([key, label]) => `<label class="row setting">${label}<input type="checkbox" data-setting="${key}" ${s[key] ? 'checked' : ''}></label>`).join('')}
+      <label class="row setting"><span>Hiện bản dịch câu đề (sau khi trả lời) <small class="muted">· đã duyệt ${viCount().toLocaleString('vi-VN')}/${ctx.db.questions.size.toLocaleString('vi-VN')} câu · lưu riêng máy này</small></span><input type="checkbox" data-local="showVi" ${showVi() ? 'checked' : ''}></label>
       <label class="row setting">Giọng đọc tiếng Nhật <span class="row" style="gap:6px"><select data-setting="voice"><option value="">Tự động · ưu tiên giọng nữ${root.N3Voice.auto(voices) ? ' (' + esc(root.N3Voice.auto(voices).name) + ')' : ''}</option>${voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>${button('♪', 'say', 'data-say="こんにちは、いっしょにがんばろう" aria-label="Nghe thử"')}</span></label>
       <label class="row setting">Mục tiêu mỗi ngày (lượt) <input type="number" data-setting="goal" min="1" max="200" step="1" value="${s.goal}"></label></section>
       <section class="panel stack"><h2>💾 Sao lưu tiến độ</h2>
@@ -971,6 +982,12 @@
       }
       return;
     }
+    // Cài đặt riêng của máy (n3mondai-local), chưa đồng bộ — bản 2.0 sẽ chuyển vào settings
+    if (el.dataset.local) {
+      Store.local[el.dataset.local] = el.checked;
+      Store.saveLocal();
+      return;
+    }
     const key = el.dataset.setting;
     if (!key) return;
     if (key === 'goal') {
@@ -1053,6 +1070,6 @@
 
   root.N3App = Object.assign(ctx, {
     start, render, navigate, toast, announce, gainExp, addDaily, level, crew, companion, face, button, progress, title, starHTML,
-    finish, recordAnswer, speak, totals, persistSession, offerResume, importBackup, changed
+    finish, recordAnswer, startSession, speak, totals, persistSession, offerResume, importBackup, changed
   });
 })(typeof window !== 'undefined' ? window : globalThis);

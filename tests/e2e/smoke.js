@@ -233,6 +233,54 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await evalJs(`N3App.navigate('stats')`); await sleep(1200);
   await shot('10-stats');
 
+  // 9b) Bản dịch câu đề (1.6): dữ liệu chưa duyệt câu nào → gắn q.vi giả cho câu dài nhất M3, M5 và một câu M1
+  const VI_SETUP = `(() => {
+    const longest = m => [...N3App.db.questions.values()].filter(q => q.mondai === m).sort((a, b) => (b.prompt + b.choices.join('')).length - (a.prompt + a.choices.join('')).length)[0];
+    const qs = [longest(3), longest(5), N3App.db.questions.get('m1-de01-q2')];
+    qs.forEach(q => { q.vi = 'BẢN DỊCH THỬ ' + q.id + ' — câu tiếng Việt khá dài để xem dòng chữ có xuống dòng gọn gàng trên màn hình hẹp hay không'; });
+    return qs.map(q => q.id);
+  })()`;
+  const viIds = await evalJs(VI_SETUP);
+  console.log('VI', viIds);
+  const viState = `(() => { const t = document.getElementById('app').innerText + ' ' + document.getElementById('notice').textContent; const el = document.querySelector('.quiz-panel .vi-line');
+    return { line: !!el, lang: el ? el.lang : '', leak: /BẢN DỊCH THỬ/.test(t.replace(el ? el.innerText : '', '')), text: el ? el.innerText : '' }; })()`;
+  const viRun = async tag => {
+    await evalJs(`N3App.startSession({ kind: 'review', mondai: null, questions: ${JSON.stringify(viIds)}.map(id => N3App.db.questions.get(id)), host: N3App.companion(), label: 'Thử bản dịch' })`); await sleep(300);
+    const before = await evalJs(viState);
+    check(!before.line && !before.leak, `[${tag}] Trước khi trả lời: không có bản dịch (cả trang lẫn vùng announce)`);
+    await answer(false); await sleep(400);
+    const after = await evalJs(viState);
+    check(after.line && after.lang === 'vi' && /BẢN DỊCH THỬ m3-/.test(after.text), `[${tag}] Sau khi trả lời M3: hiện dòng 🇻🇳, lang="vi"`);
+    await evalJs(`window.scrollTo(0, 0)`); await shot(`vi-${tag}-m3`);
+    await click('[data-action=next]'); await sleep(300);
+    await answer(false); await sleep(400);
+    const m5 = await evalJs(viState);
+    check(/Câu [1-4１-４①-④]/.test(m5.text) && /m5-|th-/.test(m5.text), `[${tag}] M5: bản dịch ghi rõ câu đúng`);
+    await evalJs(`document.querySelector('.quiz-panel .vi-line').scrollIntoView({block: 'center'})`); await sleep(200);
+    await shot(`vi-${tag}-m5`);
+    await evalJs(`N3App.finish()`); await sleep(600);
+    const res = await evalJs(`document.querySelectorAll('.review-list .vi-line').length`);
+    check(res === 3, `[${tag}] Trang Kết quả: bản dịch dưới mỗi câu cần ôn (2 sai + 1 chưa trả lời) (${res})`);
+    await shot(`vi-${tag}-ketqua`);
+  };
+  await viRun('390-sang');
+  // Thi thử: không hiện khi làm bài
+  await evalJs(`N3App.handlers.mock()`); await sleep(300);
+  await evalJs(`N3App.session.questions[0].vi = 'BẢN DỊCH THỬ mock'`);
+  await answer(true); await sleep(300);
+  check(await evalJs(`!document.querySelector('.quiz-panel .vi-line')`), 'Thi thử: không hiện bản dịch khi đang làm');
+  await evalJs(`N3Store.bundle.session.done = true; N3App.navigate('home')`); await sleep(200);
+  // Công tắc Cài đặt
+  await evalJs(`N3App.navigate('settings')`); await sleep(300);
+  await click('[data-local=showVi]'); await sleep(200);
+  check(await evalJs(`N3Store.local.showVi === false && JSON.parse(localStorage.getItem('n3mondai-local')).showVi === false`), 'Cài đặt: tắt "Hiện bản dịch", lưu vào n3mondai-local');
+  await evalJs(`N3App.startSession({ kind: 'review', mondai: null, questions: [N3App.db.questions.get('m1-de01-q2')], host: N3App.companion(), label: 'x' })`); await sleep(300);
+  await answer(true); await sleep(300);
+  check(await evalJs(`!document.querySelector('.vi-line')`), 'Tắt bản dịch: sau khi trả lời không hiện');
+  await evalJs(`N3App.navigate('settings')`); await sleep(300);
+  await click('[data-local=showVi]'); await sleep(200);
+  await evalJs(`N3App.navigate('home')`); await sleep(200);
+
   // 10) Giao diện tối + màn hình máy tính
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false });
   await evalJs(`N3App.navigate('home')`); await sleep(1500);
@@ -247,6 +295,16 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await evalJs(`N3App.navigate('settings')`); await sleep(800);
   console.log('CLOUD', await evalJs(`document.getElementById('cloudSection').innerText.replace(/\s+/g, ' ').slice(0, 140)`));
   await shot('15-desktop-dark-settings');
+  // Bản dịch: máy tính 1366×768 tối, điện thoại tối, máy tính sáng
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+  await viRun('1366-toi');
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await viRun('390-toi');
+  await send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+  await click('#theme'); await sleep(800);
+  await viRun('1366-sang');
+  const overflow = await evalJs(`document.documentElement.scrollWidth <= innerWidth`);
+  check(overflow, 'Không tràn ngang');
 
   // 11) Không chèn HTML thô từ dữ liệu: không có thẻ <script> lạ trong #app
   check(await evalJs(`document.querySelectorAll('#app script').length === 0`), 'Không có <script> trong nội dung trang');

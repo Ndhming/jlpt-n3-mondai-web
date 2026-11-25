@@ -9,13 +9,20 @@
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
-- **Test:** `npm test` 56/56; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
+- **Test:** `npm test` 65/65; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
 - **Dữ liệu:** `npm run data` → phiên bản dữ liệu `2e384db9a4`; progress bundle schema 1 (`n3mondai-progress`).
-- **Đang làm P2 (bản 1.6, chưa lên web):** xong phần A (dịch + công cụ duyệt), CHƯA làm phần B (hiển thị). Xem mục dưới.
+- **P2 (bản 1.6) xong code, chưa lên web:** phần A + B xong. Hiện 0/1.272 câu đã duyệt → lên web lúc này sẽ chưa thấy bản dịch nào. Chờ người dùng duyệt.
 
 ## Nhật ký phiên bản (mới nhất ở trên)
 
-### 1.6 (đang làm) — 23/11/2026 · P2 phần A: dịch câu đề, chờ người dùng duyệt
+### 1.6 (xong code, chờ duyệt) — 25/11/2026 · P2 phần B: hiển thị bản dịch
+- Người dùng: "tiếp tục P2". Làm phần B: dòng 🇻🇳 sau khi trả lời (không ở thi thử), trang Kết quả, Nhật ký "Câu hay sai", công tắc Cài đặt
+  (`n3mondai-local.showVi`), `N3App.startSession` xuất ra cho e2e. sw v4. e2e đạt hết (dùng bản dịch giả gắn lúc chạy).
+- Ảnh chụp e2e có tên `n3-e2e-vi-<390|1366>-<sang|toi>-<m3|m5|ketqua>.png`.
+- Còn thấy: Windows không vẽ cờ 🇻🇳 (hiện chữ "VN"); điện thoại/macOS vẽ cờ bình thường.
+- Còn thấy: sau khi trả lời trang tự cuộn xuống phần giải thích → dòng dịch ở trên câu hỏi có thể khuất trên điện thoại (nhất là M5).
+
+### 1.6 (phần A) — 23/11/2026 · P2 phần A: dịch câu đề, chờ người dùng duyệt
 - Người dùng yêu cầu tải skill `viet-nhu-nguoi` (đã đọc, chỉ là hướng dẫn + script Python cục bộ) → `.claude/skills/viet-nhu-nguoi/`.
 - Claude đã dịch đủ 1.272 câu vào `scripts/dich-cau-de.json` (4 câu có ghiChu: th-de30-q7, th-de31-q3, th-de42-q2, th-de46-q5).
 - Công cụ: `npm run dich -- khung|lo [n] [mondai]|ghi <file>|thongke`; `npm run dich:xuat` → `tai-nguyen/duyet-dich.xlsx`

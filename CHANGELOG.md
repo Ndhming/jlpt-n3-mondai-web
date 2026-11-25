@@ -2,6 +2,16 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 1.6 — 25/11/2026 · Bản dịch tiếng Việt cho câu đề (chưa lên web)
+- **Phần A (dữ liệu):** `scripts/dich-cau-de.json` có bản dịch cho đủ 1.272 câu (M3 dịch câu đã điền đáp án, M5 dịch câu đúng).
+  Duyệt qua Excel: `npm run dich:xuat` → `tai-nguyen/duyet-dich.xlsx`, `npm run dich:nhap` đọc lại. `npm run data` chỉ gắn `q.vi` cho câu đã duyệt.
+- **Phần B (hiển thị):** sau khi trả lời, dưới câu hỏi hiện dòng "🇻🇳 …" (chữ nhỏ, màu muted, `lang="vi"`); Mondai 5 ghi "Câu ④: …".
+  Trước khi trả lời không hiện ở đâu cả (kể cả vùng announce). Thi thử: chỉ hiện ở trang Kết quả.
+  Cũng hiện ở danh sách "Câu cần ôn" của trang Kết quả và "Câu hay sai" ở Nhật ký. Ôn câu sai / câu đánh dấu dùng trang làm bài nên tự có.
+- Cài đặt: "Hiện bản dịch câu đề" (mặc định bật, kèm số câu đã duyệt), lưu riêng máy này (`n3mondai-local.showVi`).
+- E2E: gắn bản dịch giả cho câu dài nhất M3/M5, kiểm tra trước/sau khi trả lời, thi thử, công tắc; chụp 390×844 và 1366×768, sáng/tối.
+- Service worker v4.
+
 ## 1.5 — 23/11/2026 · Furigana nằm trên chữ ở mọi chỗ hiện cách đọc
 - Lỗi người dùng báo: phần giải thích hiện "転ぶ ころ(ぶ)": cách đọc nằm ngang hàng, còn dấu ngoặc.
 - `js/lib/ruby.js`: thêm `alignWord` / `readingRuby` (căn cách đọc theo cấu trúc ngoặc: 転[ころ]ぶ, 受[う]け付[つ]ける, ～限[かぎ]り,

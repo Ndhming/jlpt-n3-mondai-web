@@ -34,7 +34,8 @@
     store.local = {
       dev: typeof local.dev === 'string' && local.dev ? local.dev : newDeviceId(),
       pomo: Object.assign({ mode: 'focus', endAt: null, left: null }, local.pomo),
-      signedIn: !!local.signedIn
+      signedIn: !!local.signedIn,
+      showVi: local.showVi !== false // hiện bản dịch câu đề (mặc định bật)
     };
     store.dev = store.local.dev;
 
