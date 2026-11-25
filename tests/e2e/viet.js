@@ -115,6 +115,7 @@ for (const f of fs.readdirSync(FIX)) { const k = JSON.parse(fs.readFileSync(path
   check(s.finished && s.mistakes === 0 && s.ink === 1, `Chuột: vẽ đúng nét 1 của 一 → xong (${JSON.stringify(s)})`);
   check(/3 trên 3 sao/.test(s.stars || ''), 'Xong 0 lỗi → 3★');
   check(await wToday() === (w0 || 0) + 1, 'Ghi nhận daily.w +1');
+  check(await evalJs(`(w => !!w && w.n === 1 && w.best === 3)(N3Store.bundle.writing['一'])`), 'Ghi nhận writing[一] = { n: 1, best: 3 }');
   check(await evalJs(`/Xong chữ 一/.test(document.getElementById('notice').textContent)`), 'Có announce cho trình đọc màn hình');
 
   // 2) Chuột: 人 nét 1 đúng, rồi vẽ ngược nét 2 → sai hướng
@@ -140,9 +141,9 @@ for (const f of fs.readdirSync(FIX)) { const k = JSON.parse(fs.readFileSync(path
   await evalJs(`document.querySelector('#strokeWrite [data-wact=clear]').click()`);
   s = await state();
   check(s.done === 0 && s.mistakes === 0, 'Viết lại: về trống');
-  // Gợi ý: Không gợi ý → không còn mẫu mờ; nhớ trong n3mondai-local
+  // Gợi ý: Không gợi ý → không còn mẫu mờ; nhớ trong settings.writeHint (bản 2.0)
   await evalJs(`document.querySelector('[data-wact=hint][data-hint=khong]').click()`);
-  check(await evalJs(`document.querySelectorAll('#writeGhost *').length === 0 && JSON.parse(localStorage.getItem('n3mondai-local')).writeHint === 'khong'`), 'Không gợi ý: ẩn mẫu, lưu writeHint');
+  check(await evalJs(`document.querySelectorAll('#writeGhost *').length === 0 && N3Store.bundle.settings.writeHint === 'khong'`), 'Không gợi ý: ẩn mẫu, lưu settings.writeHint');
   await evalJs(`document.querySelector('[data-wact=hint][data-hint=net]').click()`);
   check(await evalJs(`document.querySelectorAll('#writeGhost path').length === 1`), 'Gợi ý nét: chỉ hiện nét kế tiếp');
   await evalJs(`document.querySelector('[data-wact=hint][data-hint=mau]').click()`);

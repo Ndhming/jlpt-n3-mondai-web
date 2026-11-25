@@ -139,7 +139,7 @@
   // Tab "Tự viết"
   // ===========================================================================
   const hintLevel = () => {
-    const h = Store() && Store().local && Store().local.writeHint;
+    const h = Store() && Store().bundle && Store().bundle.settings.writeHint;
     return HINTS.some(([k]) => k === h) ? h : 'mau';
   };
   const item = () => st.items[st.cur];
@@ -377,6 +377,7 @@
     paint();
     const stars = SM().stars(it.mistakes);
     const app = App();
+    if (Store() && Store().bundle && root.N3Progress) root.N3Progress.recordWriting(Store().bundle, it.ch, stars);
     if (app && app.addDaily) {
       app.addDaily('w', 1);
       if (app.changed) app.changed();
@@ -391,7 +392,10 @@
     const act = btn.dataset.wact;
     const it = item();
     if (act === 'hint') {
-      if (Store() && Store().local) { Store().local.writeHint = btn.dataset.hint; Store().saveLocal(); }
+      if (Store() && Store().bundle && root.N3Progress) {
+        root.N3Progress.setSetting(Store().bundle, 'writeHint', btn.dataset.hint);
+        Store().changed();
+      }
       document.querySelectorAll('#strokeWrite [data-wact=hint]').forEach(b => b.setAttribute('aria-checked', String(b === btn)));
       paint();
     } else if (act === 'prev' || act === 'next') {

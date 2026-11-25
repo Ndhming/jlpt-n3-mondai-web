@@ -272,13 +272,13 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await evalJs(`N3Store.bundle.session.done = true; N3App.navigate('home')`); await sleep(200);
   // Công tắc Cài đặt
   await evalJs(`N3App.navigate('settings')`); await sleep(300);
-  await click('[data-local=showVi]'); await sleep(200);
-  check(await evalJs(`N3Store.local.showVi === false && JSON.parse(localStorage.getItem('n3mondai-local')).showVi === false`), 'Cài đặt: tắt "Hiện bản dịch", lưu vào n3mondai-local');
+  await click('[data-setting=showVi]'); await sleep(600);
+  check(await evalJs(`N3Store.bundle.settings.showVi === false && JSON.parse(localStorage.getItem('n3mondai-progress')).settings.showVi === false`), 'Cài đặt: tắt "Hiện bản dịch", lưu vào settings (đồng bộ được)');
   await evalJs(`N3App.startSession({ kind: 'review', mondai: null, questions: [N3App.db.questions.get('m1-de01-q2')], host: N3App.companion(), label: 'x' })`); await sleep(300);
   await answer(true); await sleep(300);
   check(await evalJs(`!document.querySelector('.vi-line')`), 'Tắt bản dịch: sau khi trả lời không hiện');
   await evalJs(`N3App.navigate('settings')`); await sleep(300);
-  await click('[data-local=showVi]'); await sleep(200);
+  await click('[data-setting=showVi]'); await sleep(200);
   await evalJs(`N3App.navigate('home')`); await sleep(200);
 
   // 10) Giao diện tối + màn hình máy tính

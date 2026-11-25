@@ -383,7 +383,7 @@
   }
 
   /** Bản dịch câu đề (chỉ câu đã duyệt mới có q.vi). Gọi SAU khi trả lời. Mondai 5 dịch câu đúng → ghi rõ số câu. */
-  const showVi = () => Store.local.showVi !== false;
+  const showVi = () => S().showVi !== false;
   const viCount = () => { let n = 0; for (const q of ctx.db.questions.values()) if (q.vi) n++; return n; };
   function viHTML(q) {
     if (!q.vi || !showVi()) return '';
@@ -756,7 +756,7 @@
       <div class="crew">${Object.entries(A.CREW).map(([id, c]) => `<button data-action="crew" data-id="${id}" aria-pressed="${companion() === id}"><span class="face">${face(id, companion() === id ? level() : 1)}</span>${c.name}<span class="jp small" lang="ja">${c.jp}</span></button>`).join('')}</div></section>
       <section class="panel"><h2>Trải nghiệm</h2>
       ${[['dark', 'Giao diện tối (biển đêm)'], ['furigana', 'Furigana trên Hán tự (ẩn ở từ được hỏi cho tới khi trả lời)'], ['sound', 'Âm báo đúng/sai'], ['auto', 'Tự phát âm khi lật thẻ'], ['vibrate', 'Rung khi trả lời sai']].map(([key, label]) => `<label class="row setting">${label}<input type="checkbox" data-setting="${key}" ${s[key] ? 'checked' : ''}></label>`).join('')}
-      <label class="row setting"><span>Hiện bản dịch câu đề (sau khi trả lời) <small class="muted">· đã duyệt ${viCount().toLocaleString('vi-VN')}/${ctx.db.questions.size.toLocaleString('vi-VN')} câu · lưu riêng máy này</small></span><input type="checkbox" data-local="showVi" ${showVi() ? 'checked' : ''}></label>
+      <label class="row setting"><span>Hiện bản dịch câu đề (sau khi trả lời) <small class="muted">· đã duyệt ${viCount().toLocaleString('vi-VN')}/${ctx.db.questions.size.toLocaleString('vi-VN')} câu</small></span><input type="checkbox" data-setting="showVi" ${showVi() ? 'checked' : ''}></label>
       <label class="row setting">Giọng đọc tiếng Nhật <span class="row" style="gap:6px"><select data-setting="voice"><option value="">Tự động · ưu tiên giọng nữ${root.N3Voice.auto(voices) ? ' (' + esc(root.N3Voice.auto(voices).name) + ')' : ''}</option>${voices.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>${button('♪', 'say', 'data-say="こんにちは、いっしょにがんばろう" aria-label="Nghe thử"')}</span></label>
       <label class="row setting">Mục tiêu mỗi ngày (lượt) <input type="number" data-setting="goal" min="1" max="200" step="1" value="${s.goal}"></label></section>
       <section class="panel stack"><h2>💾 Sao lưu tiến độ</h2>
@@ -982,7 +982,7 @@
       }
       return;
     }
-    // Cài đặt riêng của máy (n3mondai-local), chưa đồng bộ — bản 2.0 sẽ chuyển vào settings
+    // Cài đặt riêng của máy (n3mondai-local, không đồng bộ) — hiện chưa có công tắc nào dùng
     if (el.dataset.local) {
       Store.local[el.dataset.local] = el.checked;
       Store.saveLocal();
