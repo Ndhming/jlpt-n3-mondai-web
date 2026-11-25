@@ -248,16 +248,11 @@
     }
     if (!w.queue.length) { wordsDone(); return ''; }
     const cur = w.queue[0], word = App.db.vocab.get(cur.id), card = B().srs[cur.id];
-    const back = `${H.wordRuby(word.kanji, word.reading, 'head word')}
-      <strong>${esc(word.hanViet)}${word.hanViet ? ' · ' : ''}${esc(word.meaning)}</strong>
-      ${word.synonym ? `<span>${H.synonymHTML(word.synonym)}</span>` : ''}
-      ${word.examples ? `<span class="jp" lang="ja">${H.ruby(word.examples[0].ja)}</span>${word.examples[0].vi ? `<span class="small">${esc(word.examples[0].vi)}</span>` : ''}` : ''}
-      <small>Bấm để xem mặt trước</small>`;
     return `<div class="narrow stack path-words">${head}
       <div class="panel"><div class="row"><strong>Đã nhớ ${w.learned}/${w.total}</strong><span class="small muted">còn ${w.queue.length} thẻ</span></div>${App.progress(w.learned, w.total, 'Số từ đã nhớ')}</div>
       <button class="flash" id="pathCard" data-action="path-flip" aria-pressed="${w.flipped}">
         <small>${cur.wrong ? '<span class="tag pwrong">❗ Từng sai</span> ' : ''}Mondai ${word.mondai}${card ? ' · ' + H.SRS_BADGE[SRS.badge(card)] : ''}</small>
-        ${w.flipped ? back : `<span class="big jp" lang="ja">${esc(word.kanji)}</span><small>Bấm để lật<span class="kbd-hint"> · phím cách</span></small>`}</button>
+        ${w.flipped ? H.flashBack(word) : H.flashFront(word)}</button>
       <div class="row">${App.button('← Chưa nhớ', 'path-mem', 'data-ok="0"')}<span class="row" style="gap:6px">${App.button('♪', 'say', `data-say="${esc(H.kanaOf(word))}" aria-label="Phát âm"`)}${H.hasKanji(word.kanji) ? App.button('✍️', 'strokes', `data-word="${esc(word.kanji)}" data-tab="write" aria-label="Tự viết Kanji"`) : ''}</span>${App.button('Đã nhớ →', 'path-mem', 'data-ok="1"', 'primary')}</div>
       <p class="muted small">"Đã nhớ" đưa thẻ vào rương flashcard để ôn ngắt quãng. "Chưa nhớ" xếp thẻ xuống cuối hàng. Phím ← / → / cách.
         <button class="plain small" data-action="path-wdone">Đọc xong, sang ôn tập →</button></p></div>`;

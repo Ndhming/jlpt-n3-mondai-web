@@ -48,6 +48,18 @@
   const ruby = (text, opts) => root.N3Ruby.html(text, ctx.db && ctx.db.furigana[text], opts);
   const jpr = (text, cls = '') => `<span class="jp ${cls}" lang="ja">${ruby(text)}</span>`;
   /** Từ vựng + cách đọc trong dữ liệu (ころ(ぶ)) → furigana nằm trên Hán tự, không còn ngoặc */
+  /**
+   * Flashcard (dùng chung trang Flashcard + màn học từ của Lộ trình):
+   * mặt trước = chữ Kanji (không furigana); mặt sau = cách đọc hiragana (cỡ lớn, KHÔNG lặp lại chữ Kanji)
+   * + Hán Việt · nghĩa tiếng Việt + từ gần nghĩa + câu ví dụ & dịch (yêu cầu người dùng 25/11/2026).
+   * synonymHTML khai báo phía dưới nhưng chỉ được gọi khi vẽ thẻ (sau khi file đã chạy xong).
+   */
+  const flashFront = word => `<span class="big jp" lang="ja">${esc(word.kanji)}</span><small>Bấm để lật<span class="kbd-hint"> · phím cách</span></small>`;
+  const flashBack = word => `<span class="big jp kana" lang="ja">${esc(kanaOf(word))}</span>
+      <span class="flash-mean">${word.hanViet ? `<b>${esc(word.hanViet)}</b> · ` : ''}${esc(word.meaning)}</span>
+      ${word.synonym ? `<span>${synonymHTML(word.synonym)}</span>` : ''}
+      ${word.examples ? `<span class="jp" lang="ja">${ruby(word.examples[0].ja)}</span>${word.examples[0].vi ? `<span class="small">${esc(word.examples[0].vi)}</span>` : ''}` : ''}
+      <small>Bấm để xem mặt trước</small>`;
   const wordRuby = (kanji, reading, cls = '') => `<span class="jp ${cls}" lang="ja">${root.N3Ruby.readingRuby(kanji, reading)}</span>`;
   const synonymHTML = syn => `≒ ${syn.reading ? wordRuby(syn.word, syn.reading) : jpr(syn.word)}${syn.meaning ? ' · ' + esc(syn.meaning) : ''}`;
   /** Mondai 1: từ được hỏi có furigana = phương án đúng (転んで + ころんで → 転[ころ]んで) */
@@ -838,7 +850,7 @@
     start, render, navigate, toast, announce, gainExp, addDaily, level, crew, companion, face, button, progress, title, starHTML,
     finish, recordAnswer, startSession, speak, totals, persistSession, offerResume, changed,
     _: {
-      hud, dueIds, wordRuby, synonymHTML, ruby, kanaOf, hasKanji, jp, SRS_BADGE, DICT_LIMIT,
+      hud, dueIds, wordRuby, synonymHTML, ruby, kanaOf, hasKanji, jp, SRS_BADGE, DICT_LIMIT, flashFront, flashBack,
       metrics, accuracy, islandStars, promptHTML, correctHTML, viHTML, todaySec, jaVoices, viCount, showVi, startRetry,
       clearTimer: () => clearInterval(timer)
     },

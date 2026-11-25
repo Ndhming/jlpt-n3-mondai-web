@@ -2,6 +2,12 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 2.3.1 — 25/11/2026 · Flashcard: mặt trước Kanji, mặt sau hiragana (chưa lên web)
+- Người dùng: "flashcard sẽ phải là dạng mặt trước là kanji mặt sau là hiragana", mặt sau giữ "tất cả các yếu tố trừ việc lặp lại kanji một lần nữa".
+- Mặt sau (trang Flashcard + màn học từ của Lộ trình) dùng chung `flashBack` ở `app.js`: **hiragana cỡ lớn** (thay cho Kanji có furigana)
+  + Hán Việt · nghĩa tiếng Việt + từ gần nghĩa + câu ví dụ & dịch. Mặt trước: chỉ Kanji, không furigana (`flashFront`).
+- Service worker v14. e2e `path.js` kiểm tra 2 mặt thẻ ở cả 2 nơi (mặt sau không có chữ Hán / furigana ở dòng chính, đúng Hán Việt · nghĩa, có ví dụ).
+
 ## 2.3 — 25/11/2026 · Lộ trình: học từ trước, rồi ôn bằng mini game tự chọn và câu hỏi
 - Người dùng muốn **đẩy flashcard lên trước câu hỏi**: đọc hết từ của chặng rồi mới "đúc" lại bằng câu hỏi và mini game, được **tự chọn mini game**.
 - Mỗi chặng có **màn 3 bước** (đánh dấu ✓, bước đang tới lượt viền hồng, Chiikawa nhắc việc tiếp):

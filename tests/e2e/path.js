@@ -107,6 +107,18 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   check(await evalJs('N3App._study.studying()'), 'Học từ → đếm giờ học');
   await click('#pathCard'); await sleep(150);
   check(await evalJs(`document.getElementById('pathCard').getAttribute('aria-pressed') === 'true'`), 'Lật thẻ');
+  // Mặt trước Kanji, mặt sau hiragana (yêu cầu người dùng 25/11/2026)
+  const faceCheck = sel => evalJs(`(() => { const card = document.querySelector('${sel}'), w = N3App.db.vocab.get(${sel === '#pathCard' ? 'N3PathPage._ui.words.queue[0].id' : 'N3App.flashId'});
+    const kana = String(w.reading).replace(/[()（）～〜]/g, ''), big = card.querySelector('.big');
+    return JSON.stringify({ flipped: card.getAttribute('aria-pressed'), big: big.textContent, kana, rt: card.querySelectorAll('rt').length, han: /\\p{Script=Han}/u.test(big.textContent), kanji: w.kanji,
+      mean: (card.querySelector('.flash-mean') || {}).textContent || '', meaning: (w.hanViet ? w.hanViet + ' · ' : '') + w.meaning, head: card.querySelectorAll('.head').length,
+      ex: !w.examples || card.textContent.includes(w.examples[0].vi || '') }); })()`);
+  let fc = JSON.parse(await faceCheck('#pathCard'));
+  check(fc.flipped === 'true' && fc.big === fc.kana && !fc.han && fc.head === 0 && fc.mean === fc.meaning && fc.ex, `Mặt sau thẻ = hiragana (không lặp Kanji) + Hán Việt · nghĩa + ví dụ (${JSON.stringify(fc)})`);
+  await click('#pathCard'); await sleep(150);
+  fc = JSON.parse(await faceCheck('#pathCard'));
+  check(fc.flipped === 'false' && fc.big === fc.kanji && fc.rt === 0, `Mặt trước thẻ = Kanji, không furigana (${JSON.stringify(fc)})`);
+  await click('#pathCard'); await sleep(150);
   await shot('390-sang-tumoi');
   const srsBefore = await evalJs(`N3Store.bundle.srs[${JSON.stringify(w0.first)}] ? N3Store.bundle.srs[${JSON.stringify(w0.first)}].r : -1`);
   await click('[data-action=path-mem][data-ok="1"]'); await sleep(150);
@@ -114,6 +126,16 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   const second = await evalJs(`N3PathPage._ui.words.queue[0].id`);
   await click('[data-action=path-mem][data-ok="0"]'); await sleep(150);
   check(await evalJs(`(q => q[q.length - 1].id === ${JSON.stringify(second)})(N3PathPage._ui.words.queue) && !!N3Store.bundle.srs[${JSON.stringify(second)}]`), '"Chưa nhớ" → thẻ xuống cuối hàng');
+  await evalJs(`N3App.navigate('flash')`); await sleep(200);
+  if (await evalJs(`!!document.getElementById('flashCard')`)) {
+    let ff = JSON.parse(await faceCheck('#flashCard'));
+    check(ff.flipped === 'false' && ff.big === ff.kanji && ff.rt === 0, `Trang Flashcard: mặt trước = Kanji (${JSON.stringify(ff)})`);
+    await click('#flashCard'); await sleep(150);
+    ff = JSON.parse(await faceCheck('#flashCard'));
+    check(ff.flipped === 'true' && ff.big === ff.kana && !ff.han && ff.head === 0 && ff.mean === ff.meaning && ff.ex, `Trang Flashcard: mặt sau = hiragana (không lặp Kanji) + Hán Việt · nghĩa + ví dụ (${JSON.stringify(ff)})`);
+    await shot('390-sang-flashcard-matsau');
+  } else check(false, 'Trang Flashcard có thẻ đến hạn để kiểm tra');
+  await evalJs(`N3App.navigate('path', 'words')`); await sleep(200);
   await click('[data-action=path-wmode][data-list="1"]'); await sleep(200);
   check(await evalJs(`document.querySelectorAll('.pword-list li').length === N3PathPage._ui.words.total && /Từng sai/.test(document.querySelector('.pword-list li').innerText)`), 'Xem danh sách: đủ mọi từ của chặng');
   await shot('390-sang-danhsach');

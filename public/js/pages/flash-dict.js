@@ -28,13 +28,8 @@
     for (const [id, card] of Object.entries(B().srs)) if (App.db.vocab.has(id)) counts[SRS.badge(card)]++;
     return `<div class="srs-row">${counts.map((n, i) => `<div class="srs-cell"><small>${H.SRS_BADGE[i]}</small><strong>${n}</strong></div>`).join('')}</div>`;
   }
-  function flashBack(word) {
-    return `${H.wordRuby(word.kanji, word.reading, 'head word')}
-      <strong>${esc(word.hanViet)}${word.hanViet ? ' · ' : ''}${esc(word.meaning)}</strong>
-      ${word.synonym ? `<span>${H.synonymHTML(word.synonym)}</span>` : ''}
-      ${word.examples ? `<span class="jp" lang="ja">${H.ruby(word.examples[0].ja)}</span>${word.examples[0].vi ? `<span class="small">${esc(word.examples[0].vi)}</span>` : ''}` : ''}
-      <small>Bấm để xem mặt trước</small>`;
-  }
+  // Mặt trước Kanji, mặt sau hiragana — dùng chung với Lộ trình (app.js)
+  const flashBack = word => H.flashBack(word);
   function flashView() {
     const { due, word } = currentFlash(), c = App.crew();
     const unseen = App.db.vocab.size - Object.keys(B().srs).filter(id => App.db.vocab.has(id)).length;
@@ -43,7 +38,7 @@
       ${srsSummary()}
       ${word ? `<button class="flash" id="flashCard" data-action="flip" aria-pressed="${App.flipped}">
         <small>Mondai ${word.mondai} · ${H.SRS_BADGE[SRS.badge(card)]}</small>
-        ${App.flipped ? flashBack(word) : `<span class="big jp" lang="ja">${esc(word.kanji)}</span><small>Bấm để lật<span class="kbd-hint"> · phím cách</span></small>`}</button>
+        ${App.flipped ? flashBack(word) : H.flashFront(word)}</button>
         <div class="row">${App.button('← Chưa nhớ', 'review', 'data-remember="0"')}<span class="row" style="gap:6px">${App.button('♪', 'say', `data-say="${esc(H.kanaOf(word))}" aria-label="Phát âm"`)}${H.hasKanji(word.kanji) ? App.button('✍️', 'strokes', `data-word="${esc(word.kanji)}" data-tab="write" aria-label="Tự viết Kanji"`) : ''}</span>${App.button('Nhớ rồi →', 'review', 'data-remember="1"', 'primary')}</div>
         <p class="muted small">Vuốt hoặc dùng phím mũi tên trái/phải để đánh giá. Mỗi thẻ ôn +3 EXP.</p>` :
       `<div class="panel buddy"><span class="face">${App.face(App.companion(), App.level())}</span><div class="stack"><p><strong>${c.name}:</strong> Rương trống rồi~ Hết thẻ đến hạn!</p>

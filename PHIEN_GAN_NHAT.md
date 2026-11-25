@@ -27,8 +27,13 @@
 | Gemini 4 Neon | 25/11/2026 | Ghép đôi 2 lượt × 5 cặp: `public/js/lib/games.js`, `public/js/kanji.js`, `tests/games.test.js`, `tests/e2e/kanji.js` | xong, đã deploy 25/11/2026 (cùng lần 2.2), Claude commit hộ |
 | Claude Opus 5.5 | 25/11/2026 | 2.3 Lộ trình đổi thứ tự (từ mới → mini game tự chọn → câu hỏi): `public/js/pages/path.js`, `public/css/path.css`, `store.js` (giữ `kanjiSrc`, `pathSteps`), `sw.js` v13, `tests/e2e/path.js`, `docs/nang-cap-2.0/00-FLOW.md` (mục 3.5) | xong, đã deploy 25/11/2026 |
 | Gemini 4 Neon | 25/11/2026 | Tinh chỉnh UI/UX 2.2 + làm rõ 1 luồng học chính Trang chủ: `public/js/app.js` (hạ nút Hero thành phụ khi có Lộ trình, tự đóng `#moreMenu` khi `navigate()`), `public/css/path.css` (đổi `pstage-pulse` sang nhịp viền đứng yên, xếp nút `.path-cta` gọn ≤390px), `public/css/app.css` (`.toast` mobile bo 14px, `.flash` `min-height: 210px` ≤600px) | xong, đã deploy 25/11/2026 (cùng 2.3), Claude commit hộ |
+| Claude Opus 5.5 | 25/11/2026 | 2.3.1 Flashcard mặt trước Kanji / mặt sau hiragana: `public/js/app.js` (flashFront/flashBack), `pages/flash-dict.js`, `pages/path.js`, `css/app.css` (`.flash .big.kana`, `.flash-mean`), `sw.js` v14, `tests/e2e/path.js` | xong, đã commit, **chưa deploy** |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### 2.3.1 (xong, chưa lên web) — 25/11/2026 · Flashcard: Kanji → hiragana (Claude Opus 5.5)
+- Người dùng: mặt trước Kanji, mặt sau hiragana; giữ mọi thông tin khác ở mặt sau, chỉ bỏ việc lặp lại Kanji (lần đầu mình chỉ để hiragana + nghĩa, người dùng sửa lại).
+- Mặt sau dùng chung `App._.flashBack` / `flashFront` (app.js) cho trang Flashcard và màn học từ Lộ trình.
 
 ### 2.3 (đã lên web 25/11/2026) — 25/11/2026 · Lộ trình: học từ trước câu hỏi, mini game tự chọn (Claude Opus 5.5)
 - Người dùng: "sửa lại phần lộ trình, đẩy phần flashcard lên trước phần câu hỏi, cho user đọc hết list từ rồi mới đúc lại bằng các câu hỏi và mini game,
