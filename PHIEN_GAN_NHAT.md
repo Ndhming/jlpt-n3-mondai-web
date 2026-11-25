@@ -5,11 +5,11 @@
 
 ## Trạng thái hiện tại
 - **Phiên bản trên web:** **1.6.2** (25/11/2026: 1.6.1 dòng "Dịch câu →" + 1.6.2 sửa giao diện điện thoại của Gemini) — https://jlpt-n3-mondai.web.app (người dùng tự deploy; Claude kiểm tra: curl trang + data + stroke-match.js 200, file riêng tư 404, sw v6, smoke test trang thật đạt hết, ảnh 390px header không tràn).
-- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6 xong. Tiếp theo: P3 (khung tự viết Kanji, bản 1.7).
+- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 xong (chưa deploy). Tiếp theo: P4 (đăng nhập bắt buộc + wizard, bản 2.0).
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
-- **Test:** `npm test` 79/79; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
+- **Test:** `npm test` 80/80; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
 - **Dữ liệu:** `npm run data` → phiên bản dữ liệu `f50abee030` (có q.vi cho 1.272 câu); progress bundle schema 1 (`n3mondai-progress`).
 - **P2 (bản 1.6) xong, đã deploy:** 25/11/2026 người dùng duyệt đủ 1.272/1.272 câu (sửa 119 câu) → `npm run dich:nhap` + `npm run data` (phiên bản dữ liệu `f50abee030`).
 
@@ -17,11 +17,22 @@
 | Chat | Ngày | File / phần | Trạng thái |
 |---|---|---|---|
 | Gemini 4 Neon | 25/11/2026 | `public/css/app.css` (giao diện điện thoại: header ≤490px, ô nhập 16px, hero, nút Pomodoro nổi, vùng bấm checkbox, ẩn `.kbd-hint` trên cảm ứng), `public/js/app.js` (bọc dòng phím tắt trong `.kbd-hint`) | xong (bản 1.6.2), Claude commit hộ, đã deploy |
-| Claude Opus 5.5 | 25/11/2026 | P3 phần logic: `public/js/lib/stroke-match.js`, `tests/stroke-match.test.js`, `tests/fixtures/kanjivg/`, `scripts/tai-kanjivg-fixture.js` | phần logic xong, đã commit; phần giao diện (`strokes.js`, CSS, sw) chưa làm — chờ Gemini xong `app.css`/`app.js` |
+| Claude Opus 5.5 | 25/11/2026 | P3 (bản 1.7): `public/js/lib/stroke-match.js`, `public/js/strokes.js` (viết lại), `public/css/app.css` (khối "Tự viết Kanji"), `public/index.html` (hộp thoại 2 tab), `public/js/app.js` (lối vào ✍️, nền hộp thoại), `public/js/store.js` (writeHint), `public/js/lib/progress.js` (daily.w), `public/sw.js` v7, `tests/`, `scripts/tai-kanjivg-fixture.js`, `package.json` (e2e) | xong, đã commit, **chưa deploy** |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
 
-### 1.7 (đang làm) — 25/11/2026 · P3 phần logic: chấm nét tự viết (Claude Opus 5.5)
+### 1.7 (xong, chưa lên web) — 25/11/2026 · P3 phần giao diện: khung tự viết Kanji (Claude Opus 5.5)
+- Sao lưu: `_backup/v1.6.2-truoc-p3-giao-dien-2026-11-25/` (toàn bộ `public/` bản 1.6.2).
+- `strokes.js` viết lại: 2 tab (role=tablist, phím ← →), tab Tự viết = SVG (lưới, mẫu mờ, nét đúng + số) chồng canvas (nét đang vẽ).
+  API: `N3Strokes.open(word, { tab: 'write' })`, `busy()` (app.js không đóng hộp thoại khi pointerup rơi ra nền), `_state`, `_refPoints(i)` cho e2e.
+- Mức gợi ý: `n3mondai-local.writeHint` = mau | net | khong (bản 2.0 chuyển vào settings.writeHint).
+- **daily.w:** thêm vào DAILY_FIELDS. Lưu ý bản cũ: app ≤1.6.2 (sw v6) chưa biết `w` → nếu máy còn bản cũ đồng bộ lên đám mây thì
+  `w` trên đám mây bị bỏ; máy mới vẫn giữ `w` của chính nó (gộp lấy max) và ghi lại ở lần đồng bộ sau. Các dữ liệu khác không ảnh hưởng.
+- Màn hình máy tính 768px cao: lúc xong chữ ẩn hàng nút (khối kết quả có ↶ / 🗑 / Xong) để khỏi phải cuộn; `[hidden]` thắng `.row`/grid.
+- Fixture KanjiVG có thêm `nums` (vị trí số thứ tự). `npm run e2e` chạy cả smoke.js lẫn viet.js.
+- Ảnh e2e: `n3-e2e-viet-<390|1366>-<sang|toi>-<trong|2net|sai|xong>.png`.
+
+### 1.7 (phần logic) — 25/11/2026 · P3 phần logic: chấm nét tự viết (Claude Opus 5.5)
 - Người dùng đồng ý: commit skill mới → P3 logic trước; chưa deploy 1.6.1 vì Gemini 4 Neon đang sửa `app.css`/`app.js`.
 - Thêm quy tắc vào skill: chat nào sửa phần nào ghi vào bảng "Đang sửa dở"; thay đổi lạ trong `public/` → hỏi, không tự bỏ / commit / deploy.
 - `public/js/lib/stroke-match.js` (UMD `N3StrokeMatch`): `pathToPoints` (M L H V C S Q T Z, hoa/thường), `resample`, `matchStroke`

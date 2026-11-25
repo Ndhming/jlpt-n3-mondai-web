@@ -39,9 +39,16 @@
 <dialog id="strokeDialog" class="stroke-dialog" aria-labelledby="strokeTitle">
   <div class="row"><h2 id="strokeTitle">✍️ Nét viết <span id="strokeWord" class="jp" lang="ja"></span></h2>
     <button class="mode-icon" data-action="stroke-close" aria-label="Đóng">✕</button></div>
-  <div id="strokeCanvas" class="stroke-canvas"></div>
-  <div class="row"><small class="muted">Dữ liệu nét: KanjiVG (CC BY-SA 3.0) · cần mạng</small>
-    <button class="btn" data-action="stroke-replay">↺ Vẽ lại</button></div>
+  <div class="stroke-tabs" role="tablist" aria-label="Chế độ nét viết">
+    <button role="tab" id="strokeTabView" data-stab="view" aria-controls="strokeView" aria-selected="true">👀 Xem nét</button>
+    <button role="tab" id="strokeTabWrite" data-stab="write" aria-controls="strokeWrite" aria-selected="false" tabindex="-1">✍️ Tự viết</button>
+  </div>
+  <div id="strokeView" role="tabpanel" aria-labelledby="strokeTabView">
+    <div id="strokeCanvas" class="stroke-canvas"></div>
+    <div class="row"><small class="muted">Dữ liệu nét: KanjiVG (CC BY-SA 3.0) · cần mạng</small>
+      <button class="btn" data-action="stroke-replay">↺ Vẽ lại</button></div>
+  </div>
+  <div id="strokeWrite" role="tabpanel" aria-labelledby="strokeTabWrite" class="stroke-write" hidden></div>
 </dialog>
 
 <dialog id="resumeDialog" class="stroke-dialog resume-dialog" aria-labelledby="resumeTitle">
@@ -59,6 +66,7 @@
 <script src="js/lib/progress.js"></script>
 <script src="js/lib/voice.js"></script>
 <script src="js/lib/ruby.js"></script>
+<script src="js/lib/stroke-match.js"></script>
 <script src="js/art.js"></script>
 <script src="js/data.js"></script>
 <script src="js/store.js"></script>

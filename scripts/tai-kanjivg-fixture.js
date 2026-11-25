@@ -1,6 +1,6 @@
 /**
  * Tải 1 lần dữ liệu nét KanjiVG (CC BY-SA 3.0, cùng bản r20250816 web đang dùng) cho 20 chữ N3 phổ biến
- * → tests/fixtures/kanjivg/<chữ-hex>.json ({ ch, paths: [d…] }). npm test chỉ đọc file này, không gọi mạng.
+ * → tests/fixtures/kanjivg/<chữ-hex>.json ({ ch, paths: [d…], nums: [{x,y,n}…] }). npm test chỉ đọc file này, không gọi mạng.
  * Chạy: node scripts/tai-kanjivg-fixture.js   (thêm --ghi-de để tải lại)
  */
 'use strict';
@@ -25,6 +25,15 @@ function extractPaths(svg) {
   return out;
 }
 
+/** Vị trí số thứ tự nét (giống strokes.js) */
+function extractNums(svg) {
+  const out = [];
+  const re = /<text\b[^>]*transform="matrix\(1 0 0 1 ([\d.]+) ([\d.]+)\)"[^>]*>([^<]*)<\/text>/g;
+  let m;
+  while ((m = re.exec(svg))) out.push({ x: +m[1], y: +m[2], n: m[3] });
+  return out;
+}
+
 async function main() {
   const force = process.argv.includes('--ghi-de');
   fs.mkdirSync(OUT, { recursive: true });
@@ -34,12 +43,14 @@ async function main() {
     if (fs.existsSync(file) && !force) { console.log('có rồi', ch); continue; }
     const res = await fetch(BASE + code + '.svg');
     if (!res.ok) throw new Error(`${ch}: HTTP ${res.status}`);
-    const paths = extractPaths(await res.text());
+    const text = await res.text();
+    const paths = extractPaths(text);
+    const nums = extractNums(text);
     if (!paths.length) throw new Error(`${ch}: không có nét`);
-    fs.writeFileSync(file, JSON.stringify({ ch, nguon: 'KanjiVG r20250816, CC BY-SA 3.0', paths }, null, 1) + '\n');
+    fs.writeFileSync(file, JSON.stringify({ ch, nguon: 'KanjiVG r20250816, CC BY-SA 3.0', paths, nums }, null, 1) + '\n');
     console.log('tải', ch, paths.length, 'nét');
   }
 }
 
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-module.exports = { extractPaths, CHARS };
+module.exports = { extractPaths, extractNums, CHARS };

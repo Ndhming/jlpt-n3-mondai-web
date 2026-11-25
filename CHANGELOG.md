@@ -2,7 +2,19 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## 1.6.2 — 25/11/2026 · Sửa lỗi giao diện PC, Android & iOS qua kiểm thử Playwright (chưa lên web)
+## 1.7 — 25/11/2026 · Khung tự viết Kanji (P3) (chưa lên web)
+- **Hộp thoại Nét viết có 2 tab:** "👀 Xem nét" (hoạt ảnh như cũ) và "✍️ Tự viết". Từ có nhiều Kanji thì hiện "Chữ 1/2" và nút ‹ › để chuyển chữ.
+- **Khung vẽ:** canvas vuông có lưới 田 mờ, nét vẽ rõ theo devicePixelRatio, rộng tối đa 320px trên điện thoại và 360px trên máy tính (màn hình thấp thì tự thu nhỏ).
+  Vẽ được bằng chuột, cảm ứng và bút (Pointer Events); trang không cuộn khi đang vẽ; nét mượt (nối quadratic).
+- **Chấm từng nét khi nhấc tay** (`js/lib/stroke-match.js`): đúng thì nét được vẽ lại bằng nét chuẩn KanjiVG kèm số thứ tự; sai thì nét đỏ mờ dần, khung rung nhẹ
+  (thiết bị cũng rung nếu bật "Rung khi trả lời sai") và có báo lý do (sai vị trí / thứ tự, sai hướng, sai hình dạng, quá ngắn). Sai 3 lần cùng một nét thì tự chớp hoạt ảnh nét đúng.
+- **3 mức gợi ý:** Mẫu mờ / Gợi ý nét / Không gợi ý. Lựa chọn được nhớ riêng trên máy này (`n3mondai-local.writeHint`).
+- **Nút:** ↶ Hoàn tác (Ctrl+Z), 🗑 Viết lại, ▶ Xem mẫu. Xong chữ thì hiện số lỗi và sao (0 lỗi 3★, ≤2 lỗi 2★, còn lại 1★), có thông báo cho trình đọc màn hình.
+- **Lối vào:** nút ✍️ ở flashcard mở thẳng tab Tự viết; mỗi kết quả Từ điển có Kanji có thêm nút "✍️ Tự viết". Khi mất mạng mà chưa có dữ liệu nét thì báo lỗi dễ hiểu.
+- **Ghi nhận:** trường mới `w` trong thống kê ngày (số chữ viết xong, tính riêng từng thiết bị); test chuẩn hoá và gộp dữ liệu.
+- Service worker v7 (thêm `js/lib/stroke-match.js`). `npm test` 80/80; e2e mới `tests/e2e/viet.js` (chuột và cảm ứng, 390×844 và 1366×768, sáng/tối) đạt hết; smoke cũ đạt hết.
+
+## 1.6.2 — 25/11/2026 · Sửa lỗi giao diện PC, Android & iOS qua kiểm thử Playwright (đã lên web)
 - **Header mobile (iOS 390px & Android 360px):** thu gọn khoảng cách, cỡ chữ logo và nút HUD ở `≤490px` → hết tràn ngang 8–11px (không còn cắt viền nút Dark mode).
 - **Nút nổi Pomodoro (`.pomo-fab`):** ẩn trên trang `home` (đã có thẻ Pomodoro lớn) để không đè lên nút Tạm dừng / Mở phòng tập trung; thu gọn FAB và tăng `padding-bottom` vùng nội dung trên mobile khi đang chạy.
 - **Tab `Pomodoro` ở thanh điều hướng đáy:** giữ `display: block` cho `.nav-icon` khi `body.pomo-on` để không bị lệch sang nằm ngang so với 5 tab còn lại.

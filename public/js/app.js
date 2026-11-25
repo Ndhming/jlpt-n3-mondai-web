@@ -584,7 +584,7 @@
       ${word ? `<button class="flash" id="flashCard" data-action="flip" aria-pressed="${ctx.flipped}">
         <small>Mondai ${word.mondai} · ${SRS_BADGE[SRS.badge(card)]}</small>
         ${ctx.flipped ? flashBack(word) : `<span class="big jp" lang="ja">${esc(word.kanji)}</span><small>Bấm để lật<span class="kbd-hint"> · phím cách</span></small>`}</button>
-        <div class="row">${button('← Chưa nhớ', 'review', 'data-remember="0"')}<span class="row" style="gap:6px">${button('♪', 'say', `data-say="${esc(kanaOf(word))}" aria-label="Phát âm"`)}${hasKanji(word.kanji) ? button('✍️', 'strokes', `data-word="${esc(word.kanji)}" aria-label="Nét viết"`) : ''}</span>${button('Nhớ rồi →', 'review', 'data-remember="1"', 'primary')}</div>
+        <div class="row">${button('← Chưa nhớ', 'review', 'data-remember="0"')}<span class="row" style="gap:6px">${button('♪', 'say', `data-say="${esc(kanaOf(word))}" aria-label="Phát âm"`)}${hasKanji(word.kanji) ? button('✍️', 'strokes', `data-word="${esc(word.kanji)}" data-tab="write" aria-label="Tự viết Kanji"`) : ''}</span>${button('Nhớ rồi →', 'review', 'data-remember="1"', 'primary')}</div>
         <p class="muted small">Vuốt hoặc dùng phím mũi tên trái/phải để đánh giá. Mỗi thẻ ôn +3 EXP.</p>` :
       `<div class="panel buddy"><span class="face">${face(companion(), level())}</span><div class="stack"><p><strong>${c.name}:</strong> Rương trống rồi~ Hết thẻ đến hạn!</p>
         <div class="row" style="justify-content:flex-start">${unseen ? `<label>Thêm 10 thẻ mới từ <select id="addFrom">${[1, 2, 3, 4, 5].map(m => `<option value="${m}">Mondai ${m} · ${esc(ctx.db.mondai[m].info.vi)}</option>`).join('')}</select></label>${button('+ Thêm thẻ', 'add-batch', '', 'primary')}` : ''}${button('Tra thêm từ', 'dict')}</div></div></div>`}</div>`;
@@ -656,7 +656,7 @@
         const when = [...(w.years || []), ...(w.periods || [])].join(', ');
         return `<article class="panel entry m${w.mondai}"><div class="row"><div><span class="tag">Mondai ${w.mondai}</span>${when ? ` <span class="small muted">${esc(when)}</span>` : ''}${w.tags ? ` <span class="small muted">· ${esc(w.tags.join(', '))}</span>` : ''}
           <h2>${wordRuby(w.kanji, w.reading, 'head')}</h2><p class="muted">${esc(w.romaji)}</p></div>
-          <div class="row" style="gap:6px">${button('♪', 'say', `data-say="${esc(kanaOf(w))}" aria-label="Phát âm"`)}${hasKanji(w.kanji) ? button('✍️ Nét viết', 'strokes', `data-word="${esc(w.kanji)}"`) : ''}${button(card ? SRS_BADGE[SRS.badge(card)] : '+ Vào rương', 'add', `data-id="${esc(w.id)}" ${card ? 'disabled' : ''}`)}</div></div>
+          <div class="row" style="gap:6px">${button('♪', 'say', `data-say="${esc(kanaOf(w))}" aria-label="Phát âm"`)}${hasKanji(w.kanji) ? button('👀 Nét viết', 'strokes', `data-word="${esc(w.kanji)}"`) + button('✍️ Tự viết', 'strokes', `data-word="${esc(w.kanji)}" data-tab="write"`) : ''}${button(card ? SRS_BADGE[SRS.badge(card)] : '+ Vào rương', 'add', `data-id="${esc(w.id)}" ${card ? 'disabled' : ''}`)}</div></div>
           <p><strong>${esc(w.hanViet)}</strong>${w.hanViet ? ' · ' : ''}${esc(w.meaning)}</p>
           ${w.synonym ? `<p>${synonymHTML(w.synonym)}</p>` : ''}
           ${(w.examples || []).map(ex => `<p class="jp example" lang="ja">${ruby(ex.ja)}</p>${ex.vi ? `<p class="muted">${esc(ex.vi)}</p>` : ''}`).join('')}</article>`;
@@ -906,7 +906,7 @@
     flip: () => { if (Date.now() > skipClickUntil) flip(); },
     review: el => review(el.dataset.remember === '1'),
     say: el => speak(el.dataset.say),
-    strokes: el => root.N3Strokes.open(el.dataset.word),
+    strokes: el => root.N3Strokes.open(el.dataset.word, { tab: el.dataset.tab }),
     'stroke-close': () => root.N3Strokes.close(),
     'stroke-replay': () => root.N3Strokes.replay(),
     add: el => {
@@ -954,7 +954,7 @@
   document.addEventListener('click', event => {
     const el = event.target.closest('button');
     if (!el) {
-      if (event.target.id === 'strokeDialog') root.N3Strokes.close();
+      if (event.target.id === 'strokeDialog' && !root.N3Strokes.busy()) root.N3Strokes.close();
       return;
     }
     if (el.id === 'theme') { P.setSetting(B(), 'dark', !S().dark); changed(); render(); }

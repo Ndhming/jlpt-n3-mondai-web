@@ -32,7 +32,8 @@
   const MAX_DAYS = 800;
   const TREE_GOAL = 500;
   const FERT_START = 2;
-  const DAILY_FIELDS = ['a', 'c', 'v', 'pc', 'pm', 'exp', 'berry', 'tree', 'fert', 'fu'];
+  // w: số chữ Kanji tự viết xong (bản 1.7)
+  const DAILY_FIELDS = ['a', 'c', 'v', 'pc', 'pm', 'exp', 'berry', 'tree', 'fert', 'fu', 'w'];
   const DEFAULT_SETTINGS = { dark: false, furigana: true, voice: '', sound: true, auto: false, vibrate: false, goal: 20, focusMin: 25, breakMin: 5, autoNext: false, t: 0 };
 
   /** Các bước nâng cấp schema: MIGRATIONS[n](bundle schema n) → bundle schema n+1 */

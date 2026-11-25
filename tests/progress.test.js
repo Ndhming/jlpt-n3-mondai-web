@@ -32,6 +32,7 @@ function randomBundle(seed, dev) {
   P.recordRun(b, 'm1-de01', { id: `${dev}-run-${seed}`, t: T0 + Math.floor(r() * 1e7), score: Math.floor(r() * 11), total: 10, ms: 60000 });
   P.addDaily(b, dev, U.dayKey(T0), 'exp', Math.floor(r() * 100));
   P.addDaily(b, dev, U.dayKey(T0), 'pc', Math.floor(r() * 3));
+  if (r() < 0.5) P.addDaily(b, dev, U.dayKey(T0), 'w', Math.floor(r() * 4)); // bản 1.7: số chữ tự viết
   if (r() > 0.5) P.setSetting(b, 'goal', 10 + Math.floor(r() * 40), T0 + Math.floor(r() * 1e6));
   if (r() > 0.5) P.setPref(b, 'companion', pick(['usagi', 'hachiware', 'rakko']), T0 + Math.floor(r() * 1e6));
   if (r() > 0.5) b.game.trees.push({ id: `${dev}-tree-${seed}`, type: 'apple', date: '2026-11-20', pts: 500 });
@@ -183,4 +184,22 @@ test('fitSize thu gọn khi quá giới hạn', () => {
   const fit = P.fitSize(P.normalize(b), 5000);
   assert.equal(fit.trimmed, true);
   assert.ok(fit.json.length <= 5000 || Object.keys(fit.bundle.daily).length === 60);
+});
+
+test('daily.w (bản 1.7, chữ tự viết): chuẩn hoá giữ lại, gộp 2 thiết bị cộng dồn, cùng thiết bị lấy max, totals có w', () => {
+  const day = '2026-11-25';
+  const a = P.empty(), b = P.empty();
+  P.addDaily(a, 'A', day, 'w', 3);
+  P.addDaily(b, 'A', day, 'w', 1);
+  P.addDaily(b, 'B', day, 'w', 2);
+  assert.equal(P.normalize(JSON.parse(JSON.stringify(a))).daily[day].A.w, 3);
+  const m = P.merge(a, b);
+  assert.deepEqual(m.daily[day], { A: { w: 3 }, B: { w: 2 } });
+  assert.equal(P.dayTotals(m, day).w, 5);
+  assert.equal(P.totals(m).w, 5);
+  assert.deepEqual(P.merge(m, m), m);
+  // bundle cũ (chưa có w) vẫn gộp bình thường, không thêm trường rỗng
+  const old = P.empty();
+  P.addDaily(old, 'A', day, 'a', 4);
+  assert.deepEqual(P.merge(old, a).daily[day], { A: { a: 4, w: 3 } });
 });

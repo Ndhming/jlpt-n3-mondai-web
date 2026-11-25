@@ -35,7 +35,8 @@
       dev: typeof local.dev === 'string' && local.dev ? local.dev : newDeviceId(),
       pomo: Object.assign({ mode: 'focus', endAt: null, left: null }, local.pomo),
       signedIn: !!local.signedIn,
-      showVi: local.showVi !== false // hiện bản dịch câu đề (mặc định bật)
+      showVi: local.showVi !== false, // hiện bản dịch câu đề (mặc định bật)
+      writeHint: ['mau', 'net', 'khong'].includes(local.writeHint) ? local.writeHint : 'mau' // mức gợi ý khi tự viết Kanji (bản 1.7)
     };
     store.dev = store.local.dev;
 
