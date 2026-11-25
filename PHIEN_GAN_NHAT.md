@@ -4,18 +4,18 @@
 > "Nhật ký phiên bản" (giữ bản cũ), cập nhật "Việc còn mở". Chi tiết: `CHANGELOG.md`, `git log`.
 
 ## Trạng thái hiện tại
-- **Phiên bản trên web:** **1.5** (23/11/2026: furigana nằm trên chữ) — https://jlpt-n3-mondai.web.app (đã deploy; curl: trang + data 200, file riêng tư 404, sw v3; smoke test trên trang thật đạt hết).
-- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5 xong.
+- **Phiên bản trên web:** **1.6** (25/11/2026: bản dịch tiếng Việt câu đề, 1.272/1.272 câu đã duyệt) — https://jlpt-n3-mondai.web.app (đã deploy; curl: trang + data 200, file riêng tư 404, sw v4; smoke test trên trang thật đạt hết).
+- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6 xong. Tiếp theo: P3 (khung tự viết Kanji, bản 1.7).
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
 - **Test:** `npm test` 65/65; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
 - **Dữ liệu:** `npm run data` → phiên bản dữ liệu `f50abee030` (có q.vi cho 1.272 câu); progress bundle schema 1 (`n3mondai-progress`).
-- **P2 (bản 1.6) xong, chờ deploy:** 25/11/2026 người dùng duyệt đủ 1.272/1.272 câu (sửa 119 câu) → `npm run dich:nhap` + `npm run data` (phiên bản dữ liệu `f50abee030`).
+- **P2 (bản 1.6) xong, đã deploy:** 25/11/2026 người dùng duyệt đủ 1.272/1.272 câu (sửa 119 câu) → `npm run dich:nhap` + `npm run data` (phiên bản dữ liệu `f50abee030`).
 
 ## Nhật ký phiên bản (mới nhất ở trên)
 
-### 1.6 (xong code, chờ duyệt) — 25/11/2026 · P2 phần B: hiển thị bản dịch
+### 1.6 (đã deploy) — 25/11/2026 · P2 phần B: hiển thị bản dịch
 - Người dùng: "tiếp tục P2". Làm phần B: dòng 🇻🇳 sau khi trả lời (không ở thi thử), trang Kết quả, Nhật ký "Câu hay sai", công tắc Cài đặt
   (`n3mondai-local.showVi`), `N3App.startSession` xuất ra cho e2e. sw v4. e2e đạt hết (dùng bản dịch giả gắn lúc chạy).
 - Ảnh chụp e2e có tên `n3-e2e-vi-<390|1366>-<sang|toi>-<m3|m5|ketqua>.png`.
