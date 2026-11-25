@@ -379,6 +379,19 @@ code{font-size:12px;background:var(--paper);border:1px solid var(--line);border-
 .write-missing{display:grid;justify-items:center;gap:8px;text-align:center;padding:12px}
 .write-missing .jp{width:140px;height:140px;display:grid;place-items:center;font-size:72px;color:var(--muted);border:2px dashed var(--line);border-radius:14px}
 @media(max-width:600px){.write-box{width:min(320px,100%,max(220px,calc(100svh - 380px)))}.stroke-dialog{padding:14px}}
+/* Màn hình hẹp: 3 nút hành động luôn nằm 1 hàng */
+@media(max-width:490px){.write-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}
+  .write-actions .btn{padding:6px 4px;font-size:13px;gap:4px;min-height:40px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:374px){.write-actions .wi{display:none}}
+/* Màn hình thấp (iPhone Safari có thanh địa chỉ ≈ 390×664, Android nhỏ 360×640): thu khung vẽ + gọn phần trên để không phải cuộn */
+@media(max-height:700px){
+  .stroke-dialog{padding:12px 14px}.stroke-dialog h2{font-size:18px;margin:0}
+  .stroke-tabs{margin:6px 0 2px}.stroke-tabs [role=tab]{min-height:36px;padding:4px 8px}
+  .stroke-write{gap:6px;padding-top:6px}.stroke-write .seg button{min-height:32px;padding:4px 10px}
+  .write-box{width:min(320px,100%,max(200px,calc(100svh - 400px)))}
+  .write-stars{font-size:24px}
+}
+@media(max-height:600px){.write-box{width:min(320px,100%,max(176px,calc(100svh - 392px)))}}
 @media(prefers-reduced-motion:reduce){.write-wrong,.write-demo{animation:none;opacity:.8}}
 @media(max-width:490px){.stroke-svg,.stroke-missing{width:120px;height:120px}.set-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Điện thoại: đã có tab Pomodoro ở thanh dưới → nút nổi chỉ hiện khi đồng hồ đang chạy; chừa chỗ để nút nổi không che nội dung */

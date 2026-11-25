@@ -211,6 +211,39 @@ for (const f of fs.readdirSync(FIX)) { const k = JSON.parse(fs.readFileSync(path
     check(await evalJs(`(() => { const d = document.getElementById('strokeDialog'); return d.scrollHeight <= d.clientHeight + 1; })()`), `[${tag}] Hộp thoại lúc xong chữ không phải cuộn`);
     await evalJs(`N3Strokes.close()`);
   };
+  // 7b) iOS Safari: vùng hiển thị thật 390×664 (có thanh địa chỉ) — 3 nút 1 hàng, không phải cuộn trong hộp thoại
+  const fitCheck = async tag => {
+    const r = await evalJs(`(() => {
+      const d = document.getElementById('strokeDialog');
+      const rowOf = sel => { const box = document.querySelector(sel); if (!box || getComputedStyle(box).display === 'none') return null; const tops = [...box.querySelectorAll('.btn')].map(b => Math.round(b.getBoundingClientRect().top)); return new Set(tops).size; };
+      return { rows: rowOf('#writeActions'), doneRows: rowOf('#writeDone .write-actions'), scroll: d.scrollHeight - d.clientHeight, bottom: Math.round(d.getBoundingClientRect().bottom), vh: innerHeight };
+    })()`);
+    return r;
+  };
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 664, deviceScaleFactor: 3, mobile: true });
+  await openWrite('日大');
+  await drawMouse(await human(0));
+  let fit = await fitCheck();
+  await shot('390x664-dang-viet');
+  check(fit.rows === 1 && fit.scroll <= 1 && fit.bottom <= fit.vh, `[390×664] Đang viết: 3 nút 1 hàng, không cuộn (${JSON.stringify(fit)})`);
+  await drawMouse(await human(1)); await drawMouse(await human(2)); await drawMouse(await human(3)); await sleep(150);
+  fit = await fitCheck();
+  await shot('390x664-xong');
+  check(fit.doneRows === 1 && fit.scroll <= 1 && fit.bottom <= fit.vh, `[390×664] Xong chữ: nút "Chữ tiếp →" thấy ngay, không cuộn (${JSON.stringify(fit)})`);
+  check(await evalJs(`(() => { const b = document.querySelector('#writeDone [data-wact=next]'); if (!b) return false; const r = b.getBoundingClientRect(); return r.bottom <= innerHeight && r.bottom <= document.getElementById('strokeDialog').getBoundingClientRect().bottom; })()`), '[390×664] Nút "Chữ tiếp →" nằm trong vùng nhìn thấy');
+  await evalJs(`N3Strokes.close()`);
+  // 360×640 (Android nhỏ)
+  await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 3, mobile: true });
+  await openWrite('日大');
+  await drawMouse(await human(0));
+  fit = await fitCheck();
+  check(fit.rows === 1 && fit.scroll <= 1, `[360×640] Đang viết: 3 nút 1 hàng, không cuộn (${JSON.stringify(fit)})`);
+  await drawMouse(await human(1)); await drawMouse(await human(2)); await drawMouse(await human(3)); await sleep(150);
+  fit = await fitCheck();
+  check(fit.doneRows === 1 && fit.scroll <= 1, `[360×640] Xong chữ: không cuộn (${JSON.stringify(fit)})`);
+  await shot('360x640-xong');
+  await evalJs(`N3Strokes.close()`);
+
   const dark = async on => { await evalJs(`(() => { if (N3Store.bundle.settings.dark !== ${on}) document.getElementById('theme').click(); })()`); await sleep(300); };
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await dark(false); await shots('390-sang');

@@ -18,8 +18,16 @@
 |---|---|---|---|
 | Gemini 4 Neon | 25/11/2026 | `public/css/app.css` (giao diện điện thoại: header ≤490px, ô nhập 16px, hero, nút Pomodoro nổi, vùng bấm checkbox, ẩn `.kbd-hint` trên cảm ứng), `public/js/app.js` (bọc dòng phím tắt trong `.kbd-hint`) | xong (bản 1.6.2), Claude commit hộ, đã deploy |
 | Claude Opus 5.5 | 25/11/2026 | P3 (bản 1.7): `public/js/lib/stroke-match.js`, `public/js/strokes.js` (viết lại), `public/css/app.css` (khối "Tự viết Kanji"), `public/index.html` (hộp thoại 2 tab), `public/js/app.js` (lối vào ✍️, nền hộp thoại), `public/js/store.js` (writeHint), `public/js/lib/progress.js` (daily.w), `public/sw.js` v7, `tests/`, `scripts/tai-kanjivg-fixture.js`, `package.json` (e2e) | xong, đã deploy 25/11/2026 |
+| Claude Opus 5.5 | 25/11/2026 | 1.7.1: `public/css/app.css` (khối Tự viết), `public/js/strokes.js`, `public/sw.js` v8, `tests/e2e/viet.js` | xong, đã commit, **chưa deploy** |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### 1.7.1 (chưa lên web) — 25/11/2026 · Tự viết vừa màn hình iPhone Safari (Claude Opus 5.5)
+- Người dùng dán báo lỗi kiểm thử iOS Safari 390×664: hàng 3 nút xuống 2 hàng, "Chữ tiếp →" khuất khi xong chữ. Tái hiện được ở 360×640
+  (Edge headless vẽ chữ hẹp hơn Safari nên ở 390 chưa lộ lỗi → đo khoảng dư thay vì chỉ xem có xuống hàng không).
+- Sửa CSS (khối "Tự viết Kanji" cuối app.css): ≤490px grid 3 cột + ellipsis, ≤374px ẩn `.wi` (biểu tượng); max-height 700px / 600px thu khung vẽ.
+  `strokes.js`: biểu tượng nút bọc `<span class="wi" aria-hidden="true">`, hàng nút khối xong dùng `.write-actions`. sw v8.
+- e2e viet.js thêm 390×664 + 360×640; npm test 80/80; smoke + viet đạt hết.
 
 ### 1.7 (đã deploy) — 25/11/2026 · P3 phần giao diện: khung tự viết Kanji (Claude Opus 5.5)
 - Sao lưu: `_backup/v1.6.2-truoc-p3-giao-dien-2026-11-25/` (toàn bộ `public/` bản 1.6.2).

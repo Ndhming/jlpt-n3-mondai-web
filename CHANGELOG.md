@@ -2,6 +2,12 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 1.7.1 — 25/11/2026 · Tự viết: vừa màn hình iPhone Safari / điện thoại nhỏ (chưa lên web)
+- **Lỗi (báo từ kiểm thử iOS Safari 390×664, có thanh địa chỉ):** 3 nút hàng dưới xuống 2 hàng; lúc đang viết nút "▶ Xem mẫu" bị cắt một nửa; lúc viết xong nút "Chữ tiếp →" khuất hẳn, phải cuộn trong hộp thoại mới thấy.
+- **Sửa:** màn hình ≤490px thì 3 nút chia đều 3 cột, không bao giờ xuống hàng (≤374px ẩn biểu tượng, chỉ giữ chữ); màn hình thấp ≤700px thì khung vẽ co theo chiều cao (`100svh`), tab và gợi ý gọn hơn; ≤600px khung tối thiểu 176px.
+- Khối "viết xong" dùng chung kiểu hàng nút. Service worker v8.
+- E2E thêm 390×664 và 360×640: 1 hàng nút, không cuộn, "Chữ tiếp →" nằm trong vùng nhìn thấy. Đo thêm 375×600 và 320×568: không nút nào bị cắt chữ, không cuộn.
+
 ## 1.7 — 25/11/2026 · Khung tự viết Kanji (P3) (đã lên web)
 - **Hộp thoại Nét viết có 2 tab:** "👀 Xem nét" (hoạt ảnh như cũ) và "✍️ Tự viết". Từ có nhiều Kanji thì hiện "Chữ 1/2" và nút ‹ › để chuyển chữ.
 - **Khung vẽ:** canvas vuông có lưới 田 mờ, nét vẽ rõ theo devicePixelRatio, rộng tối đa 320px trên điện thoại và 360px trên máy tính (màn hình thấp thì tự thu nhỏ).

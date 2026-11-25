@@ -184,9 +184,9 @@
       </div>
       <p id="writeStatus" class="write-status" aria-live="polite"></p>
       <div class="row write-actions" id="writeActions">
-        <button class="btn" data-wact="undo">↶ Hoàn tác</button>
-        <button class="btn" data-wact="clear">🗑 Viết lại</button>
-        <button class="btn ghost" data-wact="demo">▶ Xem mẫu</button>
+        <button class="btn" data-wact="undo"><span class="wi" aria-hidden="true">↶</span> Hoàn tác</button>
+        <button class="btn" data-wact="clear"><span class="wi" aria-hidden="true">🗑</span> Viết lại</button>
+        <button class="btn ghost" data-wact="demo"><span class="wi" aria-hidden="true">▶</span> Xem mẫu</button>
       </div>
       <div id="writeDone" class="write-done" hidden></div>`;
     bindPad($('writePad'));
@@ -235,8 +235,8 @@
         const next = st.cur < st.items.length - 1;
         done.innerHTML = `<p><span class="write-stars" role="img" aria-label="${stars} trên 3 sao">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></span>
           <strong>${it.mistakes ? `${it.mistakes} lỗi` : 'Không sai nét nào!'}</strong></p>
-          <div class="row" style="justify-content:center;gap:8px"><button class="btn" data-wact="undo">↶ Hoàn tác</button><button class="btn" data-wact="clear">🗑 Viết lại</button>
-          ${next ? '<button class="btn primary" data-wact="next">Chữ tiếp →</button>' : '<button class="btn primary" data-wact="close">Xong</button>'}</div>`;
+          <div class="row write-actions"><button class="btn" data-wact="undo"><span class="wi" aria-hidden="true">↶</span> Hoàn tác</button><button class="btn" data-wact="clear"><span class="wi" aria-hidden="true">🗑</span> Viết lại</button>
+          ${next ? '<button class="btn primary" data-wact="next">Chữ tiếp <span class="wi" aria-hidden="true">→</span></button>' : '<button class="btn primary" data-wact="close">Xong</button>'}</div>`;
       }
     }
   }
