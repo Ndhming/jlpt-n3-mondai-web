@@ -36,12 +36,26 @@ function randomBundle(seed, dev) {
   if (r() > 0.5) P.setSetting(b, 'goal', 10 + Math.floor(r() * 40), T0 + Math.floor(r() * 1e6));
   if (r() > 0.5) P.setPref(b, 'companion', pick(['usagi', 'hachiware', 'rakko']), T0 + Math.floor(r() * 1e6));
   if (r() > 0.5) b.game.trees.push({ id: `${dev}-tree-${seed}`, type: 'apple', date: '2026-11-20', pts: 500 });
+  // schema 2
+  if (r() > 0.4) P.addDaily(b, dev, U.dayKey(T0), 'sec', Math.floor(r() * 900));
+  if (r() > 0.6) P.addDaily(b, dev, U.dayKey(T0), 'path', 1 + Math.floor(r() * 2));
+  if (r() > 0.5) P.setOnboarded(b, r() > 0.3, T0 + Math.floor(r() * 1e6));
+  ['p-m1-01', 'p-m1-02', 'p-m3-04'].forEach(id => {
+    if (r() > 0.5) b.path[id] = { best: Math.floor(r() * 101), done: T0 + Math.floor(r() * 1e7), runs: 1 + Math.floor(r() * 4) };
+  });
+  ['1', '3'].forEach(m => {
+    if (r() > 0.5) b.review[m] = { match: T0 + Math.floor(r() * 1e6), abcd: r() > 0.5 ? T0 + Math.floor(r() * 1e6) : 0, race: T0 + Math.floor(r() * 1e6) };
+    if (r() > 0.5) b.games.race[m] = { bestMs: 8000 + Math.floor(r() * 30000) };
+    if (r() > 0.5) b.games.match[m] = { bestErr: Math.floor(r() * 4) };   // có thể = 0 (không sai lần nào)
+  });
+  ['日', '学', '語'].forEach(ch => { if (r() > 0.5) { const n = 1 + Math.floor(r() * 3); for (let i = 0; i < n; i++) P.recordWriting(b, ch, 1 + Math.floor(r() * 3)); } });
+  if (r() > 0.5) P.setSetting(b, 'dailyMin', [10, 15, 20, 30, 45][Math.floor(r() * 5)], T0 + Math.floor(r() * 1e6));
   b.session = { id: `${dev}-s${seed}`, kind: 'set', setId: 'm1-de01', qids: qids.slice(0, 3), index: 1, answers: [{ choice: 2, correct: true }], savedAt: T0 + Math.floor(r() * 1e7) };
   return P.normalize(b);
 }
 
 test('normalize: dữ liệu rỗng / sai kiểu → bundle rỗng hợp lệ; chuẩn hoá 2 lần không đổi', () => {
-  assert.equal(P.normalize(null).schema, 1);
+  assert.equal(P.normalize(null).schema, 2);
   assert.deepEqual(P.normalize({ q: 'x', daily: [], settings: { goal: 'abc' } }).settings.goal, 20);
   const b = randomBundle(1, 'A');
   assert.equal(json(P.normalize(b)), json(b));
@@ -122,11 +136,12 @@ test('totals: EXP, berry, phân bón còn lại, điểm cây sau thu hoạch', 
 
 test('schema: dữ liệu schema mới hơn app → báo lỗi, không ghi đè; có khung migrate', () => {
   assert.throws(() => P.normalize({ schema: 99 }), /mới hơn/);
-  assert.equal(P.migrate({}).schema, 1);
-  // Mô phỏng nâng cấp: thêm hàm chuyển 1 → 2 rồi bỏ đi
+  assert.equal(P.migrate({}).schema, 2, 'không có schema = schema 1 → chuyển lên 2');
+  // Mô phỏng nâng cấp: thêm hàm chuyển 0 → 1 rồi bỏ đi
   const saved = P.MIGRATIONS[0];
   P.MIGRATIONS[0] = x => Object.assign(x, { schema: 1, migratedFrom0: true });
   assert.equal(P.migrate({ schema: 0 }).migratedFrom0, true);
+  assert.equal(P.migrate({ schema: 0 }).schema, 2);
   if (saved) P.MIGRATIONS[0] = saved; else delete P.MIGRATIONS[0];
 });
 
@@ -202,4 +217,119 @@ test('daily.w (bản 1.7, chữ tự viết): chuẩn hoá giữ lại, gộp 2 
   const old = P.empty();
   P.addDaily(old, 'A', day, 'a', 4);
   assert.deepEqual(P.merge(old, a).daily[day], { A: { a: 4, w: 3 } });
+});
+
+// ---------------------------------------------------------------------------
+// Schema 2 (bản 2.0)
+// ---------------------------------------------------------------------------
+/** Bundle schema 1 "thật" như bản 1.7.1 lưu ra (không có profile/path/…; settings kiểu cũ; daily có w) */
+function schema1Sample() {
+  return {
+    schema: 1, epoch: 0,
+    q: { 'm1-de01-q1': { n: { A: 2 }, c: { A: 1 }, p: { 3: { A: 1 } }, last: T0, ok: true, flag: [true, T0] } },
+    srs: { 'm1:位置:いち': Object.assign(SRS.newCard(), { d: T0 + U.DAY, i: 3, r: 2, l: 0, t: T0 }) },
+    sets: { 'm1-de01': { best: 80, runs: [{ id: 'A-run-1', t: T0, score: 8, total: 10, ms: 60000 }] } },
+    session: null,
+    daily: { '2026-11-24': { A: { a: 10, c: 7, v: 3, exp: 120, w: 2 } } },
+    game: { companion: ['usagi', T0], treeType: ['apple', T0], trees: [] },
+    settings: { dark: true, furigana: false, voice: '', sound: true, auto: false, vibrate: true, goal: 30, focusMin: 25, breakMin: 5, autoNext: false, t: T0 }
+  };
+}
+
+test('MIGRATIONS[1]: bundle schema 1 thật → schema 2 không mất gì, có trường mới mặc định', () => {
+  const old = schema1Sample();
+  const b = P.normalize(old);
+  assert.equal(b.schema, 2);
+  // dữ liệu cũ giữ nguyên
+  for (const k of ['q', 'srs', 'sets', 'daily', 'game']) assert.deepEqual(b[k], P.normalize(Object.assign({}, old, { schema: 1 }))[k], k);
+  assert.deepEqual(b.q['m1-de01-q1'].flag, [true, T0]);
+  assert.equal(b.daily['2026-11-24'].A.w, 2, "giữ 'w' của bản 1.7");
+  assert.equal(b.settings.dark, true);
+  assert.equal(b.settings.goal, 30);
+  assert.equal(b.settings.t, T0);
+  // trường mới
+  assert.deepEqual(b.profile, { onboarded: [false, 0] });
+  assert.deepEqual([b.path, b.review, b.games, b.writing], [{}, {}, { match: {}, race: {} }, {}]);
+  Object.assign(P.DEFAULT_SETTINGS, {});
+  assert.equal(b.settings.dailyMin, 15);
+  assert.equal(b.settings.showVi, true);
+  assert.equal(b.settings.writeHint, 'mau');
+  assert.equal(b.settings.examMonth, 0);
+  // chuẩn hoá lại không đổi; gộp bản cũ (schema 1) với bản mới (schema 2) không mất gì
+  assert.equal(json(P.normalize(b)), json(b));
+  const other = randomBundle(7, 'B');
+  const m = P.merge(old, other);
+  assert.equal(m.schema, 2);
+  assert.ok(m.q['m1-de01-q1'] && m.srs['m1:位置:いち'] && m.sets['m1-de01'].best >= 80 && m.daily['2026-11-24'].A.w === 2);
+});
+
+test('App cũ (bản 1.7.1, schema 1) gặp dữ liệu schema 2 → báo lỗi để chỉ đọc, không ghi đè', () => {
+  const oldPath = require('path').join(__dirname, '..', '_backup', 'v1.7.1-truoc-2.0-2026-11-25', 'public', 'js', 'lib', 'progress.js');
+  delete require.cache[require.resolve(oldPath)];
+  const OldP = require(oldPath);
+  assert.equal(OldP.SCHEMA, 1);
+  const b2 = P.normalize(schema1Sample());
+  assert.throws(() => OldP.normalize(JSON.parse(JSON.stringify(b2))), /mới hơn ứng dụng/);
+  assert.throws(() => OldP.merge(OldP.empty(), JSON.parse(JSON.stringify(b2))), /mới hơn ứng dụng/);
+});
+
+test('schema 2: chuẩn hoá loại giá trị sai (settings ngoài miền, bảng lạ)', () => {
+  const b = P.normalize({
+    schema: 2,
+    settings: { examMonth: 5, examYear: 1999, dailyMin: 0, pathPerDay: 9, writeHint: 'ghost', showVi: 'no', t: 5 },
+    profile: { onboarded: 'yes' },
+    path: { 'p-m1-01': { best: 250, done: -3, runs: 2, x: 1 }, '<script>': { best: 1 } },
+    review: { 9: { match: 1 }, 2: { match: 'a', race: 5 } },
+    games: { race: { 1: { bestMs: 0 } }, match: { 1: { bestErr: 0 }, 2: { bestErr: -1 } } },
+    writing: { 日本: { n: 1 }, 日: { n: 2, best: 7 } }
+  });
+  assert.deepEqual(b.settings, Object.assign({}, P.DEFAULT_SETTINGS, { t: 5 }));
+  assert.deepEqual(b.profile, { onboarded: [false, 0] });
+  assert.deepEqual(b.path, { 'p-m1-01': { best: 100, runs: 2 } });
+  assert.deepEqual(b.review, { 2: { race: 5 } });
+  assert.deepEqual(b.games, { match: { 1: { bestErr: 0 } }, race: {} }, 'bestErr = 0 hợp lệ; bestMs = 0 thì bỏ');
+  assert.deepEqual(b.writing, { 日: { best: 3, n: 2 } });
+});
+
+test('schema 2: gộp từng phần mới đúng nguyên tắc', () => {
+  const a = P.empty(), b = P.empty();
+  a.path['p-m1-01'] = { best: 60, done: 2000, runs: 1 };
+  b.path['p-m1-01'] = { best: 90, done: 1000, runs: 3 };
+  b.path['p-m1-02'] = { best: 40, done: 5000, runs: 1 };
+  a.review[1] = { match: 10 }; b.review[1] = { abcd: 20, match: 5 };
+  a.games.race[1] = { bestMs: 9000 }; b.games.race[1] = { bestMs: 12000 };
+  a.games.match[1] = { bestErr: 2 }; b.games.match[1] = { bestErr: 0 };
+  P.recordWriting(a, '日', 2); P.recordWriting(a, '日', 1); P.recordWriting(b, '日', 3);
+  P.setOnboarded(a, true, 100); P.setOnboarded(b, false, 50);
+  const m = P.merge(a, b);
+  assert.deepEqual(m.path, { 'p-m1-01': { best: 90, done: 1000, runs: 3 }, 'p-m1-02': { best: 40, done: 5000, runs: 1 } }, 'path: max, done = lần sớm nhất');
+  assert.deepEqual(m.review, { 1: { abcd: 20, match: 10 } });
+  assert.deepEqual(m.games, { match: { 1: { bestErr: 0 } }, race: { 1: { bestMs: 9000 } } }, 'games: min');
+  assert.deepEqual(m.writing, { 日: { best: 3, n: 2 } });
+  assert.equal(P.onboarded(m), true, 'onboarded: bản mới nhất thắng');
+  P.setOnboarded(b, false, 200);
+  assert.equal(P.onboarded(P.merge(a, b)), false);
+});
+
+test('schema 2: daily.sec / daily.path cộng dồn theo thiết bị, tổng hợp đúng', () => {
+  const day = '2026-11-25';
+  const a = P.empty(), b = P.empty();
+  P.addDaily(a, 'A', day, 'sec', 300); P.addDaily(a, 'A', day, 'path', 1);
+  P.addDaily(b, 'A', day, 'sec', 120); P.addDaily(b, 'B', day, 'sec', 600);
+  const m = P.merge(a, b);
+  assert.equal(P.dayTotals(m, day).sec, 900);
+  assert.equal(P.dayTotals(m, day).path, 1);
+  assert.equal(P.totals(m).sec, 900);
+});
+
+test('cloud: bundle schema 2 lớn (đủ 1.272 câu, 954 thẻ, 800 ngày, 2.000 chữ viết) vẫn dưới 900 KB', () => {
+  const b = P.empty();
+  for (let i = 0; i < 1272; i++) P.recordAnswer(b, 'dA', 'th-de' + i + '-q1', 2, i % 3 > 0, T0 + i);
+  for (let i = 0; i < 954; i++) b.srs['m1:w' + i] = SRS.review(SRS.newCard(), true, T0);
+  for (let i = 0; i < 800; i++) ['dA', 'dB'].forEach(d => { const day = U.dayKey(U.addDays(T0, -i)); ['a', 'c', 'v', 'sec', 'exp', 'path'].forEach(k => P.addDaily(b, d, day, k, 37)); });
+  for (let i = 0; i < 40; i++) b.path['p-m' + (1 + i % 5) + '-' + String(i).padStart(2, '0')] = { best: 95, done: T0, runs: 3 };
+  for (let i = 0; i < 2000; i++) b.writing[String.fromCodePoint(0x4e00 + i)] = { n: 4, best: 3 };
+  const fit = P.fitSize(P.normalize(b), 900000);
+  assert.ok(fit.json.length <= 900000, 'kích thước ' + fit.json.length);
+  console.log('    kích thước bundle lớn:', Math.round(JSON.stringify(P.normalize(b)).length / 1024), 'KB → sau fitSize', Math.round(fit.json.length / 1024), 'KB');
 });

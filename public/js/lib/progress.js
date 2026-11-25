@@ -2,7 +2,7 @@
  * "Progress bundle" — mô hình tiến trình có số phiên bản (schema), gộp được giữa các thiết bị. UMD: window.N3Progress
  *
  * bundle = {
- *   schema: 1,
+ *   schema: 2,
  *   epoch:  lần "Xóa toàn bộ" gần nhất (ms) — gộp: bên có epoch lớn hơn thắng toàn bộ,
  *   q:      { [qid]: { n: {dev: số lần làm}, c: {dev: số lần đúng}, p: {"1".."4": {dev: số lần chọn sai phương án đó}},
  *                      last: lần làm gần nhất (ms), ok: lần đó đúng?, flag: [đánh dấu?, lúc đổi (ms)] } },
@@ -13,7 +13,15 @@
  *   daily:  { "YYYY-MM-DD": { [dev]: { a: câu đã làm, c: câu đúng, v: thẻ đã ôn, pc: số pomodoro, pm: phút pomodoro,
  *                                    exp, berry, tree: điểm cây, fert: phân bón nhận, fu: phân bón đã dùng } } },
  *   game:   { companion: [giá trị, t], treeType: [giá trị, t], trees: [{ id, type, date, pts }] },
- *   settings: { dark, voice, sound, auto, vibrate, goal, focusMin, breakMin, autoNext, t }
+ *   settings: { dark, voice, sound, auto, vibrate, goal, focusMin, breakMin, autoNext,
+ *               examMonth: 0|7|12, examYear, dailyMin, pathPerDay, showVi, writeHint: 'mau'|'net'|'khong', t },
+ *   ── schema 2 (bản 2.0) ──
+ *   profile: { onboarded: [đã thiết lập?, t] }                        — gộp: bản mới nhất thắng
+ *   path:    { [chặngId]: { best: %, done: t lần đầu xong, runs } }   — gộp: max (done: lần sớm nhất)
+ *   review:  { [mondai]: { match, abcd, race: t xong } }              — gộp: max
+ *   games:   { race: { [mondai]: { bestMs } }, match: { [mondai]: { bestErr } } } — gộp: min
+ *   writing: { [kanji]: { n: lần viết xong, best: sao } }             — gộp: max
+ *   daily[ngày][dev] += { sec: giây học thực, path: chặng xong, w: chữ tự viết xong }
  * }
  *
  * Bộ đếm tách theo thiết bị (dev) và gộp bằng max → gộp đối xứng, làm lại nhiều lần không đổi (idempotent).
@@ -27,18 +35,30 @@
   const U = root.N3Util || req('./util.js');
   const SRS = root.N3SRS || req('./srs.js');
 
-  const SCHEMA = 1;
+  const SCHEMA = 2;
   const MAX_RUNS = 30;
   const MAX_DAYS = 800;
   const TREE_GOAL = 500;
   const FERT_START = 2;
-  // w: số chữ Kanji tự viết xong (bản 1.7)
-  const DAILY_FIELDS = ['a', 'c', 'v', 'pc', 'pm', 'exp', 'berry', 'tree', 'fert', 'fu', 'w'];
-  const DEFAULT_SETTINGS = { dark: false, furigana: true, voice: '', sound: true, auto: false, vibrate: false, goal: 20, focusMin: 25, breakMin: 5, autoNext: false, t: 0 };
+  // w: số chữ Kanji tự viết xong (bản 1.7); sec: giây học thực, path: số chặng lộ trình xong (bản 2.0)
+  const DAILY_FIELDS = ['a', 'c', 'v', 'pc', 'pm', 'exp', 'berry', 'tree', 'fert', 'fu', 'w', 'sec', 'path'];
+  const WRITE_HINTS = ['mau', 'net', 'khong'];
+  const DEFAULT_SETTINGS = {
+    dark: false, furigana: true, voice: '', sound: true, auto: false, vibrate: false, goal: 20, focusMin: 25, breakMin: 5, autoNext: false,
+    // bản 2.0: mục tiêu học (wizard) + 2 cài đặt chuyển từ n3mondai-local
+    examMonth: 0, examYear: 0, dailyMin: 15, pathPerDay: 1, showVi: true, writeHint: 'mau',
+    t: 0
+  };
+  const SETTING_CHECK = {
+    examMonth: v => [0, 7, 12].includes(v), examYear: v => v === 0 || (Number.isInteger(v) && v >= 2020 && v <= 2100),
+    dailyMin: v => Number.isInteger(v) && v >= 5 && v <= 240, pathPerDay: v => [1, 2, 3].includes(v), writeHint: v => WRITE_HINTS.includes(v)
+  };
 
   /** Các bước nâng cấp schema: MIGRATIONS[n](bundle schema n) → bundle schema n+1 */
   const MIGRATIONS = {
-    // 1: b => { ...; b.schema = 2; return b; }
+    // 1 → 2 (bản 2.0): thêm profile / path / review / games / writing; settings mới lấy mặc định (normalize điền).
+    // Không đổi dữ liệu cũ. showVi / writeHint ở n3mondai-local do store.js chép sang settings (cần localStorage).
+    1: b => Object.assign({}, b, { schema: 2, profile: { onboarded: [false, 0] }, path: {}, review: {}, games: { race: {}, match: {} }, writing: {} })
   };
 
   const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -46,7 +66,11 @@
   const jsonMax = (a, b) => (JSON.stringify(a) >= JSON.stringify(b) ? a : b);
 
   function empty() {
-    return { schema: SCHEMA, epoch: 0, q: {}, srs: {}, sets: {}, session: null, daily: {}, game: { companion: ['chiikawa', 0], treeType: ['sakura', 0], trees: [] }, settings: Object.assign({}, DEFAULT_SETTINGS) };
+    return {
+      schema: SCHEMA, epoch: 0, q: {}, srs: {}, sets: {}, session: null, daily: {}, game: { companion: ['chiikawa', 0], treeType: ['sakura', 0], trees: [] },
+      settings: Object.assign({}, DEFAULT_SETTINGS),
+      profile: { onboarded: [false, 0] }, path: {}, review: {}, games: { race: {}, match: {} }, writing: {}
+    };
   }
 
   // ---------------------------------------------------------------------------
@@ -105,6 +129,44 @@
     return [...byId.values()].sort((a, b) => a.pts - b.pts || (a.id < b.id ? -1 : 1));
   }
 
+  const nonNeg = x => (Number.isFinite(+x) && +x >= 0 ? +x : null);
+  /** { key: { field: số } } — chỉ giữ các trường cho phép, số > 0 (hoặc ≥ 0 nếu allowZero) */
+  function normTable(x, fields, allowZero, keyOk) {
+    const out = {};
+    Object.keys(isObj(x) ? x : {}).filter(k => !keyOk || keyOk(k)).sort().forEach(k => {
+      const src = x[k];
+      if (!isObj(src)) return;
+      const row = {};
+      fields.forEach(f => {
+        if (allowZero) { const n = nonNeg(src[f]); if (n !== null) row[f] = Math.round(n); }
+        else { const n = num(src[f]); if (n) row[f] = Math.round(n); }
+      });
+      if (Object.keys(row).length) out[k] = row;
+    });
+    return out;
+  }
+  const mondaiKey = k => /^[1-5]$/.test(k);
+  function normPath(x) {
+    const out = normTable(x, ['best', 'done', 'runs'], false, k => /^[\w-]{1,40}$/.test(k));
+    Object.values(out).forEach(r => { if (r.best) r.best = Math.min(100, r.best); });
+    return out;
+  }
+  const normReview = x => normTable(x, ['match', 'abcd', 'race'], false, mondaiKey);
+  function normGames(x) {
+    const g = isObj(x) ? x : {};
+    return { match: normTable(g.match, ['bestErr'], true, mondaiKey), race: normTable(g.race, ['bestMs'], false, mondaiKey) };
+  }
+  function normWriting(x) {
+    const out = normTable(x, ['n', 'best'], false, k => Array.from(k).length === 1);
+    Object.values(out).forEach(r => { if (r.best) r.best = Math.min(3, r.best); });
+    return out;
+  }
+  function normProfile(p) {
+    const x = isObj(p) ? p : {};
+    const o = lww(x.onboarded, false);
+    return { onboarded: [!!o[0], num(o[1])] };
+  }
+
   /** Nâng schema cũ lên schema hiện tại. Schema mới hơn app → lỗi (không được ghi đè dữ liệu của bản app mới hơn). */
   function migrate(b) {
     let x = JSON.parse(JSON.stringify(b));
@@ -133,7 +195,10 @@
     Object.keys(isObj(b.srs) ? b.srs : {}).sort().forEach(id => { if (isObj(b.srs[id])) srs[id] = Object.assign(SRS.newCard(), b.srs[id]); });
     const g = isObj(b.game) ? b.game : {};
     const settings = Object.assign({}, DEFAULT_SETTINGS);
-    if (isObj(b.settings)) Object.keys(DEFAULT_SETTINGS).forEach(k => { if (b.settings[k] !== undefined && typeof b.settings[k] === typeof DEFAULT_SETTINGS[k]) settings[k] = b.settings[k]; });
+    if (isObj(b.settings)) Object.keys(DEFAULT_SETTINGS).forEach(k => {
+      const v = b.settings[k];
+      if (v !== undefined && typeof v === typeof DEFAULT_SETTINGS[k] && (!SETTING_CHECK[k] || SETTING_CHECK[k](v))) settings[k] = v;
+    });
     return {
       schema: SCHEMA,
       epoch: num(b.epoch),
@@ -141,7 +206,12 @@
       session: normSession(b.session),
       daily: normDaily(b.daily),
       game: { companion: lww(g.companion, 'chiikawa'), treeType: lww(g.treeType, 'sakura'), trees: normTrees(g.trees) },
-      settings: U.sortedObject(settings)
+      settings: U.sortedObject(settings),
+      profile: normProfile(b.profile),
+      path: normPath(b.path),
+      review: normReview(b.review),
+      games: normGames(b.games),
+      writing: normWriting(b.writing)
     };
   }
 
@@ -185,6 +255,21 @@
     return normDaily(out);
   }
 
+  /** Gộp bảng { key: { field: số } } theo từng trường bằng hàm pick (max / min…) */
+  function mergeTable(a, b, pick) {
+    const out = {};
+    new Set([...Object.keys(a || {}), ...Object.keys(b || {})]).forEach(k => {
+      const x = (a || {})[k] || {}, y = (b || {})[k] || {}, row = {};
+      new Set([...Object.keys(x), ...Object.keys(y)]).forEach(f => { row[f] = !(f in x) ? y[f] : !(f in y) ? x[f] : pick(f, x[f], y[f]); });
+      out[k] = row;
+    });
+    return out;
+  }
+  const pickMax = (f, p, q) => Math.max(p, q);
+  // path.done = lần ĐẦU xong → lấy lần sớm nhất; còn lại max
+  const pickPath = (f, p, q) => (f === 'done' ? Math.min(p, q) : Math.max(p, q));
+  const pickMin = (f, p, q) => Math.min(p, q);
+
   function merge(left, right) {
     const L = normalize(left);
     if (!right) return L;
@@ -210,7 +295,12 @@
         companion: mergeLww(L.game.companion, R.game.companion),
         treeType: mergeLww(L.game.treeType, R.game.treeType),
         trees: [...L.game.trees, ...R.game.trees]
-      }
+      },
+      profile: { onboarded: mergeLww(L.profile.onboarded, R.profile.onboarded) },
+      path: mergeTable(L.path, R.path, pickPath),
+      review: mergeTable(L.review, R.review, pickMax),
+      games: { match: mergeTable(L.games.match, R.games.match, pickMin), race: mergeTable(L.games.race, R.games.race, pickMin) },
+      writing: mergeTable(L.writing, R.writing, pickMax)
     });
   }
 
@@ -263,6 +353,18 @@
 
   function setPref(b, key, value, now) {
     b.game[key] = [value, Math.max(b.game[key][1] + 1, now == null ? Date.now() : now)];
+  }
+
+  function setOnboarded(b, on, now) {
+    b.profile.onboarded = [!!on, Math.max(b.profile.onboarded[1] + 1, now == null ? Date.now() : now)];
+  }
+  const onboarded = b => !!(b.profile && b.profile.onboarded[0]);
+
+  /** Viết xong 1 chữ Kanji: n +1, best = max sao */
+  function recordWriting(b, ch, stars) {
+    const w = b.writing[ch] || (b.writing[ch] = {});
+    w.n = (w.n || 0) + 1;
+    w.best = Math.min(3, Math.max(w.best || 0, Math.round(stars) || 0));
   }
 
   // ---------------------------------------------------------------------------
@@ -377,8 +479,8 @@
   }
 
   const api = {
-    SCHEMA, MIGRATIONS, TREE_GOAL, FERT_START, DEFAULT_SETTINGS,
-    empty, normalize, migrate, merge, addDaily, recordAnswer, setFlag, recordRun, setSetting, setPref,
+    SCHEMA, MIGRATIONS, TREE_GOAL, FERT_START, DEFAULT_SETTINGS, DAILY_FIELDS, WRITE_HINTS,
+    empty, normalize, migrate, merge, addDaily, recordAnswer, setFlag, recordRun, setSetting, setPref, setOnboarded, onboarded, recordWriting,
     totals, dayTotals, activity, activeDays, qStats, best, fromLegacy, fitSize
   };
   root.N3Progress = api;
