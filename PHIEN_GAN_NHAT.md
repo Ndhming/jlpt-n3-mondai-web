@@ -5,7 +5,7 @@
 
 ## Trạng thái hiện tại
 - **Phiên bản trên web:** **1.7.1** (25/11/2026: khung tự viết Kanji + vừa màn hình iPhone Safari) — https://jlpt-n3-mondai.web.app (người dùng deploy; Claude kiểm tra: curl trang/css/js 200, file riêng tư 404, sw v8, viet.js trên trang thật đạt hết kể cả 390×664 / 360×640).
-- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 xong (**chưa deploy**). Tiếp theo: P5 (2 mini game, bản 2.1).
+- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 (đã deploy 25/11/2026). Tiếp theo: P5 (2 mini game, bản 2.1).
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
@@ -19,11 +19,12 @@
 | Gemini 4 Neon | 25/11/2026 | `public/css/app.css` (giao diện điện thoại: header ≤490px, ô nhập 16px, hero, nút Pomodoro nổi, vùng bấm checkbox, ẩn `.kbd-hint` trên cảm ứng), `public/js/app.js` (bọc dòng phím tắt trong `.kbd-hint`) | xong (bản 1.6.2), Claude commit hộ, đã deploy |
 | Claude Opus 5.5 | 25/11/2026 | P3 (bản 1.7): `public/js/lib/stroke-match.js`, `public/js/strokes.js` (viết lại), `public/css/app.css` (khối "Tự viết Kanji"), `public/index.html` (hộp thoại 2 tab), `public/js/app.js` (lối vào ✍️, nền hộp thoại), `public/js/store.js` (writeHint), `public/js/lib/progress.js` (daily.w), `public/sw.js` v7, `tests/`, `scripts/tai-kanjivg-fixture.js`, `package.json` (e2e) | xong, đã deploy 25/11/2026 |
 | Claude Opus 5.5 | 25/11/2026 | 1.7.1: `public/css/app.css` (khối Tự viết), `public/js/strokes.js`, `public/sw.js` v8, `tests/e2e/viet.js` | xong, đã deploy 25/11/2026 |
-| Claude Opus 5.5 | 25/11/2026 | 2.0 (P4): `public/js/lib/progress.js` (schema 2), `lib/plan.js`, `lib/studytime.js`, `public/js/onboard.js` (mới), `cloud.js`, `store.js`, `app.js`, `strokes.js`, `app.css`, `index.html`, `sw.js` v9, `tests/`, `docs/nang-cap-2.0/CHECKLIST-2.0-dang-nhap.md` | xong, đã commit, **chưa deploy** |
+| Claude Opus 5.5 | 25/11/2026 | 2.0 (P4): `public/js/lib/progress.js` (schema 2), `lib/plan.js`, `lib/studytime.js`, `public/js/onboard.js` (mới), `cloud.js`, `store.js`, `app.js`, `strokes.js`, `app.css`, `index.html`, `sw.js` v9, `tests/`, `docs/nang-cap-2.0/CHECKLIST-2.0-dang-nhap.md` | xong, đã deploy 25/11/2026 |
+| (chưa rõ chat nào) | 25/11/2026 | `public/css/app.css`: header `z-index:6`, `.toast` trên điện thoại nằm trên thanh nav (≤900px) — **chưa commit**, nhưng đã lên web cùng lần deploy 2.0 | chờ người dùng xác nhận |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
 
-### 2.0 (xong, chưa lên web) — 25/11/2026 · P4: đăng nhập bắt buộc, thiết lập, schema 2, giờ học thực (Claude Opus 5.5)
+### 2.0 (đã lên web 25/11/2026) — 25/11/2026 · P4: đăng nhập bắt buộc, thiết lập, schema 2, giờ học thực (Claude Opus 5.5)
 - Người dùng: "tiếp tục với P4". Sao lưu `_backup/v1.7.1-truoc-2.0-2026-11-25/` (README có lưu ý: sau khi 2.0 đồng bộ lên mây thì bản 1.7.1 chỉ đọc).
 - Làm 5 phần, mỗi phần 1 commit: (1) schema 2 `29a6a2d` (2) showVi/writeHint → settings `814efe9` (3) plan.js + studytime.js, thẻ Hôm nay `3a66c9f`
   (4) onboard.js + cloud.js + Cài đặt `fa3fc12` (5) checklist + tài liệu.
@@ -133,7 +134,7 @@ Sao lưu bản 0.2: `_backup/v0.2-truoc-buoc4-luu-tien-trinh-2026-11-20/`
 ### 0.1 — 20/11/2026 · Dữ liệu Excel → JSON + soát kiến thức, đính chính đã duyệt
 
 ## Việc còn mở
-0. **Bản 2.0:** deploy → người dùng chạy checklist đăng nhập thật (`docs/nang-cap-2.0/CHECKLIST-2.0-dang-nhap.md`). Nếu iPhone/PWA lỗi → làm mục "Nếu C2 / C4 lỗi".
+0. **Bản 2.0:** đã deploy (e2e smoke/viet/v2 đạt trên trang thật) → người dùng chạy checklist đăng nhập thật (`docs/nang-cap-2.0/CHECKLIST-2.0-dang-nhap.md`). Nếu iPhone/PWA lỗi → làm mục "Nếu C2 / C4 lỗi".
 1. Đăng nhập Google + đồng bộ và PWA: người dùng đã thử, chạy tốt (20/11/2026).
 2. Bước 5 đã làm ở bản 1.2. Có thể thêm sau: tải sẵn toàn bộ nét viết KanjiVG cho mọi chữ trong đề (khoảng vài MB) để học offline hoàn toàn.
 3. Điểm đảo / thống kê từng câu của bản mẫu cũ không chuyển được (bản mẫu không có id câu) — đã báo người dùng.

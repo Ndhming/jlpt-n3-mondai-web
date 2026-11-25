@@ -2,7 +2,7 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## 2.0 — 25/11/2026 · Đăng nhập bắt buộc, thiết lập mục tiêu, giờ học thực (P4) (chưa lên web)
+## 2.0 — 25/11/2026 · Đăng nhập bắt buộc, thiết lập mục tiêu, giờ học thực (P4)
 - **Đổi cấu trúc dữ liệu → schema 2** (`progress.js`, `MIGRATIONS[1]`): thêm `profile.onboarded`, `path`, `review`, `games`, `writing`,
   `daily.sec` / `daily.path`, settings mới (`examMonth`, `examYear`, `dailyMin`, `pathPerDay`, `showVi`, `writeHint`). Dữ liệu cũ giữ nguyên;
   `showVi` / `writeHint` của bản 1.6–1.7 (ở `n3mondai-local`) được chép sang settings nên giờ **đồng bộ giữa các máy**.

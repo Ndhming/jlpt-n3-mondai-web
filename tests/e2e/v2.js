@@ -74,7 +74,8 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   // 1) Máy mới, chưa đăng nhập, Firebase không tải được (mất mạng) → popup chặn + lỗi + Thử lại
   // =========================================================================
   await viewport(390, 844, true);
-  await send('Network.enable'); await send('Network.setBypassServiceWorker', { bypass: true });
+  //     + tắt bộ nhớ đệm HTTP: trên trang thật SDK đã nằm trong cache từ các bước trước → Fetch không chặn được
+  await send('Network.enable'); await send('Network.setBypassServiceWorker', { bypass: true }); await send('Network.setCacheDisabled', { cacheDisabled: true });
   blockFirebase = true;
   check(await fresh(), 'Trang tải xong (máy mới)');
   check(await waitFor(`!!document.querySelector('#gateDialog [data-gate=retry]')`), 'Firebase lỗi → hiện "Thử lại"');
