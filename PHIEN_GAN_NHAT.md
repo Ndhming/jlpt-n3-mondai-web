@@ -5,12 +5,12 @@
 
 ## Trạng thái hiện tại
 - **Phiên bản trên web:** **1.7.1** (25/11/2026: khung tự viết Kanji + vừa màn hình iPhone Safari) — https://jlpt-n3-mondai.web.app (người dùng deploy; Claude kiểm tra: curl trang/css/js 200, file riêng tư 404, sw v8, viet.js trên trang thật đạt hết kể cả 390×664 / 360×640).
-- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 xong, đã deploy. Tiếp theo: P4 (đăng nhập bắt buộc + wizard, bản 2.0).
+- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 xong (**chưa deploy**). Tiếp theo: P5 (2 mini game, bản 2.1).
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
-- **Test:** `npm test` 80/80; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
-- **Dữ liệu:** `npm run data` → phiên bản dữ liệu `f50abee030` (có q.vi cho 1.272 câu); progress bundle schema 1 (`n3mondai-progress`).
+- **Test:** `npm test` 93/93; `npm run e2e` = smoke.js + viet.js + v2.js; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
+- **Dữ liệu:** `npm run data` → phiên bản dữ liệu `f50abee030` (có q.vi cho 1.272 câu); progress bundle **schema 2** từ bản 2.0 (`n3mondai-progress`).
 - **P2 (bản 1.6) xong, đã deploy:** 25/11/2026 người dùng duyệt đủ 1.272/1.272 câu (sửa 119 câu) → `npm run dich:nhap` + `npm run data` (phiên bản dữ liệu `f50abee030`).
 
 ## Đang sửa dở (chat nào sửa phần nào)
@@ -19,8 +19,27 @@
 | Gemini 4 Neon | 25/11/2026 | `public/css/app.css` (giao diện điện thoại: header ≤490px, ô nhập 16px, hero, nút Pomodoro nổi, vùng bấm checkbox, ẩn `.kbd-hint` trên cảm ứng), `public/js/app.js` (bọc dòng phím tắt trong `.kbd-hint`) | xong (bản 1.6.2), Claude commit hộ, đã deploy |
 | Claude Opus 5.5 | 25/11/2026 | P3 (bản 1.7): `public/js/lib/stroke-match.js`, `public/js/strokes.js` (viết lại), `public/css/app.css` (khối "Tự viết Kanji"), `public/index.html` (hộp thoại 2 tab), `public/js/app.js` (lối vào ✍️, nền hộp thoại), `public/js/store.js` (writeHint), `public/js/lib/progress.js` (daily.w), `public/sw.js` v7, `tests/`, `scripts/tai-kanjivg-fixture.js`, `package.json` (e2e) | xong, đã deploy 25/11/2026 |
 | Claude Opus 5.5 | 25/11/2026 | 1.7.1: `public/css/app.css` (khối Tự viết), `public/js/strokes.js`, `public/sw.js` v8, `tests/e2e/viet.js` | xong, đã deploy 25/11/2026 |
+| Claude Opus 5.5 | 25/11/2026 | 2.0 (P4): `public/js/lib/progress.js` (schema 2), `lib/plan.js`, `lib/studytime.js`, `public/js/onboard.js` (mới), `cloud.js`, `store.js`, `app.js`, `strokes.js`, `app.css`, `index.html`, `sw.js` v9, `tests/`, `docs/nang-cap-2.0/CHECKLIST-2.0-dang-nhap.md` | xong, đã commit, **chưa deploy** |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### 2.0 (xong, chưa lên web) — 25/11/2026 · P4: đăng nhập bắt buộc, thiết lập, schema 2, giờ học thực (Claude Opus 5.5)
+- Người dùng: "tiếp tục với P4". Sao lưu `_backup/v1.7.1-truoc-2.0-2026-11-25/` (README có lưu ý: sau khi 2.0 đồng bộ lên mây thì bản 1.7.1 chỉ đọc).
+- Làm 5 phần, mỗi phần 1 commit: (1) schema 2 `29a6a2d` (2) showVi/writeHint → settings `814efe9` (3) plan.js + studytime.js, thẻ Hôm nay `3a66c9f`
+  (4) onboard.js + cloud.js + Cài đặt `fa3fc12` (5) checklist + tài liệu.
+- Quyết định nhỏ (khác FLOW một chút): `writeHint` giữ giá trị `mau | net | khong` (FLOW ghi 'ghost'); `path.done` gộp lấy lần SỚM nhất (đúng nghĩa
+  "lần đầu xong"), còn lại max; `games.match.bestErr = 0` hợp lệ. `settings.goal` (lượt) vẫn giữ trong dữ liệu, giao diện bỏ.
+- Luồng: `App.start` → `N3Onboard.start(offerResume)` → (chưa từng đăng nhập) hộp thoại đăng nhập; `cloud.js` báo `onAuth / onSynced / onCloudError /
+  onAuthError / onReady`. Máy đã từng đăng nhập (`n3mondai-local.signedIn`) không bị chặn khi chờ Firebase / mất mạng.
+  Chrome chỉ cho chặn Esc khi trang đã có thao tác → hộp thoại tự mở lại nếu bị đóng ngoài ý muốn.
+- Giờ học: cộng dồn trong bộ nhớ, ghi `daily.sec` mỗi ≥ 30 giây / khi rời trang / khi chuyển trang (đỡ đồng bộ lên mây liên tục).
+  "Đã chúc mừng hôm nay" lưu ở `n3mondai-local.celebrated` (theo máy).
+- E2E `tests/e2e/v2.js`: đăng nhập giả lập bằng `N3Cloud.simulate()` (không gọi Firebase, không đồng bộ); lỗi mạng giả lập bằng CDP Fetch
+  chặn gstatic.com/firebasejs (+ `Network.setBypassServiceWorker`, vì service worker có thể đã lưu sẵn SDK). smoke.js / viet.js gọi `simulate()` sau khi tải trang.
+  Ảnh: `n3-e2e-v2-<390|1366>-<sang|toi>-<dangnhap|b1..b4|caidat|header>.png`.
+- **Chưa kiểm bằng tài khoản thật** → checklist `docs/nang-cap-2.0/CHECKLIST-2.0-dang-nhap.md` (máy tính, Android, iPhone, PWA, mất mạng).
+  Rủi ro đã biết: iPhone/PWA đăng nhập kiểu redirect có thể lỗi vì `authDomain` (firebaseapp.com) khác tên miền web (web.app) — cách sửa ghi trong checklist
+  (thêm redirect URI trong Google Cloud Console rồi đổi `authDomain`), **chưa làm** vì cần người dùng thao tác Console.
 
 ### 1.7.1 (đã deploy) — 25/11/2026 · Tự viết vừa màn hình iPhone Safari (Claude Opus 5.5)
 - Người dùng dán báo lỗi kiểm thử iOS Safari 390×664: hàng 3 nút xuống 2 hàng, "Chữ tiếp →" khuất khi xong chữ. Tái hiện được ở 360×640
@@ -114,6 +133,7 @@ Sao lưu bản 0.2: `_backup/v0.2-truoc-buoc4-luu-tien-trinh-2026-11-20/`
 ### 0.1 — 20/11/2026 · Dữ liệu Excel → JSON + soát kiến thức, đính chính đã duyệt
 
 ## Việc còn mở
+0. **Bản 2.0:** deploy → người dùng chạy checklist đăng nhập thật (`docs/nang-cap-2.0/CHECKLIST-2.0-dang-nhap.md`). Nếu iPhone/PWA lỗi → làm mục "Nếu C2 / C4 lỗi".
 1. Đăng nhập Google + đồng bộ và PWA: người dùng đã thử, chạy tốt (20/11/2026).
 2. Bước 5 đã làm ở bản 1.2. Có thể thêm sau: tải sẵn toàn bộ nét viết KanjiVG cho mọi chữ trong đề (khoảng vài MB) để học offline hoàn toàn.
 3. Điểm đảo / thống kê từng câu của bản mẫu cũ không chuyển được (bản mẫu không có id câu) — đã báo người dùng.

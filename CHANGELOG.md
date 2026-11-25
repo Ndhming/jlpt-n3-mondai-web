@@ -2,6 +2,27 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 2.0 — 25/11/2026 · Đăng nhập bắt buộc, thiết lập mục tiêu, giờ học thực (P4) (chưa lên web)
+- **Đổi cấu trúc dữ liệu → schema 2** (`progress.js`, `MIGRATIONS[1]`): thêm `profile.onboarded`, `path`, `review`, `games`, `writing`,
+  `daily.sec` / `daily.path`, settings mới (`examMonth`, `examYear`, `dailyMin`, `pathPerDay`, `showVi`, `writeHint`). Dữ liệu cũ giữ nguyên;
+  `showVi` / `writeHint` của bản 1.6–1.7 (ở `n3mondai-local`) được chép sang settings nên giờ **đồng bộ giữa các máy**.
+  Gộp từng phần mới đúng nguyên tắc (đối xứng, idempotent, kết hợp — test 40 cặp ngẫu nhiên). App cũ (1.7.1) gặp schema 2 → chỉ đọc, không ghi đè (có test).
+- **Đăng nhập Google bắt buộc** khi mở web lần đầu: hộp thoại chặn (không đóng bằng Esc / bấm ra ngoài), Chiikawa giải thích lý do.
+  Lỗi mạng / Firebase lỗi → báo tiếng Việt + "↻ Thử lại". iPhone / app đã cài: popup lỗi thì chuyển sang đăng nhập kiểu chuyển trang (redirect).
+  Máy đã có tiến độ → đăng nhập xong báo "Đã chuyển tiến độ". Đăng xuất → quay lại hộp thoại; dữ liệu máy giữ nguyên.
+  Máy đã từng đăng nhập mà mất mạng → không bị chặn, vẫn học được. Chỉ bỏ qua bước này khi `FIREBASE_CONFIG = null`.
+- **Thiết lập 4 bước** (sau khi đăng nhập, 1 lần; người dùng cũ cũng gặp, điền sẵn giá trị đang có): kỳ thi tháng 7 / 12 + năm ("Còn N ngày"),
+  phút mỗi ngày (10 / 15 / 20 / 30 / 45), số chặng lộ trình mỗi ngày (1 / 2 / 3, gợi ý để học xong trước kỳ thi ≥ 30 ngày; lộ trình 40 chặng),
+  bạn đồng hành. Có thanh tiến độ, nút Quay lại, phím Enter, phím mũi tên trong nhóm lựa chọn.
+- **Cài đặt:** mục "🎯 Mục tiêu học" lên đầu (sửa kỳ thi, phút/ngày, chặng/ngày, xem còn N ngày, nút chạy lại thiết lập), rồi "Tài khoản & đồng bộ".
+  Bỏ ô "Mục tiêu mỗi ngày (lượt)". Avatar Google trên header có alt là tên tài khoản.
+- **Giờ học thực** (`lib/studytime.js`): chỉ đếm khi tab đang hiện, ở trang làm bài / flashcard / tự viết, và có thao tác trong 60 giây gần nhất.
+  Trang chủ: thẻ "⏱️ Hôm nay" có vòng tròn phút / mục tiêu. Nhật ký: ô hoạt động 28 ngày tính theo phút. Đủ mục tiêu → chúc mừng 1 lần/ngày.
+  Chuỗi ngày học tính cả ngày chỉ học ≥ 1 phút hoặc chỉ tự viết.
+- `lib/plan.js`: ngày thi (Chủ nhật đầu tháng 7 / 12), số chặng, gợi ý nhịp. Tự viết xong chữ → ghi `writing[chữ] = { n, best }`.
+- Service worker v9 (thêm `js/lib/plan.js`, `js/lib/studytime.js`, `js/onboard.js`). `npm test` 93/93; e2e mới `tests/e2e/v2.js` + smoke + viet đạt hết.
+- Đăng nhập thật cần người dùng thử: `docs/nang-cap-2.0/CHECKLIST-2.0-dang-nhap.md`.
+
 ## 1.7.1 — 25/11/2026 · Tự viết: vừa màn hình iPhone Safari / điện thoại nhỏ (đã lên web)
 - **Lỗi (báo từ kiểm thử iOS Safari 390×664, có thanh địa chỉ):** 3 nút hàng dưới xuống 2 hàng; lúc đang viết nút "▶ Xem mẫu" bị cắt một nửa; lúc viết xong nút "Chữ tiếp →" khuất hẳn, phải cuộn trong hộp thoại mới thấy.
 - **Sửa:** màn hình ≤490px thì 3 nút chia đều 3 cột, không bao giờ xuống hàng (≤374px ẩn biểu tượng, chỉ giữ chữ); màn hình thấp ≤700px thì khung vẽ co theo chiều cao (`100svh`), tab và gợi ý gọn hơn; ≤600px khung tối thiểu 176px.

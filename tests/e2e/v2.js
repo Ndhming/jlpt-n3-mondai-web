@@ -74,6 +74,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   // 1) Máy mới, chưa đăng nhập, Firebase không tải được (mất mạng) → popup chặn + lỗi + Thử lại
   // =========================================================================
   await viewport(390, 844, true);
+  await send('Network.enable'); await send('Network.setBypassServiceWorker', { bypass: true });
   blockFirebase = true;
   check(await fresh(), 'Trang tải xong (máy mới)');
   check(await waitFor(`!!document.querySelector('#gateDialog [data-gate=retry]')`), 'Firebase lỗi → hiện "Thử lại"');
@@ -94,6 +95,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   check(await evalJs(`(() => { const r = document.querySelector('nav [data-page=practice]').getBoundingClientRect(); const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !el || !!el.closest('#gateDialog') || el === document.documentElement || !el.closest('nav'); })()`), 'Trang phía sau không bấm được (inert)');
   // Thử lại khi có mạng → nút Google bật
   blockFirebase = false;
+  await send('Network.setBypassServiceWorker', { bypass: false });
   await click('#gateDialog [data-gate=retry]');
   check(await waitFor(`(b => b && !b.disabled)(document.querySelector('#gateDialog [data-gate=signin]'))`, 15000), 'Có mạng + "Thử lại" → nút "Đăng nhập bằng Google" bấm được');
   await shot('390-sang-dangnhap');
@@ -216,6 +218,17 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await click('#gateDialog [data-gate=finish]'); await sleep(200);
   check(await evalJs(`!N3Onboard.isOpen() && N3Progress.onboarded(N3Store.bundle) && N3Store.bundle.q['m1-de01-q1'].n.dOld === 3`), 'Xong thiết lập: dữ liệu cũ còn nguyên');
   check(await evalJs(`localStorage.getItem('n3mondai-local').includes('"showVi":false')`), 'n3mondai-local cũ không bị xoá (chỉ đọc)');
+
+  // 4b) Máy đã từng đăng nhập + mất mạng (Firebase không tải được) → KHÔNG chặn, vẫn học được
+  //     (bỏ qua service worker: nó có thể đã lưu sẵn SDK Firebase → lệnh chặn mạng không có tác dụng)
+  await send('Network.enable'); await send('Network.setBypassServiceWorker', { bypass: true });
+  blockFirebase = true;
+  check(await fresh(`localStorage.setItem('n3mondai-local', JSON.stringify({ dev: 'dOff', signedIn: true })); localStorage.setItem('n3mondai-progress', JSON.stringify({ schema: 2, profile: { onboarded: [true, 5] } }))`), 'Trang tải xong (đã từng đăng nhập, mất mạng)');
+  await sleep(2500);
+  check(!(await gate()).open, 'Đã từng đăng nhập + mất mạng → không bị chặn, vẫn học được');
+  check(await evalJs(`/Mất mạng|Lỗi đồng bộ|Đang kết nối/.test(document.getElementById('cloudChip') ? document.getElementById('cloudChip').title : '')`), 'Chip đồng bộ báo trạng thái mất mạng / lỗi');
+  blockFirebase = false;
+  await send('Network.setBypassServiceWorker', { bypass: false });
 
   // =========================================================================
   // 5) Ảnh chụp: 1366×768 sáng/tối, 390×844 tối — đăng nhập, từng bước, Cài đặt, header
