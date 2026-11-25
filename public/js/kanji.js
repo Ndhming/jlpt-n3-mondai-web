@@ -91,17 +91,24 @@
   // ---------------------------------------------------------------------------
   // Ván chơi
   // ---------------------------------------------------------------------------
-  function start(kind) {
-    const s = src(), words = wordsOf(s);
+  /**
+   * Bắt đầu ván. opts (tuỳ chọn, dùng cho vòng tổng hợp của Lộ trình — js/pages/path.js):
+   *   { words, pairs, mondai, label, onDone(result), next(), nextLabel, exitLabel, exit() }
+   */
+  function start(kind, opts) {
+    const o = opts || null, s = o ? String(o.mondai) : src(), words = o && o.words ? o.words : wordsOf(s);
     stopTimer();
-    game.kind = kind; game.src = s; game.result = null; game.busy = false;
-    if (kind === 'match') game.st = G.matchCreate(G.pairsFor(words, G.MATCH_PAIRS));
-    else { game.st = G.raceCreate(G.pairsFor(words, G.RACE_PAIRS), Date.now()); game.timer = setInterval(paintClock, 100); }
+    game.kind = kind; game.src = s; game.opts = o; game.result = null; game.busy = false;
+    if (kind === 'match') game.st = G.matchCreate(G.pairsFor(words, (o && o.pairs) || G.MATCH_PAIRS));
+    else { game.st = G.raceCreate(G.pairsFor(words, (o && o.pairs) || G.RACE_PAIRS), Date.now()); game.timer = setInterval(paintClock, 100); }
+    game.entering = true;          // vừa bấm "Chơi" (kể cả từ trang Lộ trình) → không coi là "vào lại trang"
     App.navigate('kanji', kind);
+    game.entering = false;
     const first = $('#ktBoard button:not([disabled])');
     if (first) first.focus();
     App.announce(kind === 'match' ? 'Bắt đầu Ghép đôi. Chọn một thẻ bên trái rồi thẻ nối với nó bên phải.' : 'Bắt đầu Đua ghép thẻ. Đồng hồ đang chạy.');
   }
+  const label = () => (game.opts && game.opts.label) || srcLabel(game.src);
   function stopTimer() { if (game.timer) { clearInterval(game.timer); game.timer = null; } }
   const playing = () => App.page === 'kanji' && (App.param === 'match' || App.param === 'race') && game.st && !game.st.done;
 
@@ -136,8 +143,8 @@
     if (game.result) return resultView();
     if (kind === 'race' && !st.done && !game.timer) game.timer = setInterval(paintClock, 100);   // quay lại ván đang chơi
     const head = kind === 'match'
-      ? `<span class="tag">${esc(srcLabel(game.src))}</span>${hearts(st.hearts)}<span class="kt-count"><b>${st.solved}</b>/${st.pairs.length}</span>`
-      : `<span class="tag">${esc(srcLabel(game.src))}</span><span class="kt-clock" id="ktClock" aria-live="off">⏱️ ${G.fmtSec(G.raceTime(st, Date.now()))}s</span><span class="kt-count"><b>${st.pairs.length - st.left}</b>/${st.pairs.length}</span>`;
+      ? `<span class="tag">${esc(label())}</span>${hearts(st.hearts)}<span class="kt-count"><b>${st.solved}</b>/${st.pairs.length}</span>`
+      : `<span class="tag">${esc(label())}</span><span class="kt-clock" id="ktClock" aria-live="off">⏱️ ${G.fmtSec(G.raceTime(st, Date.now()))}s</span><span class="kt-count"><b>${st.pairs.length - st.left}</b>/${st.pairs.length}</span>`;
     return `<div class="stack kt-play">
       <div class="row kt-head"><h1>${kind === 'match' ? '🧩 Ghép đôi' : '⏱️ Đua ghép thẻ'}</h1>${App.button('✕ Thoát', 'kt-exit')}</div>
       <div class="row kt-bar">${head}</div>
@@ -239,7 +246,7 @@
   // ---------------------------------------------------------------------------
   function finish() {
     stopTimer();
-    const st = game.st, m = mondaiOf(game.src);
+    const st = game.st, m = game.opts && game.opts.noRecord ? null : mondaiOf(game.src);   // vòng tổng hợp (số cặp khác) không ghi kỷ lục
     const r = { kind: game.kind, record: false, exp: 0, berry: 0 };
     if (game.kind === 'match') {
       r.stars = G.matchStars(st);
@@ -260,6 +267,7 @@
     App.gainExp(r.exp);
     if (root.N3Pomo) root.N3Pomo.growTree(5);
     App.changed();
+    if (game.opts && game.opts.onDone) game.opts.onDone(r);
     r.wrong = Object.entries(st.wrong).sort((x, y) => y[1] - x[1]).map(([id]) => id).filter(id => App.db.vocab.has(id));
     game.result = r;
     App.render();
@@ -268,7 +276,7 @@
     App.announce(r.kind === 'match' ? `Xong! ${r.errors} lỗi.` : `Xong! ${G.fmtSec(r.ms)} giây.`);
   }
   function resultView() {
-    const r = game.result, c = App.crew(), m = mondaiOf(game.src);
+    const o = game.opts, r = game.result, c = App.crew(), m = mondaiOf(game.src);
     const row = m ? B().games[r.kind][m] : null;
     const main = r.kind === 'match'
       ? `<p class="kt-big">${r.errors === 0 ? 'Không sai lần nào!' : r.errors + ' lỗi'}</p>${App.starHTML(r.stars)}`
@@ -280,20 +288,20 @@
     }).join('');
     return `<div class="narrow stack kt-done">
       <section class="panel buddy" id="ktResult" tabindex="-1"><span class="face">${App.face(App.companion(), App.level())}</span>
-        <div class="stack"><h1>${r.kind === 'match' ? '🧩 Ghép đôi' : '⏱️ Đua ghép thẻ'} · ${esc(srcLabel(game.src))}</h1>
+        <div class="stack"><h1>${r.kind === 'match' ? '🧩 Ghép đôi' : '⏱️ Đua ghép thẻ'} · ${esc(label())}</h1>
           ${main}
           <p><strong>${c.name}:</strong> ${say}</p>
           <div class="loot"><span class="chip lv">+${r.exp} EXP</span>${r.berry ? `<span class="chip berry">🪙 +${r.berry} berry</span>` : ''}${r.record ? '<span class="chip">🏆 Kỷ lục mới</span>' : ''}</div>
           ${row ? `<p class="muted small">Kỷ lục Mondai ${m}: ${r.kind === 'race' ? G.fmtSec(row.bestMs) + ' giây' : row.bestErr + ' lỗi'}</p>` : ''}
         </div></section>
       ${wrong ? `<section class="panel stack"><h2>👾 Từ bị nhầm</h2><ul class="kt-wrong">${wrong}</ul></section>` : ''}
-      <div class="row">${App.button('← Luyện Kanji', 'kt-exit')}<span class="row" style="gap:8px">${r.wrong.length ? App.button('🃏 Ôn bằng flashcard', 'kt-to-flash') : ''}${App.button('🔁 Chơi lại', 'kt-play', `data-kind="${r.kind}"`, 'primary')}</span></div>
+      <div class="row">${App.button(o && o.exitLabel ? o.exitLabel : '← Luyện Kanji', 'kt-exit')}<span class="row" style="gap:8px">${r.wrong.length && !o ? App.button('🃏 Ôn bằng flashcard', 'kt-to-flash') : ''}${App.button('🔁 Chơi lại', 'kt-play', `data-kind="${r.kind}" data-again="1"`, o && o.next ? '' : 'primary')}${o && o.next ? App.button(o.nextLabel || 'Tiếp tục →', 'kt-next', '', 'primary') : ''}</span></div>
     </div>`;
   }
 
   function page() {
     // Vào lại trang từ trang khác (thanh menu) khi ván đã xong → về màn chọn; ván đang chơi dở thì chơi tiếp
-    if (document.body.dataset.page !== 'kanji' && game.result) { game.st = null; game.result = null; App.param = null; }
+    if (!game.entering && document.body.dataset.page !== 'kanji' && (game.result || game.opts)) { stopTimer(); game.st = null; game.result = null; game.opts = null; App.param = null; }
     return App.param === 'match' || App.param === 'race' ? play() : hub();
   }
 
@@ -310,9 +318,14 @@
   Object.assign(App.handlers, {
     'kanji-go': () => App.navigate('kanji', null),
     'kt-src': el => { setSrc(el.dataset.src); App.render(); const b = $(`[data-action="kt-src"][data-src="${el.dataset.src}"]`); if (b) b.focus(); },
-    'kt-play': el => start(el.dataset.kind),
+    'kt-play': el => start(el.dataset.kind, el.dataset.again ? game.opts : null),
+    'kt-next': () => { const o = game.opts; if (o && o.next) { stopTimer(); game.st = null; game.result = null; game.opts = null; o.next(); } },
     'kt-pick': el => pick(el),
-    'kt-exit': () => { stopTimer(); game.st = null; game.result = null; App.navigate('kanji', null); },
+    'kt-exit': () => {
+      const o = game.opts;
+      stopTimer(); game.st = null; game.result = null; game.opts = null;
+      if (o && o.exit) o.exit(); else App.navigate('kanji', null);
+    },
     'kt-write': el => root.N3Strokes.open(el.dataset.ch, { tab: 'write' }),
     'kt-write-batch': writeBatch,
     'kt-to-flash': () => {
@@ -330,5 +343,7 @@
   const dlg = document.getElementById('strokeDialog');
   if (dlg) dlg.addEventListener('close', () => { if (App.page === 'kanji' && !App.param) App.render(); });
 
-  root.N3Kanji = { studying: playing, _game: game, start };
+  // Thanh menu: ván của vòng tổng hợp thuộc "Lộ trình"
+  const navFor = () => (game.opts && game.st ? 'path' : null);
+  root.N3Kanji = { studying: playing, _game: game, start, navFor };
 })(typeof window !== 'undefined' ? window : globalThis);

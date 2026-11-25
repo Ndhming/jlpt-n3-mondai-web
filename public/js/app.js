@@ -84,6 +84,7 @@
     if (document.getElementById('strokeDialog').open) return !!(root.N3Strokes && root.N3Strokes._state.tab === 'write');
     if (document.getElementById('gateDialog') && document.getElementById('gateDialog').open) return false;
     if (ctx.page === 'quiz') return !!(ctx.session && !ctx.session.finished);
+    if (ctx.page === 'path') return ctx.param === 'words';   // màn "Từ mới" của Lộ trình (bản 2.2)
     if (ctx.page === 'kanji') return !!(root.N3Kanji && root.N3Kanji.studying());   // đang chơi mini game (bản 2.1)
     return ctx.page === 'flash';
   }
@@ -201,7 +202,7 @@
   function metrics() {
     const n = todayCount(), acc = accuracy();
     return `<div class="metrics">
-      <div class="panel metric metric-today"><span class="small muted">⏱️ Hôm nay</span>${todayRing()}<small class="muted">${n} lượt · ${P.dayTotals(B(), today()).w} chữ viết</small></div>
+      <div class="panel metric metric-today"><span class="small muted">⏱️ Hôm nay</span>${todayRing()}<small class="muted">${P.dayTotals(B(), today()).path}/${S().pathPerDay} chặng · ${n} lượt · ${P.dayTotals(B(), today()).w} chữ viết</small></div>
       <div class="panel metric"><span class="small muted">🔥 Chuỗi học</span><strong>${streakDays()}</strong><small class="muted">ngày liên tiếp</small></div>
       <div class="panel metric"><span class="small muted">🎯 Độ chính xác</span><strong>${acc ? acc.pct + '%' : '—'}</strong><small class="muted">trắc nghiệm</small></div>
       <div class="panel metric"><span class="small muted">🃏 Thẻ đến hạn</span><strong>${dueIds().length}</strong><small class="muted">${Object.keys(B().srs).length} thẻ trong rương</small></div>
@@ -211,7 +212,7 @@
   function home() {
     const c = crew(), next = nextIsland(), due = dueIds().length;
     const buddy = face(companion(), level()).replace('<svg ', '<svg width="64" height="64" ');
-    return `<div class="home-top"><section class="hero">
+    return `${root.N3PathPage ? root.N3PathPage.homeCard() : ''}<div class="home-top"><section class="hero">
       <div class="hero-copy"><span class="hero-tag">🏴‍☠️ HẢI TRÌNH JLPT N3 · <span lang="ja" class="jp">文字・語彙</span></span>
         <h1>Ra khơi chinh phục<br>5 hòn đảo từ vựng</h1>
         <p class="lead">Mỗi đảo là một dạng bài trong đề N3. Làm từng đề để phá đảo 3 sao, nhặt berry, nuôi bạn đồng hành lên cấp.</p>
@@ -462,7 +463,8 @@
     if (!s || s.finished) return s ? results() : practice();
     const { index, questions, run, timed, label, answers } = s, q = questions[index], answered = answers[index];
     const c = crew(), info = ctx.db.mondai[q.mondai].info;
-    const back = s.kind === 'set' || s.kind === 'random' ? `<button class="plain" data-action="island" data-mode="${s.mondai}">← Về đảo</button>` : '<button class="plain" data-action="practice">← Về bến</button>';
+    const back = s.kind === 'set' || s.kind === 'random' ? `<button class="plain" data-action="island" data-mode="${s.mondai}">← Về đảo</button>`
+      : root.N3PathPage && root.N3PathPage.owns(s) ? '<button class="plain" data-action="path-go">← Lộ trình</button>' : '<button class="plain" data-action="practice">← Về bến</button>';
     return `<div class="narrow stack">
       <div class="row">${back}<span class="row" style="gap:8px"><strong>${esc(label)}</strong>${furiButton()}${flagButton(q, true)}</span></div>
       <div class="panel"><div class="row"><strong>Câu ${index + 1}/${questions.length}</strong><span class="combo">${run >= 2 ? '🔥 Combo x' + run : 'Đúng liên tiếp: ' + run}</span>${timed ? `<strong>⏱️ <span id="clock">${timeLabel()}</span></strong>` : `<span class="small muted">+${s.exp} EXP</span>`}</div>${progress(index + (answered ? 1 : 0), questions.length, 'Tiến độ bài làm')}</div>
@@ -552,6 +554,8 @@
     }
     s.newStars = stars > prev && stars > 0;
     s.loot = s.kind === 'set' || s.kind === 'mock' ? stars * (s.kind === 'mock' ? 40 : 20) + (s.newStars ? 50 : 0) : stars * 10;
+    // Lộ trình (bản 2.2): ghi chặng / vòng ABCD tổng hợp; có thể đổi berry + "kỷ lục mới"
+    if (root.N3PathPage && root.N3PathPage.owns(s)) Object.assign(s, root.N3PathPage.onFinish(s, { pct, correct, total, stars }) || {});
     addDaily('berry', s.loot);
     if (stars === 3 && s.newStars) { addDaily('fert', 1); s.fertBonus = 1; }
     persistSession();
@@ -583,7 +587,7 @@
       ${review.length ? `<div class="panel"><h3>📌 Câu cần ôn (từ liên quan đã vào rương flashcard)</h3><ol class="list review-list">${review.map(([q, i]) => `<li>
         <p><span class="tag">Mondai ${q.mondai}</span> <span class="jp" lang="ja">${promptHTML(q, true)}</span> · <span class="muted">${answers[i] ? 'Bạn chọn ' + NUM[answers[i].choice - 1] : 'Chưa trả lời'}</span></p>
         ${viHTML(q)}${explainHTML(q)}</li>`).join('')}</ol></div>` : ''}
-      <div class="row">${button('🗺️ Về hải đồ', 'home')}${s.mondai ? button('🏝️ Về đảo', 'island', `data-mode="${s.mondai}"`) : ''}${review.length ? button('🔁 Làm lại ' + review.length + ' câu sai', 'retry', '', 'primary') : next ? button('⛵ ' + esc(next.title), 'set', `data-id="${esc(next.id)}"`, 'primary') : ''}</div></div>`;
+      ${root.N3PathPage && root.N3PathPage.owns(s) ? root.N3PathPage.resultRow(s, review.length) : `<div class="row">${button('🗺️ Về hải đồ', 'home')}${s.mondai ? button('🏝️ Về đảo', 'island', `data-mode="${s.mondai}"`) : ''}${review.length ? button('🔁 Làm lại ' + review.length + ' câu sai', 'retry', '', 'primary') : next ? button('⛵ ' + esc(next.title), 'set', `data-id="${esc(next.id)}"`, 'primary') : ''}</div>`}</div>`;
   }
 
   // ---------------------------------------------------------------------------
@@ -639,10 +643,14 @@
     if (ctx.page === 'island' && !ctx.db.mondai[ctx.param]) ctx.page = 'practice';
     // Giữ chữ đang gõ trong ô tìm kiếm khi vẽ lại
     app.innerHTML = ctx.pages[ctx.page]();
-    const active = ['quiz', 'results', 'island'].includes(ctx.page) ? 'practice' : ctx.page;
+    let active = ctx.page;
+    if (['quiz', 'results', 'island'].includes(ctx.page)) active = ctx.session && root.N3PathPage && root.N3PathPage.owns(ctx.session) ? 'path' : 'practice';
+    if (ctx.page === 'kanji' && root.N3Kanji && root.N3Kanji.navFor()) active = 'path';
     document.querySelectorAll('nav [data-page]').forEach(b => {
       if (b.dataset.page === active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
+    const more = $('#navMore');
+    if (more) more.classList.toggle('on', !!document.querySelector('#moreMenu [aria-current]'));
     if (ctx.page === 'dict' && root.N3App._dictRender) root.N3App._dictRender();
     document.body.dataset.page = ctx.page;
     if (root.N3Pomo) root.N3Pomo.paint();
@@ -745,9 +753,28 @@
       if (event.target.id === 'strokeDialog' && !root.N3Strokes.busy()) root.N3Strokes.close();
       return;
     }
+    if (el.id === 'navMore') { toggleMore(); return; }
+    if (el.closest('#moreMenu')) toggleMore(false);
     if (el.id === 'theme') { P.setSetting(B(), 'dark', !S().dark); changed(); render(); }
     else if (el.dataset.page) navigate(el.dataset.page);
     else if (ctx.handlers[el.dataset.action]) ctx.handlers[el.dataset.action](el);
+  });
+  /** Menu "☰ Thêm" ở thanh điều hướng (bản 2.2): chứa Từ điển, Pomodoro & Vườn, Nhật ký, Cài đặt khi màn hẹp */
+  function toggleMore(open) {
+    const btn = $('#navMore'), menu = $('#moreMenu');
+    if (!btn || !menu) return;
+    const on = open === undefined ? menu.hidden : open;
+    menu.hidden = !on;
+    btn.setAttribute('aria-expanded', String(on));
+    if (on) { const first = menu.querySelector('button'); if (first) first.focus(); }
+  }
+  document.addEventListener('pointerdown', event => {
+    const menu = $('#moreMenu');
+    if (menu && !menu.hidden && !event.target.closest('#moreMenu,#navMore')) toggleMore(false);
+  });
+  document.addEventListener('keydown', event => {
+    const menu = $('#moreMenu');
+    if (event.key === 'Escape' && menu && !menu.hidden) { toggleMore(false); $('#navMore').focus(); }
   });
   document.addEventListener('change', event => {
     const el = event.target;

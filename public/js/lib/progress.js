@@ -368,6 +368,30 @@
   }
 
   /**
+   * Lộ trình học (bản 2.2): xong một chặng → path[id] = { best: % cao nhất, done: lúc xong LẦN ĐẦU, runs: số lần }.
+   * Trả về true nếu là lần đầu xong chặng này.
+   */
+  function recordPath(b, id, pct, now) {
+    if (!/^[\w-]{1,40}$/.test(String(id))) return false;
+    const r = b.path[id] || (b.path[id] = {});
+    const first = !r.done;
+    r.best = Math.min(100, Math.max(r.best || 0, Math.round(Number(pct) || 0)));
+    if (first) r.done = now || Date.now();
+    r.runs = (r.runs || 0) + 1;
+    return first;
+  }
+  const REVIEW_ROUNDS = ['match', 'abcd', 'race'];
+  /** Chơi tổng hợp Mondai m: ghi lúc xong vòng ('match' | 'abcd' | 'race'). Trả về true khi vừa đủ cả 3 vòng (lần đầu chinh phục). */
+  function recordReview(b, mondai, round, now) {
+    const m = String(mondai);
+    if (!/^[1-5]$/.test(m) || !REVIEW_ROUNDS.includes(round)) return false;
+    const r = b.review[m] || (b.review[m] = {});
+    const before = REVIEW_ROUNDS.every(k => r[k]);
+    r[round] = Math.max(r[round] || 0, now || Date.now());
+    return !before && REVIEW_ROUNDS.every(k => r[k]);
+  }
+
+  /**
    * Kỷ lục mini game theo Mondai (bản 2.1): 'race' → bestMs (ms, nhỏ hơn là tốt), 'match' → bestErr (số lỗi, 0 hợp lệ).
    * Trả về true khi là kỷ lục mới (kể cả lần đầu).
    */
@@ -495,7 +519,7 @@
 
   const api = {
     SCHEMA, MIGRATIONS, TREE_GOAL, FERT_START, DEFAULT_SETTINGS, DAILY_FIELDS, WRITE_HINTS,
-    empty, normalize, migrate, merge, addDaily, recordAnswer, setFlag, recordRun, setSetting, setPref, setOnboarded, onboarded, recordWriting, recordGame,
+    empty, normalize, migrate, merge, addDaily, recordAnswer, setFlag, recordRun, setSetting, setPref, setOnboarded, onboarded, recordWriting, recordGame, recordPath, recordReview, REVIEW_ROUNDS,
     totals, dayTotals, activity, activeDays, qStats, best, fromLegacy, fitSize
   };
   root.N3Progress = api;

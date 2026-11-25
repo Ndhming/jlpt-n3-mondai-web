@@ -91,6 +91,14 @@ Ba vòng nối tiếp, dùng toàn bộ từ đã gặp của Mondai đó:
 3. **Đua ghép thẻ** (mini game 2) — 6 cặp, tính giờ.
 Hoàn thành cả 3 vòng → Mondai được đánh dấu "🏁 Đã chinh phục" trên lộ trình. Mỗi vòng cũng chơi riêng được từ trang Lộ trình.
 
+### 3.4 Thực tế đã làm (bản 2.2) — khác thiết kế ở trên
+- Sau 20 câu vẫn có **màn kết quả** (điểm, câu sai) rồi mới tới "📖 Học từ của chặng" → màn chuyển tiếp "Chơi tiếp chặng k+1!".
+- Khoá: chặng đầu Mondai m+1 mở khi **xong hết chặng** Mondai m (không bắt buộc chinh phục); nút "Học tiếp" vẫn đưa tới chơi tổng hợp trước.
+- Vòng tổng hợp chơi ở trang Kanji (dùng lại game) nhưng **không ghi kỷ lục** game thường (số cặp khác). Chinh phục: +50 EXP, +50 berry.
+- Thưởng chặng: berry = sao × 20 (+30 lần đầu xong); cây +10 lần đầu. "Đã nhớ" ở màn từ mới = ôn SRS đúng (+3 EXP).
+- Thanh menu còn 6 mục ở **mọi cỡ màn**: Hải đồ · Lộ trình · Luyện tập · Flashcard · Kanji · ☰ Thêm (Từ điển, Pomodoro & Vườn, Nhật ký, Cài đặt) —
+  8 mục không vừa header kể cả màn rộng.
+
 ## 4. Hai mini game (tính năng F)
 
 Loại cặp theo Mondai (dùng chung cho cả 2 game):

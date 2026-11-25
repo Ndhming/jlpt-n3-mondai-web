@@ -2,6 +2,20 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 2.2 — 25/11/2026 · "🧭 Lộ trình học" (P6) (chưa lên web)
+- **Lối học chính mới** `js/pages/path.js` + logic thuần `js/lib/path.js` (test `tests/path.test.js`): 40 chặng 20 câu từ đề bài tập
+  (M1 10 · M2 7 · M3 13 · M4 5 · M5 5; id ổn định `p-m1-01`…, không lưu cấu trúc chặng vào dữ liệu).
+- Vòng học: **làm 20 câu** (xáo 1 lần, "Làm tiếp?" đúng câu khi tải lại) → kết quả → **📖 học từ của chặng** (từ trả lời sai lên trước, nhãn
+  "Bạn vừa sai"; lật thẻ, ♪, ✍️; "Đã nhớ" vào rương flashcard, "Chưa nhớ" xuống cuối hàng, "Bỏ qua, học sau") → màn chuyển tiếp của bạn đồng hành → chặng sau.
+  Xong chặng lần đầu: `path[id]`, `daily.path` +1, berry, cây; chặng sau mở (hiệu ứng mở khoá).
+- **Chơi tổng hợp** sau khi xong hết chặng một Mondai: Ghép đôi 15 cặp → Trắc nghiệm 10 câu đề dự đoán → Đua ghép 6 cặp; đủ 3 vòng → **🏁 Đã chinh phục**
+  (+50 EXP, +50 berry), sang Mondai sau. Hết 5 Mondai → gợi ý Thi thử. Mỗi vòng chơi lại được.
+- Trang **Lộ trình**: "Tiếp theo" + nút "▶ Học tiếp lộ trình", thẻ hôm nay (chặng / phút), 5 khối Mondai với chuỗi nút chặng (⭐ % / ▶ đang học / 🔒 khoá).
+- **Trang chủ**: thẻ "🧭 Lộ trình học" lên đầu (Mondai x · Chặng y/z, hôm nay chặng / phút / thẻ đến hạn); thẻ "⏱️ Hôm nay" có số chặng.
+- **Thanh menu 6 mục** (mọi cỡ màn): Hải đồ · Lộ trình · Luyện tập · Flashcard · Kanji · **☰ Thêm** (Từ điển, Pomodoro & Vườn, Nhật ký, Cài đặt).
+- Chế độ làm đề theo đảo và thi thử **giữ nguyên**. Không đổi cấu trúc dữ liệu (path / review đã có từ schema 2); thêm `progress.recordPath`, `recordReview`.
+- Service worker v12. `npm test` 105/105; e2e mới `tests/e2e/path.js` + smoke + viet + v2 + kanji đạt hết.
+
 ## 2.1.1 — 25/11/2026 · Tinh chỉnh, lọc code thừa và tổ chức lại mã nguồn (Gemini 4 Neon; Claude commit hộ)
 - **Tách `public/js/app.js` (1.168 → ~800 dòng):** tách trang **Flashcard & Từ điển** sang `public/js/pages/flash-dict.js` và trang **Nhật ký & Cài đặt** sang `public/js/pages/stats-settings.js` (đăng ký vào `N3App.pages` / `N3App.handlers` đồng nhất với `pomo.js` và `kanji.js`).
 - **Lọc code thừa trong `app.js`:** bỏ nhánh xử lý `data-local` (không còn công tắc nào dùng sau bản 2.0) và `setting="goal"` (đã bỏ khỏi giao diện Cài đặt từ 2.0).

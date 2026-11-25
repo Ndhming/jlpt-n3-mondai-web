@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/kanji.css">
+<link rel="stylesheet" href="css/path.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -24,12 +25,17 @@
 <button class="brand" data-page="home" aria-label="Chiikawa Hải Trình N3, về hải đồ"><span class="avatar" id="brandFace"></span><span><strong>Hải Trình N3</strong><small><span lang="ja" class="jp">文字・語彙</span> · JLPT N3</small></span></button>
 <nav aria-label="Điều hướng chính">
 <button data-page="home"><span class="nav-icon" aria-hidden="true">🗺️</span>Hải đồ</button>
+<button data-page="path"><span class="nav-icon" aria-hidden="true">🧭</span>Lộ trình</button>
 <button data-page="practice"><span class="nav-icon" aria-hidden="true">⚔️</span>Luyện tập</button>
 <button data-page="flash"><span class="nav-icon" aria-hidden="true">🃏</span>Flashcard</button>
 <button data-page="kanji"><span class="nav-icon" aria-hidden="true">✍️</span>Kanji</button>
-<button data-page="dict"><span class="nav-icon" aria-hidden="true">🔎</span>Từ điển</button>
-<button data-page="garden" class="nav-pomo"><span class="nav-icon" aria-hidden="true">🍅</span>Pomodoro<span class="nav-long"> &amp; Vườn</span></button>
-<button data-page="stats"><span class="nav-icon" aria-hidden="true">📜</span>Nhật ký</button>
+<div class="nav-more-wrap"><button id="navMore" aria-expanded="false" aria-controls="moreMenu" aria-haspopup="true"><span class="nav-icon" aria-hidden="true">☰</span>Thêm</button>
+<div id="moreMenu" class="more-menu" hidden role="group" aria-label="Mục khác">
+<button data-page="dict"><span aria-hidden="true">🔎</span> Từ điển</button>
+<button data-page="garden" class="nav-pomo"><span aria-hidden="true">🍅</span> Pomodoro &amp; Vườn</button>
+<button data-page="stats"><span aria-hidden="true">📜</span> Nhật ký</button>
+<button data-page="settings"><span aria-hidden="true">⚙️</span> Cài đặt</button>
+</div></div>
 </nav>
 <div class="hud" id="hud"></div>
 </div></header>
@@ -76,6 +82,7 @@
 <script src="js/lib/plan.js"></script>
 <script src="js/lib/studytime.js"></script>
 <script src="js/lib/games.js"></script>
+<script src="js/lib/path.js"></script>
 <script src="js/art.js"></script>
 <script src="js/data.js"></script>
 <script src="js/store.js"></script>
@@ -85,6 +92,7 @@
 <script src="js/pages/stats-settings.js"></script>
 <script src="js/pomo.js"></script>
 <script src="js/kanji.js"></script>
+<script src="js/pages/path.js"></script>
 <script src="js/firebase-config.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/onboard.js"></script>
