@@ -5,7 +5,7 @@
 
 ## Trạng thái hiện tại
 - **Phiên bản trên web:** **2.0** (25/11/2026: đăng nhập bắt buộc, thiết lập mục tiêu, giờ học thực, schema 2) — https://jlpt-n3-mondai.web.app (đã deploy 25/11/2026). Bản **2.1** (Luyện Kanji) + **2.1.1** (tinh chỉnh & tổ chức lại mã nguồn) đã xong ở máy, **chưa deploy**.
-- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 (đã deploy 25/11/2026), P5 = bản 2.1 trang "✍️ Luyện Kanji" + 2.1.1 tinh chỉnh của Gemini (đã deploy 25/11/2026), P6 = bản 2.2 "🧭 Lộ trình học" (xong, **chưa deploy**). Kế hoạch 2.0 đã làm hết P1→P6.
+- **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 (đã deploy 25/11/2026), P5 = bản 2.1 trang "✍️ Luyện Kanji" + 2.1.1 tinh chỉnh của Gemini (đã deploy 25/11/2026), P6 = bản 2.2 "🧭 Lộ trình học" (đã deploy 25/11/2026). Kế hoạch 2.0 đã làm hết P1→P6.
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
@@ -23,17 +23,19 @@
 | Gemini 4 Neon | 25/11/2026 | `public/css/app.css`: header `z-index:6`, `.toast` trên điện thoại nằm trên thanh nav (≤900px) — đã xác nhận & gộp vào bản 2.1.1 | xong |
 | Claude Opus 5.5 | 25/11/2026 | 2.1 Luyện Kanji: `public/js/kanji.js`, `public/js/lib/games.js`, `public/css/kanji.css` (mới), `app.js` (studying, nav), `index.html`, `sw.js`, `progress.js` (recordGame), `tests/games.test.js`, `tests/e2e/kanji.js`, `package.json` (e2e) — **không sửa `app.css`** | xong, đã deploy 25/11/2026 |
 | Gemini 4 Neon | 25/11/2026 | 2.1.1 Tinh chỉnh & tổ chức lại: tách `public/js/pages/flash-dict.js`, `public/js/pages/stats-settings.js` từ `app.js`, gom responsive `app.css`, thêm `tests/e2e/lib/cdp.js`, `index.html`, `sw.js` v11 | xong, đã deploy 25/11/2026 (cùng lần 2.1), đã commit `2149b6d` (Claude commit hộ) |
-| Claude Opus 5.5 | 25/11/2026 | 2.2 (P6) Lộ trình học: `public/js/lib/path.js`, `public/js/pages/path.js`, `public/css/path.css` (mới), `app.js` (finish/results/nav/trang chủ), `kanji.js` (game cho vòng tổng hợp), `progress.js` (recordPath/recordReview), `index.html` (menu "Thêm"), `sw.js` v12, `tests/path.test.js`, `tests/e2e/path.js`, `package.json`, `README.md`, `docs/nang-cap-2.0/00-FLOW.md` (mục 3.4) | xong, đã commit, **chưa deploy** |
+| Claude Opus 5.5 | 25/11/2026 | 2.2 (P6) Lộ trình học: `public/js/lib/path.js`, `public/js/pages/path.js`, `public/css/path.css` (mới), `app.js` (finish/results/nav/trang chủ), `kanji.js` (game cho vòng tổng hợp), `progress.js` (recordPath/recordReview), `index.html` (menu "Thêm"), `sw.js` v12, `tests/path.test.js`, `tests/e2e/path.js`, `package.json`, `README.md`, `docs/nang-cap-2.0/00-FLOW.md` (mục 3.4) | xong, đã deploy 25/11/2026 |
+| Gemini 4 Neon | 25/11/2026 | Ghép đôi 2 lượt × 5 cặp: `public/js/lib/games.js`, `public/js/kanji.js`, `tests/games.test.js`, `tests/e2e/kanji.js` | xong, đã deploy 25/11/2026 (cùng lần 2.2), Claude commit hộ |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
 
-### 2.2 (xong, chưa lên web) — 25/11/2026 · P6 "🧭 Lộ trình học" (Claude Opus 5.5)
+### 2.2 (đã lên web 25/11/2026) — 25/11/2026 · P6 "🧭 Lộ trình học" (Claude Opus 5.5)
 - Người dùng: "tiếp tục P6". Sao lưu `_backup/v2.1.1-truoc-lo-trinh-2026-11-25/`.
 - `lib/path.js`: buildPath / status / todayPlan / wordQueue / mondaiVocab / reviewQuestions. `pages/path.js` (`N3PathPage`): trang 'path'
   (param null = bản đồ, 'words', 'next', 'review'); app.js gọi `N3PathPage.owns(s) / onFinish / resultRow / homeCard` (phiên kind 'path', 'path-abcd';
   setId = id chặng hoặc 'review-m1'). Vòng game dùng `N3Kanji.start(kind, opts)` (opts: words, pairs, label, onDone, next, exit, noRecord).
 - Khác thiết kế: ghi ở `00-FLOW.md` mục 3.4 (màn kết quả trước từ mới; M sau mở khi xong hết chặng M trước; menu 6 mục ở mọi cỡ màn).
 - Thanh menu: thử để 8 mục ở màn rộng → header tràn 42–122px (khung header cố định) → luôn dùng "☰ Thêm".
+- Deploy 25/11/2026 (kèm thay đổi Ghép đôi 2 lượt của Gemini): trang thật sw v12, smoke / viet / v2 / kanji / path đạt.
 - Chưa làm: "Ôn câu hay sai" theo chặng; đồng bộ màn từ mới giữa các máy (chỉ trong bộ nhớ).
 
 ### Quy trình — 25/11/2026 (Claude Opus 5.5)

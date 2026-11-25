@@ -2,7 +2,7 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## 2.2 — 25/11/2026 · "🧭 Lộ trình học" (P6) (chưa lên web)
+## 2.2 — 25/11/2026 · "🧭 Lộ trình học" (P6)
 - **Lối học chính mới** `js/pages/path.js` + logic thuần `js/lib/path.js` (test `tests/path.test.js`): 40 chặng 20 câu từ đề bài tập
   (M1 10 · M2 7 · M3 13 · M4 5 · M5 5; id ổn định `p-m1-01`…, không lưu cấu trúc chặng vào dữ liệu).
 - Vòng học: **làm 20 câu** (xáo 1 lần, "Làm tiếp?" đúng câu khi tải lại) → kết quả → **📖 học từ của chặng** (từ trả lời sai lên trước, nhãn
