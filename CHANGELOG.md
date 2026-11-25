@@ -2,7 +2,7 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## 2.3 — 25/11/2026 · Lộ trình: học từ trước, rồi ôn bằng mini game tự chọn và câu hỏi (chưa lên web)
+## 2.3 — 25/11/2026 · Lộ trình: học từ trước, rồi ôn bằng mini game tự chọn và câu hỏi
 - Người dùng muốn **đẩy flashcard lên trước câu hỏi**: đọc hết từ của chặng rồi mới "đúc" lại bằng câu hỏi và mini game, được **tự chọn mini game**.
 - Mỗi chặng có **màn 3 bước** (đánh dấu ✓, bước đang tới lượt viền hồng, Chiikawa nhắc việc tiếp):
   ① **📖 Học từ** — lật thẻ (Đã nhớ → rương flashcard, Chưa nhớ → cuối hàng) hoặc **📋 xem cả danh sách**; từ của câu bạn **từng trả lời sai** lên trước (nhãn "Từng sai").
