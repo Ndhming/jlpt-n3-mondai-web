@@ -26,3 +26,10 @@ Người dùng nói tiếng Việt — trả lời, bình luận code và chữ 
 - `n3-mondai-web-dev` — quy trình làm việc của project này.
 - `viet-nhu-nguoi` — viết / dịch tiếng Việt tự nhiên (bên thứ ba, MIT, github.com/anhnx000/viet-nhu-nguoi; tải 23/11/2026).
   Dùng khi dịch câu đề hoặc viết chữ giao diện. Script Python của nó cần `python3` (máy này chưa cài).
+- `archify` — vẽ sơ đồ kiến trúc / luồng / ERD… thành HTML tương tác (bên thứ ba, Apache-2.0,
+  github.com/tt-a1i/archify @62f3a99; tải 25/11/2026). Cần Node ≥18. Tắt kiểm tra bản mới: `ARCHIFY_UPDATE_CHECK_DISABLED=1`.
+  Lưu ý: mặc định nó **tự làm trang explainer** cho câu trả lời phức tạp — muốn chỉ làm khi được yêu cầu thì thêm dòng `[archify explainer: on-demand]`.
+- `floorplan` — vẽ bản đồ codebase (thư mục, module, route) ra `floorplan/index.html` (bên thứ ba, MIT,
+  github.com/haydenschmitty/floorplan @94f81b4; tải 25/11/2026). Có form đăng ký email waitlist (chỉ gửi khi bấm) — tắt bằng `FLOORPLAN_NO_PROMPTS=1`.
+- `playwright-skill` — tự động hoá trình duyệt / chụp ảnh / test giao diện bằng Playwright (bên thứ ba, MIT, tác giả lackeyjb, v5.0.0;
+  tải 25/11/2026). Cần Node ≥20; `node_modules/` của nó đã gitignore. E2E chính của project vẫn là `npm run e2e` (Edge headless).

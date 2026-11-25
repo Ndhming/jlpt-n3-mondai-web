@@ -6,3 +6,7 @@ tai-nguyen/
 *.msi
 *.exe
 ~$*
+
+# Local agent junction (points to .claude/skills)
+.agents/
+
