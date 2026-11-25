@@ -15,6 +15,10 @@ Người dùng nói tiếng Việt và muốn câu trả lời bằng tiếng Vi
 
 ## Quy tắc bắt buộc (mang từ project cũ)
 - **Chỉ sửa file khi người dùng đồng ý.** Thấy lỗi nghi ngờ thì mô tả trước, chờ đồng ý rồi mới sửa.
+- **Nhiều chat / AI cùng làm (Claude, Gemini…)**: mỗi chat sửa phần nào thì ghi lại trong `PHIEN_GAN_NHAT.md`
+  (mục phiên bản đang làm hoặc "Đang sửa dở"): tên chat (vd "Claude Opus 5.5", "Gemini 4 Neon"), ngày, file / phần đã sửa, trạng thái
+  (đang làm / xong / đã commit). Đầu phiên thấy `git status` có thay đổi lạ trong `public/` → hỏi người dùng, **không tự bỏ, không tự commit,
+  không deploy** khi phần đó chưa được chat kia báo xong. Commit chỉ gồm file của chính mình (`git add <file>` cụ thể, không `git add -A`).
 - **Sao lưu trước thay đổi lớn**: `_backup/vN-<mô-tả>-<ngày>/` kèm README cách quay lại. Không sửa / xoá `_backup/`.
 - **`tai-nguyen/` riêng tư**: không vào Git (đã gitignore), không lên web. Chỉ dữ liệu đã chọn được build sang `public/data/`.
 - **Mọi thứ trong `public/` đều công khai.** Không để ghi chú riêng / file nháp ở đây.

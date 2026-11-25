@@ -13,7 +13,35 @@
 - **Dữ liệu:** `npm run data` → phiên bản dữ liệu `f50abee030` (có q.vi cho 1.272 câu); progress bundle schema 1 (`n3mondai-progress`).
 - **P2 (bản 1.6) xong, đã deploy:** 25/11/2026 người dùng duyệt đủ 1.272/1.272 câu (sửa 119 câu) → `npm run dich:nhap` + `npm run data` (phiên bản dữ liệu `f50abee030`).
 
+## Đang sửa dở (chat nào sửa phần nào)
+| Chat | Ngày | File / phần | Trạng thái |
+|---|---|---|---|
+| Gemini 4 Neon | 25/11/2026 | `public/css/app.css` (giao diện điện thoại: header ≤490px, ô nhập 16px, hero, nút Pomodoro nổi, vùng bấm checkbox, ẩn `.kbd-hint` trên cảm ứng), `public/js/app.js` (bọc dòng phím tắt trong `.kbd-hint`) | đang làm, chưa commit — chưa deploy 1.6.1 cho tới khi xong |
+| Claude Opus 5.5 | 25/11/2026 | P3 phần logic: `public/js/lib/stroke-match.js`, `tests/stroke-match.test.js`, `tests/fixtures/kanjivg/`, `scripts/tai-kanjivg-fixture.js` | phần logic xong, đã commit; phần giao diện (`strokes.js`, CSS, sw) chưa làm — chờ Gemini xong `app.css`/`app.js` |
+
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### 1.7 (đang làm) — 25/11/2026 · P3 phần logic: chấm nét tự viết (Claude Opus 5.5)
+- Người dùng đồng ý: commit skill mới → P3 logic trước; chưa deploy 1.6.1 vì Gemini 4 Neon đang sửa `app.css`/`app.js`.
+- Thêm quy tắc vào skill: chat nào sửa phần nào ghi vào bảng "Đang sửa dở"; thay đổi lạ trong `public/` → hỏi, không tự bỏ / commit / deploy.
+- `public/js/lib/stroke-match.js` (UMD `N3StrokeMatch`): `pathToPoints` (M L H V C S Q T Z, hoa/thường), `resample`, `matchStroke`
+  (lý do vi-tri / huong / hinh-dang / qua-ngan; ngưỡng ở `NGUONG`, nét ngắn < 20% khung dùng ngưỡng nới), `matchInKanji`
+  (thêm kiểm tra thứ tự: nét giống hẳn một nét chưa tới lượt → sai, trả `giongNet`), `stars`.
+  Chưa nạp vào index.html / sw.js (làm cùng phần giao diện).
+- Fixture: `node scripts/tai-kanjivg-fixture.js` tải 1 lần 20 chữ → `tests/fixtures/kanjivg/*.json` (chỉ thuộc tính d, CC BY-SA 3.0).
+- Thử trên 160 nét: tự khớp 160/160, nhiễu ±3 800/800, ngược hướng & lệch chỗ từ chối hết, vẽ nét chưa tới lượt 0/723 lọt.
+  `npm test` 79/79.
+
+### 1.6.2 (chưa lên web) — 25/11/2026 · Kiểm thử QA đa nền tảng (PC / Android / iOS WebKit) & sửa lỗi giao diện
+- Chạy kiểm thử tự động Playwright (`playwright-skill`) trên bản web thật cho 3 môi trường PC (1440×900), Android (Pixel 7 · 412×915) và iOS (iPhone 14 WebKit · 390×844), phát hiện và sửa 8 lỗi giao diện/UX:
+  - Hết tràn ngang 8–11px ở header iOS 390px và màn hình hẹp 360px (không còn cắt nút Dark mode).
+  - Ẩn `.pomo-fab` trên trang `home` (tránh đè thẻ Pomodoro), thu gọn FAB & chừa đệm đáy trên mobile.
+  - Sửa tab `Pomodoro` ở thanh điều hướng đáy bị nhảy sang nằm ngang khi đồng hồ đang chạy.
+  - Đặt `font-size: 16px` cho `input`/`select` trên mobile để chống iOS Safari tự zoom.
+  - Chừa khoảng dưới trong Hero banner mobile để 2 nút không đè lên hình thuyền Chiikawa.
+  - Ẩn gợi ý phím tắt PC trên thiết bị cảm ứng (`.kbd-hint`), sửa chữ `N3` rớt dòng ở `.brand small` trên PC, mở rộng vùng chạm checkbox Pomodoro lên `44px`.
+- Service worker v6 (`public/sw.js`). Kiểm thử lại đạt `npm test` 65/65 và Playwright đạt 0 lỗi console / 0px tràn ngang trên cả 4 cấu hình (PC, Android 412px, Android 360px, iOS WebKit 390px).
+- Đợi người dùng chạy `npm run deploy` để đưa 1.6.1 + 1.6.2 lên web.
 
 ### 1.6.1 (chưa lên web) — 25/11/2026 · Dòng dịch câu nổi bật
 - Người dùng: bỏ "VN", ghi "Dịch câu", nổi bật hơn (in đậm, mũi tên). → khung hồng nhạt + nhãn "Dịch câu →" + chữ đậm. sw v5, e2e đạt hết.
