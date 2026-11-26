@@ -2,7 +2,7 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## 2.4.1 — 26/11/2026 · Album ở các trang khác (chưa lên web)
+## 2.4.1 — 26/11/2026 · Album ở các trang khác (đã lên web)
 - **Bảng chọn album dùng chung** (`js/album-picker.js` + hộp thoại `#albumDialog`): danh sách album có dấu tích + ô "+ Album mới" (thêm luôn các từ).
   1 từ → bấm album để thêm / gỡ; nhiều từ → bấm album để thêm các từ còn thiếu (không gỡ hàng loạt). Thêm vào album vẫn **không** tạo thẻ SRS.
   Phím bấm trong hộp thoại không lọt xuống trang (1–4 không trả lời câu, phím cách không lật thẻ).
