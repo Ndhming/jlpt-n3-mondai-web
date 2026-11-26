@@ -466,6 +466,7 @@
     const actions = [button('♪ Nghe', 'say', `data-say="${esc(say)}"`, 'ghost'),
       strokes ? button('✍️ Nét viết', 'strokes', `data-word="${esc(strokes)}"`, 'ghost') : '',
       v && !B().srs[v.id] ? button('🃏 Vào rương', 'add', `data-id="${esc(v.id)}"`, 'ghost') : '',
+      v && root.N3AlbumPicker ? root.N3AlbumPicker.wordButton(v.id, 'ghost') : '',
       ctx.page === 'results' ? flagButton(q) : ''].join('');
     return body + `<div class="row explain-actions">${actions}</div>`;
   }
@@ -581,6 +582,12 @@
     return list[i + 1] || null;
   }
 
+  /** Kết quả bài: lưu từ của các câu sai vào album (bản 2.4.1) */
+  function wrongAlbumButton(s, review) {
+    const ids = [...new Set(review.map(([q]) => q.vocab).filter(id => id && ctx.db.vocab.has(id)))];
+    if (!ids.length || !root.N3AlbumPicker) return '';
+    return root.N3AlbumPicker.listButton(`📁 Lưu ${ids.length} từ sai vào album`, ids, 'Từ sai · ' + s.label);
+  }
   function results() {
     const s = ctx.session;
     const { questions, answers, best, expired, host } = s;
@@ -596,7 +603,7 @@
         <div class="loot"><span class="chip lv">+${s.exp} EXP</span><span class="chip berry">🪙 +${s.loot} berry</span>${s.newStars ? '<span class="chip">⭐ Kỷ lục mới</span>' : ''}${s.fertBonus ? '<span class="chip">🧴 +1 phân bón</span>' : ''}</div>
         <p class="small muted">${pct}% chính xác · Combo dài nhất: ${best} · Chưa trả lời: ${questions.length - answered} · ${fmtMin(s.ms || 0)}${s.setId && setBest(s.setId) != null ? ' · Cao nhất của đề: ' + setBest(s.setId) + '%' : ''}</p>
       </div>
-      ${review.length ? `<div class="panel"><h3>📌 Câu cần ôn (từ liên quan đã vào rương flashcard)</h3><ol class="list review-list">${review.map(([q, i]) => `<li>
+      ${review.length ? `<div class="panel"><div class="row review-head"><h3>📌 Câu cần ôn (từ liên quan đã vào rương flashcard)</h3>${wrongAlbumButton(s, review)}</div><ol class="list review-list">${review.map(([q, i]) => `<li>
         <p><span class="tag">Mondai ${q.mondai}</span> <span class="jp" lang="ja">${promptHTML(q, true)}</span> · <span class="muted">${answers[i] ? 'Bạn chọn ' + NUM[answers[i].choice - 1] : 'Chưa trả lời'}</span></p>
         ${viHTML(q)}${explainHTML(q)}</li>`).join('')}</ol></div>` : ''}
       ${root.N3PathPage && root.N3PathPage.owns(s) ? root.N3PathPage.resultRow(s, review.length) : `<div class="row">${button('🗺️ Về hải đồ', 'home')}${s.mondai ? button('🏝️ Về đảo', 'island', `data-mode="${s.mondai}"`) : ''}${review.length ? button('🔁 Làm lại ' + review.length + ' câu sai', 'retry', '', 'primary') : next ? button('⛵ ' + esc(next.title), 'set', `data-id="${esc(next.id)}"`, 'primary') : ''}</div>`}</div>`;

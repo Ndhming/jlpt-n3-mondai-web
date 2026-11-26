@@ -244,7 +244,7 @@
     const head = `<div class="row"><button class="plain" data-action="path-stage" data-id="${esc(w.stageId)}">← Chặng</button><strong>📖 Học từ · ${esc(stageLabel(st))}</strong></div>${tabs}`;
     if (w.list) {
       return `<div class="narrow stack path-words">${head}${listHTML(w)}
-        <div class="row">${App.button('🃏 Lật thẻ từng từ', 'path-wmode', 'data-list="0"')}${App.button('✓ Đã đọc hết → Ôn tập', 'path-wdone', '', 'primary')}</div></div>`;
+        <div class="row">${App.button('🃏 Lật thẻ từng từ', 'path-wmode', 'data-list="0"')}${root.N3AlbumPicker.listButton('📁 Lưu thành album', w.all.map(x => x.id), `Mondai ${st.mondai} · Chặng ${st.index + 1}`)}${App.button('✓ Đã đọc hết → Ôn tập', 'path-wdone', '', 'primary')}</div></div>`;
     }
     if (!w.queue.length) { wordsDone(); return ''; }
     const cur = w.queue[0], word = App.db.vocab.get(cur.id), card = B().srs[cur.id];

@@ -310,7 +310,7 @@
         const when = [...(w.years || []), ...(w.periods || [])].join(', ');
         return `<article class="panel entry m${w.mondai}"><div class="row"><div><span class="tag">Mondai ${w.mondai}</span>${when ? ` <span class="small muted">${esc(when)}</span>` : ''}${w.tags ? ` <span class="small muted">· ${esc(w.tags.join(', '))}</span>` : ''}
           <h2>${H.wordRuby(w.kanji, w.reading, 'head')}</h2><p class="muted">${esc(w.romaji)}</p></div>
-          <div class="row" style="gap:6px">${App.button('♪', 'say', `data-say="${esc(H.kanaOf(w))}" aria-label="Phát âm"`)}${H.hasKanji(w.kanji) ? App.button('👀 Nét viết', 'strokes', `data-word="${esc(w.kanji)}"`) + App.button('✍️ Tự viết', 'strokes', `data-word="${esc(w.kanji)}" data-tab="write"`) : ''}${App.button(card ? H.SRS_BADGE[SRS.badge(card)] : '+ Vào rương', 'add', `data-id="${esc(w.id)}" ${card ? 'disabled' : ''}`)}</div></div>
+          <div class="row" style="gap:6px">${App.button('♪', 'say', `data-say="${esc(H.kanaOf(w))}" aria-label="Phát âm"`)}${H.hasKanji(w.kanji) ? App.button('👀 Nét viết', 'strokes', `data-word="${esc(w.kanji)}"`) + App.button('✍️ Tự viết', 'strokes', `data-word="${esc(w.kanji)}" data-tab="write"`) : ''}${App.button(card ? H.SRS_BADGE[SRS.badge(card)] : '+ Vào rương', 'add', `data-id="${esc(w.id)}" ${card ? 'disabled' : ''}`)}${root.N3AlbumPicker.wordButton(w.id)}</div></div>
           <p><strong>${esc(w.hanViet)}</strong>${w.hanViet ? ' · ' : ''}${esc(w.meaning)}</p>
           ${w.synonym ? `<p>${H.synonymHTML(w.synonym)}</p>` : ''}
           ${(w.examples || []).map(ex => `<p class="jp example" lang="ja">${H.ruby(ex.ja)}</p>${ex.vi ? `<p class="muted">${esc(ex.vi)}</p>` : ''}`).join('')}</article>`;

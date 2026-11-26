@@ -3,13 +3,13 @@
  * Logic thuần ở lib/games.js; hộp thoại viết dùng lại js/strokes.js (N3Strokes.open). Nút ✍️ sau phần đáp án vẫn giữ ở app.js.
  *
  * ctx.param của trang 'kanji': null = màn chọn · 'match' = Ghép đôi · 'race' = Đua ghép thẻ.
- * Nguồn từ (Mondai 1–5 hoặc rương flashcard) lưu theo máy ở Store.local.kanjiSrc.
+ * Nguồn từ (Mondai 1–5, rương flashcard hoặc album "album:<id>" — bản 2.4.1) lưu theo máy ở Store.local.kanjiSrc.
  * Kỷ lục chỉ ghi khi nguồn là một Mondai (bundle.games.{match,race}[mondai]).
  */
 (function (root) {
   'use strict';
 
-  const U = root.N3Util, G = root.N3Games, P = root.N3Progress, SRS = root.N3SRS, App = root.N3App, Store = root.N3Store;
+  const U = root.N3Util, AL = root.N3Albums, G = root.N3Games, P = root.N3Progress, SRS = root.N3SRS, App = root.N3App, Store = root.N3Store;
   const { esc } = U;
   const $ = s => document.querySelector(s);
   const B = () => Store.bundle;
@@ -24,23 +24,27 @@
   // ---------------------------------------------------------------------------
   // Nguồn từ
   // ---------------------------------------------------------------------------
-  const src = () => { const s = Store.local.kanjiSrc; return s === 'srs' || /^[1-5]$/.test(s) ? s : '1'; };
+  const albumOf = s => (typeof s === 'string' && s.startsWith('album:') ? AL.get(B().albums, s.slice(6)) : null);
+  // Album đã xoá (kể cả từ thiết bị khác) → về Mondai 1
+  const src = () => { const s = Store.local.kanjiSrc; return s === 'srs' || /^[1-5]$/.test(s) || albumOf(s) ? s : '1'; };
   function setSrc(s) { Store.local.kanjiSrc = s; Store.saveLocal(); }
   function wordsOf(s) {
-    const db = App.db;
+    const db = App.db, a = albumOf(s);
     if (s === 'srs') return Object.keys(B().srs).filter(id => db.vocab.has(id)).map(id => db.vocab.get(id));
+    if (a) return AL.activeIds(a).filter(id => db.vocab.has(id)).map(id => db.vocab.get(id));
     return db.mondai[Number(s)].vocab;
   }
-  const srcLabel = s => (s === 'srs' ? '🃏 Rương flashcard' : 'Mondai ' + s);
-  const mondaiOf = s => (s === 'srs' ? null : Number(s));
-  const kindLine = s => (s === 'srs' ? 'mỗi từ ghép theo dạng Mondai của nó' : PAIR_KIND[s]);
+  const isMondai = s => /^[1-5]$/.test(s);
+  const srcLabel = s => (s === 'srs' ? '🃏 Rương flashcard' : albumOf(s) ? '📁 ' + AL.displayName(albumOf(s)) : 'Mondai ' + s);
+  const mondaiOf = s => (isMondai(s) ? Number(s) : null);
+  const kindLine = s => (isMondai(s) ? PAIR_KIND[s] : 'mỗi từ ghép theo dạng Mondai của nó');
 
   // ---------------------------------------------------------------------------
   // Màn chọn
   // ---------------------------------------------------------------------------
   function bestLine(kind, s) {
     const m = mondaiOf(s);
-    if (!m) return '<span class="muted">Không lưu kỷ lục với rương flashcard</span>';
+    if (!m) return `<span class="muted">Không lưu kỷ lục với ${s === 'srs' ? 'rương flashcard' : 'album'}</span>`;
     const row = B().games[kind][m];
     if (!row) return '<span class="muted">Chưa có kỷ lục</span>';
     return kind === 'race' ? `🏆 Kỷ lục: <b>${G.fmtSec(row.bestMs)} giây</b>` : `🏆 Kỷ lục: <b>${row.bestErr} lỗi</b>`;
@@ -48,10 +52,14 @@
   function hub() {
     const s = src(), words = wordsOf(s), table = G.kanjiTable(words), chars = table.map(t => t.ch);
     const sum = G.writingSummary(chars, B().writing);
-    const canMatch = G.pairsFor(words, G.MATCH_PAIRS, Math.random).length >= G.SLOTS;
-    const canRace = G.pairsFor(words, G.RACE_PAIRS, Math.random).length >= G.RACE_PAIRS;
+    const nMatch = G.pairsFor(words, G.MATCH_PAIRS, Math.random).length, nRace = G.pairsFor(words, G.RACE_PAIRS, Math.random).length;
+    const canMatch = nMatch >= G.SLOTS, canRace = nRace >= G.RACE_PAIRS;
     const srsCount = wordsOf('srs').length;
-    const chips = ['1', '2', '3', '4', '5', 'srs'].map(k => `<button class="chip-btn" data-action="kt-src" data-src="${k}" aria-pressed="${k === s}">${k === 'srs' ? `🃏 Rương (${srsCount})` : 'Mondai ' + k}</button>`).join('');
+    const chips = ['1', '2', '3', '4', '5', 'srs'].map(k => `<button class="chip-btn" data-action="kt-src" data-src="${k}" aria-pressed="${k === s}">${k === 'srs' ? `🃏 Rương (${srsCount})` : 'Mondai ' + k}</button>`).join('')
+      + AL.list(B().albums).map(a => { const k = 'album:' + a.id; return `<button class="chip-btn kt-album" data-action="kt-src" data-src="${esc(k)}" aria-pressed="${k === s}">📁 <span class="album-chip-name">${esc(a.name)}</span> (${a.count})</button>`; }).join('');
+    // Nguồn ít từ (rương / album): ghi rõ vì sao nút bị tắt
+    const why = (n, need) => (n < need ? `<p class="small kt-why">Cần ${need} cặp ghép được — nguồn này mới có ${n}.</p>` : '');
+    const info = s === 'srs' ? `${srsCount} từ trong rương flashcard` : albumOf(s) ? `Album “${esc(AL.displayName(albumOf(s)))}” · ${words.length} từ` : `Mondai ${s} · ${esc(App.db.mondai[Number(s)].info.vi)} · ${words.length} từ`;
     const wall = table.map(({ ch, words: ws }) => {
       const r = B().writing[ch], best = r ? r.best || 0 : 0;
       const tip = ws.slice(0, 3).map(w => w.kanji).join('、');
@@ -60,7 +68,7 @@
     return `<div class="stack">${App.title('✍️ Luyện Kanji', 'Luyện chữ ngoài câu hỏi: tự viết từng nét và 2 trò ghép thẻ. Chọn nguồn từ rồi chọn cách luyện.')}
       <section class="panel stack kt-src"><h2 class="sr">Nguồn từ</h2>
         <div class="row chips" style="justify-content:flex-start">${chips}</div>
-        <p class="muted small">${s === 'srs' ? `${srsCount} từ trong rương flashcard` : `Mondai ${s} · ${esc(App.db.mondai[Number(s)].info.vi)} · ${words.length} từ`} · ${table.length} chữ Kanji</p>
+        <p class="muted small">${info} · ${table.length} chữ Kanji</p>
       </section>
       <div class="kt-modes">
         <section class="panel kt-mode"><h2>✍️ Tự viết</h2>
@@ -68,19 +76,22 @@
           <p class="kt-stat">Đã viết <b>${sum.written}</b>/${sum.total} chữ · <b>${sum.mastered}</b> chữ 3★</p>
           ${App.progress(sum.written, sum.total || 1, 'Số chữ đã viết')}
           ${App.button(`✍️ Viết ${Math.min(WRITE_BATCH, chars.length)} chữ`, 'kt-write-batch', chars.length ? '' : 'disabled', 'primary')}
+          ${chars.length ? '' : '<p class="small kt-why">Nguồn này chưa có từ nào chứa chữ Kanji.</p>'}
         </section>
         <section class="panel kt-mode"><h2>🧩 Ghép đôi</h2>
           <p class="muted small">Nối ${G.MATCH_PAIRS} cặp (${esc(kindLine(s))}). 3 tim, không tính giờ.</p>
           <p class="kt-stat">${bestLine('match', s)}</p>
           ${App.button('🧩 Chơi Ghép đôi', 'kt-play', `data-kind="match" ${canMatch ? '' : 'disabled'}`, 'primary')}
+          ${why(nMatch, G.SLOTS)}
         </section>
         <section class="panel kt-mode"><h2>⏱️ Đua ghép thẻ</h2>
           <p class="muted small">${G.RACE_PAIRS * 2} thẻ xáo lẫn, ghép càng nhanh càng tốt. Sai +1 giây.</p>
           <p class="kt-stat">${bestLine('race', s)}</p>
           ${App.button('⏱️ Chơi Đua ghép', 'kt-play', `data-kind="race" ${canRace ? '' : 'disabled'}`, 'primary')}
+          ${why(nRace, G.RACE_PAIRS)}
         </section>
       </div>
-      ${s === 'srs' && !canRace ? `<p class="panel muted">Rương còn ít từ để chơi. Thêm từ ở ${App.button('🃏 Flashcard', 'flash-go')} hoặc ${App.button('🔎 Từ điển', 'dict')}.</p>` : ''}
+      ${!isMondai(s) && !canRace ? `<p class="panel muted">${s === 'srs' ? 'Rương' : 'Album'} còn ít từ để chơi. Thêm từ ở ${App.button('🃏 Flashcard', 'flash-go')} hoặc ${App.button('🔎 Từ điển', 'dict')}.</p>` : ''}
       <section class="panel stack"><div class="row"><h2>🀄 Bảng chữ (${table.length})</h2>
         <span class="small muted kt-legend"><span class="kt-dot sx"></span>chưa viết <span class="kt-dot s1"></span>1★ <span class="kt-dot s2"></span>2★ <span class="kt-dot s3"></span>3★</span></div>
         <p class="muted small">Bấm một chữ để viết riêng chữ đó.</p>
@@ -292,7 +303,7 @@
           ${row ? `<p class="muted small">Kỷ lục Mondai ${m}: ${r.kind === 'race' ? G.fmtSec(row.bestMs) + ' giây' : row.bestErr + ' lỗi'}</p>` : ''}
         </div></section>
       ${wrong ? `<section class="panel stack"><h2>👾 Từ bị nhầm</h2><ul class="kt-wrong">${wrong}</ul></section>` : ''}
-      <div class="row">${App.button(o && o.exitLabel ? o.exitLabel : '← Luyện Kanji', 'kt-exit')}<span class="row" style="gap:8px">${r.wrong.length && !o ? App.button('🃏 Ôn bằng flashcard', 'kt-to-flash') : ''}${App.button('🔁 Chơi lại', 'kt-play', `data-kind="${r.kind}" data-again="1"`, o && o.next ? '' : 'primary')}${o && o.next ? App.button(o.nextLabel || 'Tiếp tục →', 'kt-next', '', 'primary') : ''}</span></div>
+      <div class="row">${App.button(o && o.exitLabel ? o.exitLabel : '← Luyện Kanji', 'kt-exit')}<span class="row" style="gap:8px">${r.wrong.length && !o ? App.button('🃏 Ôn bằng flashcard', 'kt-to-flash') : ''}${r.wrong.length && root.N3AlbumPicker ? root.N3AlbumPicker.listButton(`📁 Lưu ${r.wrong.length} từ nhầm`, r.wrong, 'Từ nhầm · ' + label()) : ''}${App.button('🔁 Chơi lại', 'kt-play', `data-kind="${r.kind}" data-again="1"`, o && o.next ? '' : 'primary')}${o && o.next ? App.button(o.nextLabel || 'Tiếp tục →', 'kt-next', '', 'primary') : ''}</span></div>
     </div>`;
   }
 
@@ -314,7 +325,7 @@
   App.pages.kanji = page;
   Object.assign(App.handlers, {
     'kanji-go': () => App.navigate('kanji', null),
-    'kt-src': el => { setSrc(el.dataset.src); App.render(); const b = $(`[data-action="kt-src"][data-src="${el.dataset.src}"]`); if (b) b.focus(); },
+    'kt-src': el => { setSrc(el.dataset.src); App.render(); const b = $(`[data-action="kt-src"][data-src="${CSS.escape(el.dataset.src)}"]`); if (b) b.focus(); },
     'kt-play': el => start(el.dataset.kind, el.dataset.again ? game.opts : null),
     'kt-next': () => { const o = game.opts; if (o && o.next) { stopTimer(); game.st = null; game.result = null; game.opts = null; o.next(); } },
     'kt-pick': el => pick(el),

@@ -2,6 +2,17 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 2.4.1 — 26/11/2026 · Album ở các trang khác (chưa lên web)
+- **Bảng chọn album dùng chung** (`js/album-picker.js` + hộp thoại `#albumDialog`): danh sách album có dấu tích + ô "+ Album mới" (thêm luôn các từ).
+  1 từ → bấm album để thêm / gỡ; nhiều từ → bấm album để thêm các từ còn thiếu (không gỡ hàng loạt). Thêm vào album vẫn **không** tạo thẻ SRS.
+  Phím bấm trong hộp thoại không lọt xuống trang (1–4 không trả lời câu, phím cách không lật thẻ).
+- **🔎 Từ điển**: nút 📁 cạnh "+ Vào rương", có số album đang chứa từ đó.
+- **Làm bài**: nút 📁 trong khung giải thích; **Kết quả**: "📁 Lưu N từ sai vào album" (tên gợi ý "Từ sai · <tên bài>").
+- **🧭 Lộ trình** (📋 Danh sách từ của chặng): "📁 Lưu thành album" (tên gợi ý "Mondai M · Chặng N").
+- **✍️ Luyện Kanji**: nguồn từ nhận album (`album:<id>`, chip 📁 tên (số từ)); album bị xoá → về Mondai 1; không lưu kỷ lục với album.
+  Nguồn ít từ: tắt nút và ghi lý do ("Cần 5 cặp ghép được — nguồn này mới có N"). Kết quả mini game: "📁 Lưu N từ nhầm".
+- sw **v16**. Test: e2e mới `tests/e2e/album2.js` (30 mục), nối vào `npm run e2e`.
+
 ## 2.4 — 26/11/2026 · Album flashcard (đã lên web)
 - Kế hoạch: `docs/nang-cap-2.4/ke-hoach-album-flashcard.md` (viết lại từ bản nháp của Gemini, người dùng duyệt). Bản này làm phần **2.4**; phần nối album vào các trang khác để **2.4.1**.
 - **Rương Flashcard có album**: hàng chip "🃏 Tất cả" + từng album (số cần ôn / tổng từ) + "+ Tạo album"; chọn album → ✏️ đổi tên, 📝 sửa bộ từ, 🗑️ xoá

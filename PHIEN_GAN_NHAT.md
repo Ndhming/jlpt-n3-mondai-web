@@ -4,13 +4,13 @@
 > "Nhật ký phiên bản" (giữ bản cũ), cập nhật "Việc còn mở". Chi tiết: `CHANGELOG.md`, `git log`.
 
 ## Trạng thái hiện tại
+- **Bản đang làm:** **2.4.1** Album ở Từ điển / Làm bài / Lộ trình / Luyện Kanji — xong, test đạt, **chưa deploy** (sw v16, schema 3 không đổi). Sao lưu trước khi làm: `_backup/v2.4-truoc-2.4.1-2026-11-26/`.
 - **Bản trên web:** **2.4** Album flashcard — **đã deploy 26/11/2026** (sw v15, progress **schema 3**). Trang thật kiểm tra: albums.js, album.css, data/*.json 200; _backup, package.json, tai-nguyen, scripts, docs 404.
-- **Phiên bản trên web:** **2.3.1** (25/11/2026: flashcard mặt trước Kanji / mặt sau hiragana; Lộ trình học từ → mini game tự chọn → câu hỏi; sw v14) — https://jlpt-n3-mondai.web.app
 - **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 (đã deploy 25/11/2026), P5 = bản 2.1 trang "✍️ Luyện Kanji" + 2.1.1 tinh chỉnh của Gemini (đã deploy 25/11/2026), P6 = bản 2.2 "🧭 Lộ trình học" (đã deploy 25/11/2026); 2.3 đổi thứ tự chặng: học từ → mini game tự chọn → câu hỏi (đã deploy 25/11/2026). Kế hoạch 2.0 đã làm hết P1→P6.
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, chưa có remote.
-- **Test:** `npm test` 119/119; `npm run e2e` = smoke.js + viet.js + v2.js + kanji.js + path.js + album.js; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
+- **Test:** `npm test` 119/119; `npm run e2e` = smoke.js + viet.js + v2.js + kanji.js + path.js + album.js + album2.js; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
 - **Dữ liệu:** `npm run data` → phiên bản dữ liệu `f50abee030` (có q.vi cho 1.272 câu); progress bundle **schema 2** từ bản 2.0 (`n3mondai-progress`).
 - **P2 (bản 1.6) xong, đã deploy:** 25/11/2026 người dùng duyệt đủ 1.272/1.272 câu (sửa 119 câu) → `npm run dich:nhap` + `npm run data` (phiên bản dữ liệu `f50abee030`).
 
@@ -30,8 +30,18 @@
 | Gemini 4 Neon | 25/11/2026 | Tinh chỉnh UI/UX 2.2 + làm rõ 1 luồng học chính Trang chủ: `public/js/app.js` (hạ nút Hero thành phụ khi có Lộ trình, tự đóng `#moreMenu` khi `navigate()`), `public/css/path.css` (đổi `pstage-pulse` sang nhịp viền đứng yên, xếp nút `.path-cta` gọn ≤390px), `public/css/app.css` (`.toast` mobile bo 14px, `.flash` `min-height: 210px` ≤600px) | xong, đã deploy 25/11/2026 (cùng 2.3), Claude commit hộ |
 | Claude Opus 5.5 | 25/11/2026 | 2.3.1 Flashcard mặt trước Kanji / mặt sau hiragana: `public/js/app.js` (flashFront/flashBack), `pages/flash-dict.js`, `pages/path.js`, `css/app.css` (`.flash .big.kana`, `.flash-mean`), `sw.js` v14, `tests/e2e/path.js` | xong, đã deploy 25/11/2026 |
 | Claude Opus 5.5 | 26/11/2026 | 2.4 Album Flashcard (kế hoạch `docs/nang-cap-2.4/ke-hoach-album-flashcard.md`): `public/js/lib/albums.js` (mới), `lib/progress.js` (schema 3), `store.js` (flashAlbum), `pages/flash-dict.js`, `css/album.css` (mới), `pages/stats-settings.js` (dòng thống kê), `index.html`, `sw.js` v15, `tests/albums.test.js`, `tests/progress.test.js`, `tests/e2e/album.js`, `tests/e2e/v2.js` (schema hiện tại), `package.json`, `app.js` (1 dòng gọi `_flashRender`) | xong, đã commit, đã deploy 26/11 |
+| Claude Opus 5.5 | 26/11/2026 | 2.4.1 Nối Album vào trang khác: `public/js/album-picker.js` (mới), `index.html` (hộp thoại `#albumDialog`), `app.js` (giải thích + kết quả), `pages/flash-dict.js` (Từ điển), `pages/path.js` (danh sách từ chặng), `kanji.js` (nguồn album), `css/album.css`, `sw.js` v16, `tests/e2e/album2.js`, `package.json` | xong, chưa deploy |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### 2.4.1 (chưa lên web) — 26/11/2026 · Album ở các trang khác (Claude Opus 5.5)
+- Bảng chọn album dùng chung `public/js/album-picker.js` (`N3AlbumPicker.open(ids, { name, title, from })`, `wordButton(id)`, `listButton(label, ids, name)`)
+  + `<dialog id="albumDialog">` trong `index.html`. Nút nào cũng dùng `data-action="album-open" data-ids="id1 id2…" data-name="tên gợi ý"`.
+- Nối vào: Từ điển (📁 + số album), khung giải thích làm bài (📁), Kết quả ("Lưu N từ sai"), Lộ trình 📋 Danh sách ("Lưu thành album"),
+  Luyện Kanji (nguồn `album:<id>` trong `Store.local.kanjiSrc`; album xoá → '1'; ghi lý do khi không đủ cặp; kết quả "Lưu N từ nhầm").
+- Khác kế hoạch: Ghép đôi bật khi có ≥ 5 cặp (đúng như Rương hiện nay, không phải ≥ 10 như kế hoạch ghi) — ghép đôi chơi theo lượt 5 cặp.
+- Hộp thoại chặn phím lọt xuống trang bằng `stopPropagation` ở chính `#albumDialog` (không phải sửa từng trình nghe phím của các trang).
+- Test: `npm test` 119/119; `npm run e2e` 7 bộ đạt (thêm `album2.js` 30 mục); ảnh 390 sáng/tối + 1366 đã xem.
 
 ### 2.4 (đã lên web 26/11/2026) — 26/11/2026 · Album flashcard (Claude Opus 5.5)
 - Người dùng đưa kế hoạch của Gemini → Claude góp ý → viết lại `docs/nang-cap-2.4/ke-hoach-album-flashcard.md` → người dùng duyệt cả 3 câu mục 6
@@ -42,7 +52,7 @@
   (app.js `render()` gọi, giống `_dictRender`), ôn gấp `ui.cram`. Bộ lọc từ dùng chung `matchWords` với Từ điển.
 - Khác kế hoạch: CSS để ở `css/album.css` (không sửa `app.css`, tránh đụng chat khác); thêm giới hạn **3.000 từ tổng** mọi album và 4.000 khoá (đo dung lượng thật);
   "20 từ mới / lượt" đếm trong bộ nhớ (tải lại trang = lượt mới).
-- Còn mở: **2.4.1** — nối album vào Từ điển, Làm bài, Lộ trình, Luyện Kanji (`kanji.js:27` nhận `album:<id>`), sw v16.
+- 2.4.1 (nối album vào các trang khác) đã làm cùng ngày — xem mục 2.4.1.
 
 ### 2.3.1 (đã lên web 25/11/2026) — 25/11/2026 · Flashcard: Kanji → hiragana (Claude Opus 5.5)
 - Người dùng: mặt trước Kanji, mặt sau hiragana; giữ mọi thông tin khác ở mặt sau, chỉ bỏ việc lặp lại Kanji (lần đầu mình chỉ để hiragana + nghĩa, người dùng sửa lại).
