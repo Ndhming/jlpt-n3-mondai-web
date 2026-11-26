@@ -10,3 +10,6 @@ tai-nguyen/
 # Local agent junction (points to .claude/skills)
 .agents/
 
+
+# Sơ đồ luồng / bản đồ kiến trúc (chỉ xem ở máy, không đẩy lên git)
+so-do-luong-n3/
