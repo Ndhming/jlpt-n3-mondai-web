@@ -2,7 +2,7 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## 2.4 — 26/11/2026 · Album flashcard (chưa lên web)
+## 2.4 — 26/11/2026 · Album flashcard (đã lên web)
 - Kế hoạch: `docs/nang-cap-2.4/ke-hoach-album-flashcard.md` (viết lại từ bản nháp của Gemini, người dùng duyệt). Bản này làm phần **2.4**; phần nối album vào các trang khác để **2.4.1**.
 - **Rương Flashcard có album**: hàng chip "🃏 Tất cả" + từng album (số cần ôn / tổng từ) + "+ Tạo album"; chọn album → ✏️ đổi tên, 📝 sửa bộ từ, 🗑️ xoá
   (hỏi lại, nhắc tiến độ ôn vẫn giữ). Album đang xem nhớ theo máy (`n3mondai-local.flashAlbum`).
