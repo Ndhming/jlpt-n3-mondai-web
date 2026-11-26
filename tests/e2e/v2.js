@@ -143,7 +143,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   const saved = await evalJs(`JSON.stringify((s => ({ m: s.examMonth, y: s.examYear, min: s.dailyMin, pace: s.pathPerDay, crew: N3Store.bundle.game.companion[0], ob: N3Progress.onboarded(N3Store.bundle), open: N3Onboard.isOpen(), page: N3App.page }))(N3Store.bundle.settings))`);
   const sv = JSON.parse(saved);
   check(sv.min === 30 && sv.pace === 2 && sv.crew === 'usagi' && sv.ob && !sv.open && sv.page === 'home', `"Ra khơi!" → lưu mục tiêu, onboarded, về trang chủ (${saved})`);
-  check(await waitFor(`(p => p.schema === 2 && p.profile.onboarded[0] === true)(JSON.parse(localStorage.getItem('n3mondai-progress')))`), 'Đã lưu xuống máy (schema 2, profile.onboarded)');
+  check(await waitFor(`(p => p.schema === N3Progress.SCHEMA && p.profile.onboarded[0] === true)(JSON.parse(localStorage.getItem('n3mondai-progress')))`), 'Đã lưu xuống máy (schema hiện tại, profile.onboarded)');
   // Header: avatar Google (alt tên) + ⚙️, không tràn
   const head = await evalJs(`JSON.stringify({ alt: (document.querySelector('#cloudChip img') || {}).alt, gear: !!document.querySelector('#hud [data-page=settings]'), theme: !!document.getElementById('theme'), over: document.documentElement.scrollWidth > innerWidth })`);
   check(/"alt":"Bạn Thử","gear":true,"theme":true,"over":false/.test(head), `Header: avatar có alt tên + ⚙️ + nút theme, không tràn (${head})`);
@@ -209,7 +209,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   g = await gate();
   check(g.open && g.mode === 'login' && /1 câu đã làm · 1 thẻ/.test(g.text), `Người dùng cũ: hộp thoại đăng nhập báo tiến độ trên máy sẽ được chuyển (${g.text.match(/Máy này[^.]*\./) || ''})`);
   const mig = await evalJs(`JSON.stringify({ schema: N3Store.bundle.schema, q: N3Store.bundle.q['m1-de01-q1'].n.dOld, card: !!N3Store.bundle.srs['m1:位置:いち'], best: N3Store.bundle.sets['m1-de01'].best, w: N3Store.bundle.daily['2026-11-24'].dOld.w, showVi: N3Store.bundle.settings.showVi, hint: N3Store.bundle.settings.writeHint, goal: N3Store.bundle.settings.goal })`);
-  check(mig === '{"schema":2,"q":3,"card":true,"best":90,"w":2,"showVi":false,"hint":"khong","goal":25}', `Schema 1 → 2 không mất gì; showVi / writeHint chuyển từ n3mondai-local (${mig})`);
+  check(mig === '{"schema":3,"q":3,"card":true,"best":90,"w":2,"showVi":false,"hint":"khong","goal":25}', `Schema 1 → 3 (qua 2) không mất gì; showVi / writeHint chuyển từ n3mondai-local (${mig})`);
   await evalJs(`N3Cloud.simulate()`); await sleep(300);
   check(await evalJs(`/Đã chuyển tiến độ/.test(document.getElementById('toast').textContent)`), 'Đăng nhập xong: báo "Đã chuyển tiến độ"');
   g = await gate();

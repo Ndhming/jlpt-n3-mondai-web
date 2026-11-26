@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const U = require('../public/js/lib/util.js');
 const SRS = require('../public/js/lib/srs.js');
 const P = require('../public/js/lib/progress.js');
+const A = require('../public/js/lib/albums.js');
 
 const T0 = new Date(2026, 10, 20, 9).getTime();
 const json = x => JSON.stringify(x);
@@ -50,12 +51,21 @@ function randomBundle(seed, dev) {
   });
   ['日', '学', '語'].forEach(ch => { if (r() > 0.5) { const n = 1 + Math.floor(r() * 3); for (let i = 0; i < n; i++) P.recordWriting(b, ch, 1 + Math.floor(r() * 3)); } });
   if (r() > 0.5) P.setSetting(b, 'dailyMin', [10, 15, 20, 30, 45][Math.floor(r() * 5)], T0 + Math.floor(r() * 1e6));
+  // schema 3: album dùng chung id cố định để 2 thiết bị cùng sửa 1 album
+  if (r() > 0.3) {
+    const id = 'a_shared';
+    if (!b.albums[id]) b.albums[id] = { c: 1000 + Math.floor(r() * 50), del: 0, ids: {}, name: ['Chung', 1] };
+    ['m1:位置:いち', 'm2:関係:かんけい', 'm3:比較:ひかく', 'm4:w4', 'm5:w5'].forEach(w => { if (r() > 0.4) A.setWord(b.albums, id, w, r() > 0.3, T0 + Math.floor(r() * 1e7)); });
+    if (r() > 0.6) A.rename(b.albums, id, 'Tên ' + dev + seed, T0 + Math.floor(r() * 1e7));
+    if (r() > 0.85) A.remove(b.albums, id, T0 + Math.floor(r() * 1e7));
+  }
+  if (r() > 0.5) A.create(b.albums, 'Riêng ' + dev, T0 + Math.floor(r() * 1e7), () => dev.toLowerCase() + seed);
   b.session = { id: `${dev}-s${seed}`, kind: 'set', setId: 'm1-de01', qids: qids.slice(0, 3), index: 1, answers: [{ choice: 2, correct: true }], savedAt: T0 + Math.floor(r() * 1e7) };
   return P.normalize(b);
 }
 
 test('normalize: dữ liệu rỗng / sai kiểu → bundle rỗng hợp lệ; chuẩn hoá 2 lần không đổi', () => {
-  assert.equal(P.normalize(null).schema, 2);
+  assert.equal(P.normalize(null).schema, P.SCHEMA);
   assert.deepEqual(P.normalize({ q: 'x', daily: [], settings: { goal: 'abc' } }).settings.goal, 20);
   const b = randomBundle(1, 'A');
   assert.equal(json(P.normalize(b)), json(b));
@@ -136,12 +146,12 @@ test('totals: EXP, berry, phân bón còn lại, điểm cây sau thu hoạch', 
 
 test('schema: dữ liệu schema mới hơn app → báo lỗi, không ghi đè; có khung migrate', () => {
   assert.throws(() => P.normalize({ schema: 99 }), /mới hơn/);
-  assert.equal(P.migrate({}).schema, 2, 'không có schema = schema 1 → chuyển lên 2');
+  assert.equal(P.migrate({}).schema, P.SCHEMA, 'không có schema = schema 1 → chuyển lên bản hiện tại');
   // Mô phỏng nâng cấp: thêm hàm chuyển 0 → 1 rồi bỏ đi
   const saved = P.MIGRATIONS[0];
   P.MIGRATIONS[0] = x => Object.assign(x, { schema: 1, migratedFrom0: true });
   assert.equal(P.migrate({ schema: 0 }).migratedFrom0, true);
-  assert.equal(P.migrate({ schema: 0 }).schema, 2);
+  assert.equal(P.migrate({ schema: 0 }).schema, P.SCHEMA);
   if (saved) P.MIGRATIONS[0] = saved; else delete P.MIGRATIONS[0];
 });
 
@@ -239,7 +249,7 @@ function schema1Sample() {
 test('MIGRATIONS[1]: bundle schema 1 thật → schema 2 không mất gì, có trường mới mặc định', () => {
   const old = schema1Sample();
   const b = P.normalize(old);
-  assert.equal(b.schema, 2);
+  assert.equal(b.schema, P.SCHEMA);
   // dữ liệu cũ giữ nguyên
   for (const k of ['q', 'srs', 'sets', 'daily', 'game']) assert.deepEqual(b[k], P.normalize(Object.assign({}, old, { schema: 1 }))[k], k);
   assert.deepEqual(b.q['m1-de01-q1'].flag, [true, T0]);
@@ -259,7 +269,7 @@ test('MIGRATIONS[1]: bundle schema 1 thật → schema 2 không mất gì, có t
   assert.equal(json(P.normalize(b)), json(b));
   const other = randomBundle(7, 'B');
   const m = P.merge(old, other);
-  assert.equal(m.schema, 2);
+  assert.equal(m.schema, P.SCHEMA);
   assert.ok(m.q['m1-de01-q1'] && m.srs['m1:位置:いち'] && m.sets['m1-de01'].best >= 80 && m.daily['2026-11-24'].A.w === 2);
 });
 
@@ -342,4 +352,59 @@ test('activeDays (chuỗi ngày): tính cả ngày chỉ học ≥ 1 phút hoặ
   P.addDaily(b, 'A', '2026-11-23', 'w', 1);
   P.addDaily(b, 'A', '2026-11-24', 'pc', 1);
   assert.deepEqual([...P.activeDays(b)].sort(), ['2026-11-20', '2026-11-22', '2026-11-23']);
+});
+
+test('MIGRATIONS[2]: schema 2 → 3 giữ nguyên dữ liệu cũ, thêm albums rỗng', () => {
+  const old = JSON.parse(JSON.stringify(randomBundle(7, 'A')));
+  old.schema = 2; delete old.albums;
+  const b = P.normalize(old);
+  assert.equal(b.schema, 3);
+  assert.deepEqual(b.albums, {});
+  for (const k of ['q', 'srs', 'sets', 'daily', 'game', 'settings', 'profile', 'path', 'review', 'games', 'writing', 'session']) assert.deepEqual(b[k], old[k], k);
+});
+
+test('App cũ (bản 2.3.1, schema 2) gặp dữ liệu schema 3 → báo lỗi để chỉ đọc, không ghi đè', () => {
+  const oldPath = require('path').join(__dirname, '..', '_backup', 'v2.3.1-truoc-album-2026-11-26', 'public', 'js', 'lib', 'progress.js');
+  delete require.cache[require.resolve(oldPath)];
+  const OldP = require(oldPath);
+  assert.equal(OldP.SCHEMA, 2);
+  const b3 = P.empty();
+  A.create(b3.albums, 'Album', T0, () => 'x');
+  assert.throws(() => OldP.normalize(JSON.parse(JSON.stringify(b3))), /mới hơn ứng dụng/);
+  assert.throws(() => OldP.merge(OldP.empty(), JSON.parse(JSON.stringify(b3))), /mới hơn ứng dụng/);
+});
+
+test('schema 3: album đi qua normalize / merge; thêm từ vào album không tạo thẻ SRS', () => {
+  const a = P.empty(), b = P.empty();
+  const id = A.create(a.albums, 'Từ hay nhầm', T0, () => 'abc');
+  b.albums[id] = JSON.parse(JSON.stringify(a.albums[id]));
+  A.setWord(a.albums, id, 'm1:位置:いち', true, T0 + 1000);
+  A.setWord(b.albums, id, 'm2:関係:かんけい', true, T0 + 2000);
+  const m = P.merge(a, b);
+  assert.deepEqual(A.activeIds(m.albums[id]), ['m1:位置:いち', 'm2:関係:かんけい']);
+  assert.deepEqual(m.srs, {}, 'album không tạo thẻ SRS');
+  assert.equal(json(P.merge(b, a)), json(m));
+  assert.equal(json(P.normalize(JSON.parse(json(m)))), json(m));
+});
+
+test('cloud: bundle lớn + album đầy (30 album, tổng 3.000 từ, 4.000 khoá) vẫn dưới 900 KB tính theo byte UTF-8', () => {
+  const b = P.empty();
+  for (let i = 0; i < 1272; i++) P.recordAnswer(b, 'dA', 'th-de' + i + '-q1', 2, i % 3 > 0, T0 + i);
+  const words = [];
+  for (let m = 1; m <= 5; m++) for (let i = 0; i < 191; i++) words.push('m' + m + ':漢字語彙' + i + ':かんじごい');
+  for (const w of words) b.srs[w] = SRS.review(SRS.newCard(), true, T0);
+  for (let i = 0; i < 800; i++) ['dA', 'dB'].forEach(d => { const day = U.dayKey(U.addDays(T0, -i)); ['a', 'c', 'v', 'sec', 'exp', 'path'].forEach(k => P.addDaily(b, d, day, k, 37)); });
+  for (let i = 0; i < 2000; i++) b.writing[String.fromCodePoint(0x4e00 + i)] = { n: 4, best: 3 };
+  let n = 0;
+  for (let k = 0; k < 30; k++) {
+    const id = A.create(b.albums, 'Album số ' + k + ' — tên khá dài cho đủ sáu mươi ký tự tiếng Việt', T0 + k * 1000, () => 'r' + k);
+    for (let i = 0; i < 100; i++) { A.setWord(b.albums, id, words[(k * 31 + i) % words.length], true, T0 + n * 1000); n++; }
+    for (let i = 100; i < 133; i++) { A.setWord(b.albums, id, words[(k * 31 + i) % words.length], true, T0); A.setWord(b.albums, id, words[(k * 31 + i) % words.length], false, T0 + 5e6); }
+  }
+  const nb = P.normalize(b);
+  assert.equal(A.totalWords(nb.albums), 3000);
+  const fit = P.fitSize(nb, 900000);
+  const bytes = Buffer.byteLength(fit.json, 'utf8');
+  assert.ok(bytes <= 900000, 'kích thước ' + bytes);
+  console.log('    bundle lớn + album đầy:', Math.round(bytes / 1024), 'KB (UTF-8)');
 });

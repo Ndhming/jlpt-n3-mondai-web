@@ -2,7 +2,7 @@
  * "Progress bundle" — mô hình tiến trình có số phiên bản (schema), gộp được giữa các thiết bị. UMD: window.N3Progress
  *
  * bundle = {
- *   schema: 2,
+ *   schema: 3,
  *   epoch:  lần "Xóa toàn bộ" gần nhất (ms) — gộp: bên có epoch lớn hơn thắng toàn bộ,
  *   q:      { [qid]: { n: {dev: số lần làm}, c: {dev: số lần đúng}, p: {"1".."4": {dev: số lần chọn sai phương án đó}},
  *                      last: lần làm gần nhất (ms), ok: lần đó đúng?, flag: [đánh dấu?, lúc đổi (ms)] } },
@@ -22,6 +22,8 @@
  *   games:   { race: { [mondai]: { bestMs } }, match: { [mondai]: { bestErr } } } — gộp: min
  *   writing: { [kanji]: { n: lần viết xong, best: sao } }             — gộp: max
  *   daily[ngày][dev] += { sec: giây học thực, path: chặng xong, w: chữ tự viết xong }
+ *   ── schema 3 (bản 2.4) ──
+ *   albums:  { [albumId]: { c, del, ids: { [vocabId]: ±t }, name: [tên, t] } } — lib/albums.js; gộp từng trường, từng từ
  * }
  *
  * Bộ đếm tách theo thiết bị (dev) và gộp bằng max → gộp đối xứng, làm lại nhiều lần không đổi (idempotent).
@@ -34,8 +36,9 @@
   const req = name => (typeof require === 'function' ? require(name) : null);
   const U = root.N3Util || req('./util.js');
   const SRS = root.N3SRS || req('./srs.js');
+  const A = root.N3Albums || req('./albums.js');
 
-  const SCHEMA = 2;
+  const SCHEMA = 3;
   const MAX_RUNS = 30;
   const MAX_DAYS = 800;
   const TREE_GOAL = 500;
@@ -58,7 +61,9 @@
   const MIGRATIONS = {
     // 1 → 2 (bản 2.0): thêm profile / path / review / games / writing; settings mới lấy mặc định (normalize điền).
     // Không đổi dữ liệu cũ. showVi / writeHint ở n3mondai-local do store.js chép sang settings (cần localStorage).
-    1: b => Object.assign({}, b, { schema: 2, profile: { onboarded: [false, 0] }, path: {}, review: {}, games: { race: {}, match: {} }, writing: {} })
+    1: b => Object.assign({}, b, { schema: 2, profile: { onboarded: [false, 0] }, path: {}, review: {}, games: { race: {}, match: {} }, writing: {} }),
+    // 2 → 3 (bản 2.4): thêm album flashcard. Không đổi dữ liệu cũ.
+    2: b => Object.assign({}, b, { schema: 3, albums: {} })
   };
 
   const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -69,7 +74,8 @@
     return {
       schema: SCHEMA, epoch: 0, q: {}, srs: {}, sets: {}, session: null, daily: {}, game: { companion: ['chiikawa', 0], treeType: ['sakura', 0], trees: [] },
       settings: Object.assign({}, DEFAULT_SETTINGS),
-      profile: { onboarded: [false, 0] }, path: {}, review: {}, games: { race: {}, match: {} }, writing: {}
+      profile: { onboarded: [false, 0] }, path: {}, review: {}, games: { race: {}, match: {} }, writing: {},
+      albums: {}
     };
   }
 
@@ -211,7 +217,8 @@
       path: normPath(b.path),
       review: normReview(b.review),
       games: normGames(b.games),
-      writing: normWriting(b.writing)
+      writing: normWriting(b.writing),
+      albums: A.normalize(b.albums)
     };
   }
 
@@ -300,7 +307,8 @@
       path: mergeTable(L.path, R.path, pickPath),
       review: mergeTable(L.review, R.review, pickMax),
       games: { match: mergeTable(L.games.match, R.games.match, pickMin), race: mergeTable(L.games.race, R.games.race, pickMin) },
-      writing: mergeTable(L.writing, R.writing, pickMax)
+      writing: mergeTable(L.writing, R.writing, pickMax),
+      albums: A.merge(L.albums, R.albums)
     });
   }
 

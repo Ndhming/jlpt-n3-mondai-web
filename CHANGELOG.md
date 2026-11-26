@@ -2,6 +2,21 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## 2.4 — 26/11/2026 · Album flashcard (chưa lên web)
+- Kế hoạch: `docs/nang-cap-2.4/ke-hoach-album-flashcard.md` (viết lại từ bản nháp của Gemini, người dùng duyệt). Bản này làm phần **2.4**; phần nối album vào các trang khác để **2.4.1**.
+- **Rương Flashcard có album**: hàng chip "🃏 Tất cả" + từng album (số cần ôn / tổng từ) + "+ Tạo album"; chọn album → ✏️ đổi tên, 📝 sửa bộ từ, 🗑️ xoá
+  (hỏi lại, nhắc tiến độ ôn vẫn giữ). Album đang xem nhớ theo máy (`n3mondai-local.flashAlbum`).
+- **Màn chọn từ**: tìm theo Kanji / hiragana / romaji / Hán Việt / nghĩa + lọc Mondai, bấm để thêm / gỡ; "+ Thêm cả N từ đang lọc" (hỏi lại khi > 50);
+  "+ Từ hay làm sai" (từ của các câu từng làm sai); danh sách trong album kèm huy hiệu SRS hoặc "chưa học", nút ✕ gỡ.
+- **Thêm từ vào album không tạo thẻ SRS** → badge "thẻ đến hạn" không nhảy vọt. Ôn trong album: thẻ đến hạn trước, rồi **tối đa 20 từ mới mỗi lượt**
+  (chấm lần đầu mới tạo thẻ); hết thì "+ Học tiếp 20 từ mới".
+- **🔁 Ôn gấp cả album**: lật hết album không chờ hạn, **không ghi SRS, không cộng EXP**; tổng kết nhớ / chưa nhớ, "Ôn lại từ chưa nhớ".
+- Dữ liệu **schema 3** (`lib/albums.js`, `MIGRATIONS[2]`): gộp nhiều thiết bị theo **từng từ** (máy A thêm X, máy B thêm Y → có cả hai), xoá album là xoá hẳn
+  (giữ "vỏ" để máy khác không làm sống lại). Giới hạn: 30 album, 500 từ / album, 3.000 từ tổng, tên 60 ký tự. Bundle lớn + album đầy ≈ 524 KB (dưới 900 KB).
+  Reset tiến trình xoá cả album. App cũ (2.3.1) gặp dữ liệu schema 3 → chỉ đọc, không ghi đè.
+- Cài đặt: dòng thống kê thêm "· X album". CSS riêng `css/album.css`. Service worker v15.
+- `npm test` 119/119 (`tests/albums.test.js` mới, `progress.test.js` thêm schema 3); e2e `album.js` mới (39 mục) + smoke / viet / v2 / kanji / path đạt hết.
+
 ## 2.3.1 — 25/11/2026 · Flashcard: mặt trước Kanji, mặt sau hiragana
 - Người dùng: "flashcard sẽ phải là dạng mặt trước là kanji mặt sau là hiragana", mặt sau giữ "tất cả các yếu tố trừ việc lặp lại kanji một lần nữa".
 - Mặt sau (trang Flashcard + màn học từ của Lộ trình) dùng chung `flashBack` ở `app.js`: **hiragana cỡ lớn** (thay cho Kanji có furigana)

@@ -664,6 +664,7 @@
     const more = $('#navMore');
     if (more) more.classList.toggle('on', !!document.querySelector('#moreMenu [aria-current]'));
     if (ctx.page === 'dict' && root.N3App._dictRender) root.N3App._dictRender();
+    if (ctx.page === 'flash' && root.N3App._flashRender) root.N3App._flashRender();   // màn chọn từ của album (bản 2.4)
     document.body.dataset.page = ctx.page;
     if (root.N3Pomo) root.N3Pomo.paint();
   }
