@@ -27,7 +27,7 @@ Lệnh này sẽ chép `MEMORY.md` và `firebase-n3-mondai.md` vào `.claude/mem
 ### Bước 2: Commit bản hiện tại & tạo GitHub Private Repo
 > Theo quy tắc dự án, bạn có thể nhờ Claude commit toàn bộ phần đang sửa dở trước, hoặc tự commit khi đã sẵn sàng.
 
-Sau khi đã commit sạch trên nhánh `main`, tạo repo **private** trên GitHub bằng `gh` (tài khoản `minh173` đã đăng nhập sẵn):
+Sau khi đã commit sạch trên nhánh `main`, tạo repo **private** trên GitHub bằng `gh` (tài khoản `Ndhming` đã đăng nhập sẵn):
 ```powershell
 gh repo create jlpt-n3-mondai-web --private --source=. --remote=origin --push
 ```
@@ -47,13 +47,13 @@ gh repo create jlpt-n3-mondai-web --private --source=. --remote=origin --push
 1. **Cài phần mềm nền:**
    - [Git for Windows](https://git-scm.com/)
    - [Node.js LTS](https://nodejs.org/)
-   - [GitHub CLI (`gh`)](https://cli.github.com/) → chạy `gh auth login` (đăng nhập `minh173`)
+   - [GitHub CLI (`gh`)](https://cli.github.com/) → chạy `gh auth login` (đăng nhập `Ndhming`)
    - Firebase CLI (nếu deploy từ máy 2): `npm i -g firebase-tools` → chạy `firebase login`
    - **Google Drive for Desktop** (đăng nhập cùng tài khoản Google)
    - **Antigravity** và **Claude Code**
 2. **Clone dự án vào đúng đường dẫn `C:\jlpt-n3-mondai-web`:**
    ```powershell
-   gh repo clone minh173/jlpt-n3-mondai-web C:\jlpt-n3-mondai-web
+   gh repo clone Ndhming/jlpt-n3-mondai-web C:\jlpt-n3-mondai-web
    cd C:\jlpt-n3-mondai-web
    ```
 3. **Chạy `sync-down` lần đầu để nạp đủ bộ nhớ AI, tạo junction skill, cài `npm` và kéo `tai-nguyen/`:**

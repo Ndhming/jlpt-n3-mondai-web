@@ -12,7 +12,7 @@
 - **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 (đã deploy 25/11/2026), P5 = bản 2.1 trang "✍️ Luyện Kanji" + 2.1.1 tinh chỉnh của Gemini (đã deploy 25/11/2026), P6 = bản 2.2 "🧭 Lộ trình học" (đã deploy 25/11/2026); 2.3 đổi thứ tự chặng: học từ → mini game tự chọn → câu hỏi (đã deploy 25/11/2026). Kế hoạch 2.0 đã làm hết P1→P6.
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
-- **Git:** nhánh `main`, remote `origin` = github.com/minh173/jlpt-n3-mondai-web (riêng tư, tạo 22/12/2026). Đẩy bằng tài khoản gh `minh173`.
+- **Git:** nhánh `main`, remote `origin` = github.com/Ndhming/jlpt-n3-mondai-web (riêng tư, tạo 22/12/2026, chuyển từ tài khoản `minh173`). Đẩy bằng tài khoản gh `Ndhming`.
 - **Test (22/12/2026, chạy trên Chrome):** `npm test` 214/214; e2e 13 bộ (thêm `back.js`, `lazy.js`): 10 bộ đạt hết; smoke / path đạt mọi mục nhưng báo lỗi vì `img/skills/luffy.webp` 404; admin trượt 2 mục "1-Hit K.O." và "BXH giả lập ≥ 5 đối thủ". Cả ba đều có từ trước.
 - **Lỗi có sẵn, chưa sửa (ghi 22/12/2026):**
   - `pages/pomo.js:11` đôi khi báo "reading 'pomo'" của null khi trang tải chậm (đồng hồ chạy trước `Store.init`).
