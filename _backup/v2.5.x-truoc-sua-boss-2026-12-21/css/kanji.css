@@ -1,0 +1,61 @@
+/* Trang "✍️ Luyện Kanji" (bản 2.1): tự viết + Ghép đôi + Đua ghép thẻ. Màu dùng biến theme của app.css (sáng / tối). */
+.kt-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.kt-mode{display:grid;gap:8px;align-content:start}
+.kt-mode h2{margin:0;font-size:19px}
+.kt-mode p{margin:0}
+.kt-mode .btn{justify-self:start;margin-top:4px}
+.kt-stat{font-size:14px}
+.kt-stat b{color:var(--pink-text)}
+
+/* Bảng chữ: mỗi chữ một ô, màu theo số sao viết tốt nhất */
+.kt-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
+.kt-ch{min-height:46px;font-size:24px;line-height:1;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:0}
+.kt-ch:hover{border-color:var(--pink-line)}
+.kt-ch.s1{background:var(--honey-soft);border-color:var(--honey)}
+.kt-ch.s2{background:var(--sea-soft);border-color:var(--sea-line)}
+.kt-ch.s3{background:var(--green-soft);border-color:var(--green)}
+.kt-legend{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.kt-dot{display:inline-block;width:12px;height:12px;border-radius:4px;border:2px solid var(--line);background:var(--paper);margin-left:6px}
+.kt-dot.s1{background:var(--honey-soft);border-color:var(--honey)}
+.kt-dot.s2{background:var(--sea-soft);border-color:var(--sea-line)}
+.kt-dot.s3{background:var(--green-soft);border-color:var(--green)}
+
+/* Ván chơi */
+.kt-play{max-width:760px;margin-inline:auto}
+.kt-head h1{margin:0;font-size:24px}
+.kt-bar{justify-content:flex-start;gap:12px}
+.kt-hearts{font-size:18px;letter-spacing:2px}
+.kt-hearts{display:inline-flex;gap:2px;align-items:center}.kt-hearts .gomu-ic{width:22px;height:22px;vertical-align:0}
+.kt-count{margin-left:auto;font-weight:700}
+.kt-count b{color:var(--pink-text);font-size:20px}
+.kt-clock{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;min-width:7ch}
+.kt-board{display:grid;gap:10px}
+.kt-board.match{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kt-board.race{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kt-card{min-height:64px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 10px;border:2px solid var(--line);border-radius:16px;
+  background:var(--paper);color:var(--ink);box-shadow:0 3px 0 var(--line);font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;transition:transform .12s,opacity .3s,background .2s,border-color .2s}
+.kt-card.jp{font-size:24px;font-weight:600}
+.kt-card.jp.long{font-size:18px}
+.kt-card.vi{font-size:15px}
+.kt-card:hover{border-color:var(--pink-line)}
+.kt-card[aria-pressed=true]{border-color:var(--pink);background:var(--pink-soft);box-shadow:0 3px 0 var(--pink-line);transform:translateY(-2px)}
+.kt-card.ok{border-color:var(--green);background:var(--green-soft);box-shadow:0 3px 0 var(--green);opacity:.55}
+.kt-card.bad{border-color:var(--wrong);background:var(--wrong-soft);animation:write-shake .4s}
+.kt-card.empty,.kt-card.gone{border-style:dashed;box-shadow:none;background:transparent;opacity:.5}
+.kt-card.gone{opacity:.25}
+.kt-card.in{animation:kt-in .3s ease-out}
+@keyframes kt-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* Kết thúc ván */
+.kt-done h1{font-size:20px;margin:0}
+.kt-big{font-size:32px;font-weight:800;margin:0;color:var(--pink-text)}
+.kt-wrong{margin:0;padding-left:20px;display:grid;gap:6px}
+.kt-wrong .jp{font-size:18px}
+
+@media(max-width:900px){.kt-modes{grid-template-columns:1fr}.kt-mode .btn{justify-self:stretch}}
+@media(max-width:600px){.kt-board.race{grid-template-columns:repeat(3,minmax(0,1fr))}.kt-card.jp{font-size:21px}.kt-card.jp.long{font-size:16px}.kt-card.vi{font-size:13.5px}.kt-card{padding:6px;border-radius:14px}.kt-board{gap:8px}}
+@media(max-width:374px){.kt-wall{grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}.kt-ch{min-height:40px;font-size:21px}}
+@media(prefers-reduced-motion:reduce){.kt-card,.kt-card.in,.kt-card.bad{animation:none;transition:none}}
+
+/* Thanh menu có 7 mục (thêm "Kanji"): màn 901–1100px chỉ giữ logo (nút vẫn có aria-label), thu khoảng cách nút */
+@media(min-width:901px) and (max-width:1100px){.brand>span:not(.avatar){display:none}nav button{padding-inline:6px}}

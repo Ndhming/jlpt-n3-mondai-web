@@ -2,6 +2,120 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## QA Đấu Boss + NPC — 21/12/2026 (Claude Opus 5.5; chưa lên web, sw v79)
+Soát bản Antigravity "Đấu Boss giai đoạn 1" (21/12) và sửa:
+- **1 lượt/ngày thật sự:** ghi `lastDay` ngay khi vào trận (trước đây chỉ ghi lúc xong → F5 giữa trận là đánh lại được).
+- **Không mất tim oan:** đồng hồ dừng khi ẩn tab / chuyển app / rời trang; bấm sang trang khác giữa trận hiện thanh "Rời trận?" (Ở lại / Rời trận = kết thúc, giữ Damage).
+- **Booster 1 lần / câu** (trước bấm 2 lần mất 2 lượt). Law cắt **ngẫu nhiên** 2 đáp án sai (cả làm bài thường).
+- **Shanks:** gợi ý Hán Việt thật (trước tra `db.vocabById` không tồn tại → luôn câu chung chung); bỏ chữ "loại từ" (dữ liệu không có).
+- **NPC 1 nguồn:** `NPC_BOOSTERS` dựng từ `N3Crew.NPC_ROSTER`; vfx Ace `booster-ace-fire`, Jinbei chưa có ảnh. Chỉ chọn / dùng NPC đã sở hữu; NPC dùng chung làm bài & Boss (ghi chú ngay ở trang Boss); Boa ở làm bài ghi "Chỉ dùng trong Đấu Boss — đổi Đồng minh ở Băng Hải Tặc".
+- **6 Boss chưa có ảnh:** ngày nào cũng gặp Buggy tới khi Boss của ngày đủ ảnh (`isBossReady`); Admin vẫn ép chọn được.
+- Boss đã K.O. (Overkill) không đứng dậy ra đòn; Luffy S2 dùng tạm frame S1; phím 1–4 / A–D / Enter; tải trước ảnh trận.
+- Item rơi cho nhân vật đã S2 → đổi **+30 Berry** (ghi trên màn kết quả).
+- `firestore.rules` `boss_days`: `keys().hasOnly`, `name ≤ 40` (client cắt tên 40 ký tự) — cần `firebase deploy --only firestore:rules`.
+- Test: `tests/npc-sync.test.js` (9 mục, đỏ trước rồi xanh), test lịch Boss đổi sang `scheduledBossForDay`, e2e boss +12 mục QA. `npm test` 206/206.
+- Còn mở: `img/skills/*.webp` chưa có (404 ở trang Làm bài, có từ trước); admin e2e "BXH giả lập ≥ 5" lỗi từ trước; HP Kaido 13.500 cân nhắc giảm.
+
+## Cân bằng EXP lần 2 — 18/12/2026 · 20 EXP mỗi bài, mốc Combo, mỗi nhân vật 1 tính năng (Claude Opus 5.5; chưa lên web)
+- Thay cách tính của mục "Cân bằng EXP — 18/12" bên dưới (theo yêu cầu người dùng). Mốc EXP lên cấp giữ nguyên.
+- **Bài trắc nghiệm** (Lộ trình, Luyện tập, Thi thử, Ôn câu sai): nộp bài = **20 EXP cố định**, không cộng theo câu, **không giảm khi làm lại**.
+  Mốc Combo trong bài: chạm ×5 → +1, ×10 → +2, ×15 → +3, cộng khi nộp. Ví dụ đúng 5 câu liên tiếp = 21; đúng hết 20 câu = 26.
+  Màn kết quả ghi "EXP: 20 hoàn thành + 1 Combo + 2 Zoro = 23". Bỏ dòng "🔁 Lần làm thứ k".
+- **Ace (Hỏa Quyền) khi làm bài:** "×2 EXP câu này" → "+2 EXP nếu trả lời đúng" (Đấu Boss vẫn ×2 DMG).
+- **Nguồn khác:**
+  - Mini game Kanji: 10 EXP / ván, chỉ 5 ván đầu mỗi ngày.
+  - Flashcard: không cộng từng thẻ. Ôn hết lượt (≥ 10 thẻ) = 10 EXP + 5 berry, tối đa 3 lượt / ngày (bộ đếm ngày mới `fr`).
+  - "Học từ" ở Lộ trình: không cộng từng thẻ. Xong bước lần đầu của chặng = 10 EXP.
+  - Pomodoro: 40 → 20 EXP. Tưới cây: 15 → 5 EXP.
+- **Nội tại mỗi nhân vật chỉ ở 1 tính năng**, Stage 1 / 2:
+  - EXP +10% / +18%: Luffy Lộ trình · Zoro Luyện tập · Brook Thi thử Wano · Robin Luyện Kanji.
+  - Berry +10% / +18%: Usopp Ôn câu sai · Nami Flashcard · Franky Đấu Boss.
+  - Điểm cây +15% / +30%: Chopper Tưới cây · Sanji Pomodoro.
+  - Có thưởng gốc thì tối thiểu +1.
+  - Berry nội tại (trừ Boss) tính vào trần Berry lặp lại 250 / ngày.
+  - Thẻ nhân vật có nhãn tính năng.
+- Code: `lib/crew.js` (`featureOf`, `comboMilestone`, `calcSessionExp`, `passiveText`, `FEATURE_LABEL`; bỏ `calcAnswerExp`), `lib/economy.js` (hằng mới, `kanjiGameExp`, `clampBerryBonus`), `lib/progress.js` (`fr`),
+  `core/app.js`, `pages/{path,kanji,flash-dict,pomo,boss,crew}.js`, `components/onboard.js`, `css/crew.css`. sw **v74**.
+- Test: `crew.test.js` (thay test 18/12 bằng 5 test mới), `economy.test.js` (+2), `progress.test.js` (+1); e2e `crew.js` (21 / làm lại vẫn 21 / Zoro 23 ở Luyện tập, 21 ở Thi thử / Brook 22), `album.js` (lượt 20 thẻ = +10 EXP).
+
+## Icon vẽ tay — 18/12/2026 · Thay emoji bằng ảnh từ thư mục Drive "Chung" (Claude Opus 5.5; chưa lên web)
+- 19 ảnh mới trên Drive (IMG_2976–2993, IMG_3153) chép vào `tai-nguyen/ai-gen-onepiece/Item/Chung/`. Script mới `scripts/make-ui-icons.js` chuyển sang WebP 192px nền trong suốt
+  bằng Edge headless (máy không có sharp). Mỗi file 7–15 KB.
+- Ảnh → chỗ dùng: ổ khoá 🔒 (Băng Hải Tặc, nút chặng khoá, giống cây, Đấu Boss ngoài giờ, nhãn khoá menu) · cúp 🏆 (kỷ lục Kanji, BXH) · mảnh ghép 🧩 (Ghép đôi) ·
+  thẻ đánh dấu 🔖/📑 (bản mờ khi chưa đánh dấu) · sách mở 📖 / xúc xắc 🎮🎲 / bút lông 📝 (3 bước chặng, Sửa bộ từ album) · Hải Vương con 👾 (câu sai) ·
+  tim đỏ / tim ma ❤️🤍 (Ghép đôi; Đấu Boss đã chờ sẵn 2 ảnh này) · ngọn lửa Ace 🔥 (kỹ năng Ace ở mọi chỗ, tab EXP Tuần) · cờ Chopper 🤝 (Đồng minh, Booster) ·
+  lịch gỗ 📅🗓️ · chồng sách 📚 · cây non 🌱 · cổng torii ⛩️ (thay ảnh cả đảo Wano ở nhãn Thi thử) · biểu đồ 📊 / ốc sên kỹ sư 🛠️ (Admin).
+- `core/art.js`: `RICH_ICONS` thêm 11 emoji (nhãn phiên làm bài tự đổi), `heartIcon(full)`, `npcIcon(n)`, `uiIcon(id, cls)`; CSS `.gomu-ic.is-off`.
+- Giữ emoji: toast, title / aria, huy hiệu SRS 🌰🌱🌿🌸🌳👑, 🧩 nghĩa "nguyên liệu tiến hoá", các nút thử trong Admin. Để dành: IMG_2977 (3 thẻ có nơ), IMG_2992 (mũi tên chéo).
+- sw **v73** (thêm 18 ảnh vào APP_SHELL). Test: `tests/icons.test.js` (mới, 5 mục); e2e kanji (tim là ảnh), path (+2), crew (+1), islands (Thi thử = torii).
+
+## Cân bằng EXP — 18/12/2026 · Nerf Luffy, Tuyệt chiêu Nộ, nội tại đúng mô tả, giảm dần khi làm lại (Claude Opus 5.5; chưa lên web)
+- Lý do: 1 chặng 20 câu đúng hết (Luffy Stage 2) cho ~431 EXP, làm lại vẫn đủ → spam Lộ trình lên cấp rất nhanh (lên cấp còn kèm Berry).
+- **EXP mỗi câu đúng** = (10 + Combo **+2** từ chuỗi 3 (trước +5) + Tuyệt chiêu Nộ **+5 ở ×5/×10/×15** (trước +15 ở ×3…×15) + nội tại) × Ace ×2 × **hệ số làm lại**.
+  Câu sai 2 EXP × hệ số. Luôn tối thiểu 1 EXP. Đấu Boss không đổi.
+- **Hệ số làm lại** (`N3Economy.REPLAY_DECAY`, không trần/ngày): lần làm thứ k của chính câu đó (đếm mọi thiết bị) → 100% · 70% · 40% · 25% · 15% · sàn 10%.
+  Khung giải thích ghi "🔁 Lần làm thứ k · EXP ×…%". Chặng hoàn hảo: lần 1 = 283 EXP, rồi giảm dần.
+- **Nội tại đúng mô tả** (`lib/crew.js` `when`): Luffy +1/+2 EXP mỗi câu khi Combo ≥ 5 (trước +10%/+18% mọi câu) · Zoro chỉ mini game Kanji · Robin chỉ câu Mondai 3–5 ·
+  Brook chỉ phiên ôn (Ôn câu sai / đánh dấu / làm lại câu sai). Berry (Usopp/Nami/Franky) và Cây (Chopper/Sanji): phần cộng thêm giảm theo hệ số làm lại.
+- Thẻ "Đã nhớ" ở Lộ trình (+3): giảm theo số lần ôn của thẻ. Mini game Kanji: giảm theo số ván đã chơi trong ngày (bộ đếm ngày mới `kg`).
+- Chữ trên các màn đồng bộ: Băng Hải Tặc (Slot 1, thẻ, hộp chi tiết, sân khấu tiến hóa), thiết lập bước Khởi hành, banner Tuyệt chiêu. sw **v72**.
+- Test: `economy.test.js` (+2), `crew.test.js` (sửa nội tại Luffy theo đặc tả mới, +3), `progress.test.js` (+1); e2e `crew.js` +4 mục (làm lại 32 → 22 → 13 EXP).
+
+## Sửa nhỏ — 18/12/2026 · Boa chỉ dùng trong Đấu Boss + thanh nhắc "Chưa có Đồng minh" + e2e cũ xanh lại (Claude Opus 5.5; chưa lên web)
+- Lỗi: làm bài thường không có đồng hồ, nên bấm Booster Boa ("Hóa Đá Mero Mero", đóng băng đồng hồ 15 giây) chỉ hiện thông báo mà vẫn trừ 1 lượt.
+- Người dùng chọn: **Boa chỉ dùng trong Đấu Boss**. Khi làm bài thường (Luyện đề, Lộ trình, Ôn câu), nút Boa bị khoá, ghi "⚔️ Chỉ dùng trong Đấu Boss" và không trừ lượt. Đấu Boss giữ nguyên.
+- `lib/crew.js`: Boa có `modes: ['boss']`, thêm `npcWorksIn(id, mode)` và `npcScopeText(id, bossSoon)` (chữ phạm vi dùng chung).
+  Nhãn "⚔️ Chỉ Đấu Boss" hiện ở pop-up chọn 1/6 miễn phí, tab 🤝 Đồng minh, Slot 2; hộp ⓘ chi tiết dùng `npcScopeText`.
+- `tests/crew.test.js` +2 test; `tests/e2e/crew.js` +4 mục kiểm tra. Sửa phần chuẩn bị của e2e crew: đặt sẵn tên để onboarding không bật bước "đặt tên" rồi tự mở lại `#gateDialog` (nguyên nhân test chập chờn). sw **v71**.
+- **Thanh nhắc khi chưa có Đồng minh:** đã mở Băng Hải Tặc mà chưa trang bị NPC → khi làm bài (Luyện đề, Lộ trình, Ôn câu; không ở Thi thử) hiện thanh mờ
+  "🤝 Booster (–/2) · Chưa có Đồng minh — trang bị để dùng Booster" + nút "Chọn Đồng minh →" (sang Băng Hải Tặc). Trước đây thanh Booster biến mất hẳn, dễ tưởng lỗi
+  (người dùng báo ở Admin mode / Lộ trình). Lv.1 (Băng Hải Tặc còn khoá) không hiện gì.
+- **E2E cũ xanh lại (11/11 bộ):** cập nhật theo đặc tả mới của bản 18/12 — onboarding 5 bước (Tên gọi · Kỳ thi · Thời gian · Nhịp · Khởi hành cùng Luffy, bỏ chọn 6 bạn
+  đồng hành), dữ liệu mẫu có tên gọi, schema so với `N3Progress.SCHEMA` (= 4), đồng hồ Đua ghép không còn ⏱️ trong `#ktClock`, nhãn 📁 thành ảnh `img/ui/album.webp`.
+  v2.js thêm kiểm tra: bỏ trống tên → báo lỗi; nhập tên → sang Kỳ thi; tên được lưu.
+- Còn đỏ (có từ trước, chưa sửa): unit test `calcDamage` (`tests/boss.test.js:82`, Stage chênh 12%).
+
+## 2.5.4 — 09/12/2026 · Biểu tượng Trái Gomu Gomu cho Pomodoro (chưa lên web)
+- Tách nền trắng & nén `Trái Gomu Gomu.PNG` sang `public/img/gomu.webp` (`7 KB`), thay toàn bộ biểu tượng trái cà chua 🍅 ở thẻ Pomodoro Trang chủ, Phòng tập trung, nút nổi FAB, menu `☰ Thêm`, Khu vườn thành tựu và Nhật ký 28 ngày (`pomo.js`, `index.html`, `stats-settings.js`, `app.css`, `sw.js` **v23**).
+
+## 2.5.3 — 09/12/2026 · 6 Hòn đảo One Piece theo đúng thứ tự cốt truyện (chưa lên web)
+- Tải, tách nền trắng & nén 6 ảnh đảo từ Drive `Các hòn đảo` sang WebP (`public/img/islands/*.webp`, 22–29 KB/đảo) sắp xếp theo đúng hành trình One Piece:
+  1. **Mondai 1:** Đảo Alabasta (`alabasta.webp`, chủ đảo Chopper)
+  2. **Mondai 2:** Đảo Trên Trời (`skypiea.webp`, chủ đảo Robin)
+  3. **Mondai 3:** Đảo Water 7 (`water7.webp`, chủ đảo Franky)
+  4. **Mondai 4:** Đảo Người Cá (`fishman.webp`, chủ đảo Jinbei)
+  5. **Mondai 5:** Đảo Bánh (`wholecake.webp`, chủ đảo Sanji)
+  6. **Trận Trùm (Thi thử 30 phút):** Đảo Wano (`wano.webp`, chủ đảo Luffy)
+- Gắn đồng bộ trên Hải đồ N3 (`app.js`), trang Luyện tập, đầu trang từng đảo và Lộ trình học (`path.js`); nâng `sw.js` **v22**.
+
+## 2.5.3 — 09/12/2026 · 6 Hòn đảo One Piece theo đúng thứ tự cốt truyện (chưa lên web)
+- Tải, tách nền trắng & nén 6 ảnh đảo từ Drive `Các hòn đảo` sang WebP (`public/img/islands/*.webp`, 22–29 KB/đảo) sắp xếp theo đúng hành trình One Piece:
+  1. **Mondai 1:** Đảo Alabasta (`alabasta.webp`, chủ đảo Chopper)
+  2. **Mondai 2:** Đảo Trên Trời (`skypiea.webp`, chủ đảo Robin)
+  3. **Mondai 3:** Đảo Water 7 (`water7.webp`, chủ đảo Franky)
+  4. **Mondai 4:** Đảo Người Cá (`fishman.webp`, chủ đảo Jinbei)
+  5. **Mondai 5:** Đảo Bánh (`wholecake.webp`, chủ đảo Sanji)
+  6. **Trận Trùm (Thi thử 30 phút):** Đảo Wano (`wano.webp`, chủ đảo Luffy)
+- Gắn đồng bộ trên Hải đồ N3 (`app.js`), trang Luyện tập, đầu trang từng đảo và Lộ trình học (`path.js`); nâng `sw.js` **v22**.
+
+## 2.5.2 — 09/12/2026 · Thay Avatar App (Mũ Rơm) (chưa lên web)
+- Tách nền trắng & nén hình Mũ Rơm (`Avatar của App`) thành logo Header cố định (`img/app-avatar.webp`, 4 KB) và trọn bộ 5 icon PWA / Favicon (`icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon-64.png`) trên nền kem `#FFF6EA`.
+- Cập nhật `index.html`, `manifest.webmanifest`, `app.js` (giữ cố định logo Mũ Rơm trên Header), `sw.js` **v21**.
+
+## 2.5.1 — 09/12/2026 · Cảnh biển Hero mới: Mặt trời & Sóng biển màu nước (đã lên web)
+- Tải đủ 6 tệp mới từ thư mục Drive `Item/` (`Ảnh tĩnh` & `Ảnh GIF`) vào `tai-nguyen/ai-gen-onepiece/Item/`.
+- Tách nền trắng và nén 2 element mới chưa có trên web sang WebP siêu nhẹ (`img/sun.webp` 12 KB, `img/waves.webp` 30 KB), thay toàn bộ mặt trời & sóng SVG ở Hero Banner (`art.js`, `app.css`) kèm chuyển động GPU-only nhẹ (`sun-float`, `wave-drift`). Service worker **v20**.
+
+## 2.5 — 09/12/2026 · Hệ thống SFX Web Audio & Hiệu ứng mượt mắt GPU-only (đã lên web)
+- **Bộ SFX tổng hợp không cần file MP3 (`public/js/lib/fx.js`, ~4 KB):** dùng 1 `AudioContext` duy nhất, tôn trọng `settings.sound`, chạy offline 100% với 7 nhóm âm thanh: bấm nút (`tap`), lật thẻ giấy (`flip`), đúng tăng dần cao độ theo Combo (`ok`), sai trầm nhẹ (`bad`), vẽ đúng từng nét Kanji (`stroke`), hoàn thành chữ (`charDone`) và fanfare chiến thắng (`win`).
+- **5 hiệu ứng thị giác GPU-only (`app.css`, `fx.js`, tôn trọng `prefers-reduced-motion`):** độ nảy nút bấm (tactile press), lật thẻ Flashcard 3D (`fx-flip`), phản hồi đáp án đúng nảy / sai rung (`fx-pop` / `fx-shake`), chữ bay thưởng `+EXP` tự hủy (`fx-float`), và pháo giấy Confetti vẽ trên 1 `<canvas>` tạm tự hủy sau 1.25s khi qua chặng / 3★ / phá kỷ lục / lên cấp / thu hoạch cây.
+- Tích hợp xuyên suốt `app.js`, `pages/flash-dict.js`, `pages/path.js`, `kanji.js`, `strokes.js`, `pomo.js`; cập nhật `index.html` & `sw.js` **v19**.
+
+## 2.4.2 — 09/12/2026 · Bộ ảnh AI Gen One Piece × Chiikawa (đã lên web)
+- **Tối ưu & tách nền bộ ảnh gốc (`tai-nguyen/ai-gen-onepiece/`):** nén từ ~45,9 MB PNG xuống **11 tệp WebP nền trong suốt (~164 KB tổng)** gồm thuyền **Thousand Sunny** (`img/sunny-boat.webp`, 44 KB) và **10 thành viên băng Mũ Rơm Chiikawa** (`img/crew/*.webp`, 11–13 KB/ảnh); cập nhật đủ 5 icon PWA (`icon-192`, `icon-512`, `icon-maskable-512`, `apple-touch-icon`, `favicon-64`) từ `App Icon (2).png`.
+- **Tích hợp giao diện (`art.js`, `app.js`, `onboard.js`, `app.css`):** thay thuyền SVG ở Hero bằng Thousand Sunny + bạn đồng hành trên boong tàu; mở rộng danh sách Bạn đồng hành lên đủ 10 thành viên (lưới 5×2 trên PC, 3 cột trên điện thoại, tương thích ngược hoàn toàn với dữ liệu cũ `chiikawa`..`rakko`); gắn 5 chủ đảo Mondai (`Chopper`, `Robin`, `Nami`, `Usopp`, `Zoro`) & Đảo Tứ Hoàng (`Luffy`).
+- Service worker **v18** (`sw.js`, thêm 11 ảnh WebP vào `APP_SHELL` để dùng offline). Test: `npm test` 120/120 PASS.
+
 ## 2.4.1 — 26/11/2026 · Album ở các trang khác (đã lên web)
 - **Bảng chọn album dùng chung** (`js/album-picker.js` + hộp thoại `#albumDialog`): danh sách album có dấu tích + ô "+ Album mới" (thêm luôn các từ).
   1 từ → bấm album để thêm / gỡ; nhiều từ → bấm album để thêm các từ còn thiếu (không gỡ hàng loạt). Thêm vào album vẫn **không** tạo thẻ SRS.
@@ -12,6 +126,7 @@ Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng d�
 - **✍️ Luyện Kanji**: nguồn từ nhận album (`album:<id>`, chip 📁 tên (số từ)); album bị xoá → về Mondai 1; không lưu kỷ lục với album.
   Nguồn ít từ: tắt nút và ghi lý do ("Cần 5 cặp ghép được — nguồn này mới có N"). Kết quả mini game: "📁 Lưu N từ nhầm".
 - sw **v16**. Test: e2e mới `tests/e2e/album2.js` (30 mục), nối vào `npm run e2e`.
+- **Tinh chỉnh QA 2.4.1 (Gemini 4 Neon):** bỏ `primary` trên nút `📝 Sửa bộ từ` khi album đã có từ để giữ 1 nút chính `Nhớ rồi →`; tự cuộn chip album đang chọn vào khung nhìn trên điện thoại; thêm nút `✍️ Tự viết` vào chế độ Ôn gấp; tự dọn `Store.local.kanjiSrc` về `'1'` khi album bị xoá.
 
 ## 2.4 — 26/11/2026 · Album flashcard (đã lên web)
 - Kế hoạch: `docs/nang-cap-2.4/ke-hoach-album-flashcard.md` (viết lại từ bản nháp của Gemini, người dùng duyệt). Bản này làm phần **2.4**; phần nối album vào các trang khác để **2.4.1**.

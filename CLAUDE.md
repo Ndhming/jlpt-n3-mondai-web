@@ -9,6 +9,20 @@ Người dùng nói tiếng Việt — trả lời, bình luận code và chữ 
 2. `PHIEN_GAN_NHAT.md` (khi đã có): nhật ký phiên bản & bàn giao.
 3. Bài học từ project cũ: `tham-khao/kanji-quiz/` (README, CHANGELOG, PHIEN_GAN_NHAT, skill cũ, code mẫu).
 
+## Quy tắc test (bắt buộc)
+**Test trước, code sau**: viết test cho hành vi cần làm → chạy, thấy đỏ (fail đúng lý do) → mới viết code → chạy lại cho xanh
+→ chạy toàn bộ `npm test` (+ `npm run e2e` nếu đụng `public/`). Test đỏ thì sửa code, không sửa test cho khớp.
+Chi tiết trong skill `n3-mondai-web-dev`, mục "Test trước, code sau".
+
+## Quy tắc đồng bộ hàng loạt (bắt buộc)
+Khi thay đổi icon, nhãn, thành phần giao diện hoặc quy ước dùng chung, **phải quét toàn bộ dự án** (`public/index.html`, `public/js/**/*.js`, `public/css/*.css`, `public/sw.js`) và cập nhật đồng bộ ở **mọi màn hình liên quan** (Trang chủ, Làm bài, Kết quả, Hộp thoại làm tiếp, Lộ trình, Luyện tập, Kanji, Flashcard, Pomodoro, Nhật ký, Cài đặt) để tránh thiếu sót.
+
+## Chủ đề & Thẩm mỹ dự án: Chiikawa × One Piece (bắt buộc)
+Đây là dự án gắn liền với **cả 2 yếu tố Chiikawa và One Piece** — luôn ghi nhớ khi **viết prompt gen nhân vật / VFX / bối cảnh, làm theme hoặc thiết kế UI**:
+- **Chiikawa (phong cách Nagano):** nhân vật dạng thú bông tròn mũm mĩm (~1.5 đầu, tai tròn nhỏ, tay chân ngắn, mắt tròn đen lấp lánh, miệng `:3` / `ω`, má hồng gạch chéo) cosplay thành nhân vật One Piece; nét viền mực nâu đậm vẽ tay mềm, màu nước/chì màu pastel ấm (không vẽ chibi người bình thường).
+- **One Piece:** giữ đúng trang phục, đạo cụ, cốt truyện/giai đoạn (vd Luffy Stage 1 trước Timeskip chưa có Haki), hải trình các đảo, tàu Sunny, Berry, trái ác quỷ, băng Mũ Rơm, Boss & NPC.
+- **Theme & UI:** ấm áp, gần gũi, thẻ bo tròn viền nâu mềm, đồng bộ cả Theme Sáng và Theme Tối.
+
 ## Tài nguyên
 - `tai-nguyen/mondai-xlsx/` — 6 file Excel:
   - `Mondai 1..5 (…).xlsx`: mỗi file 2 sheet

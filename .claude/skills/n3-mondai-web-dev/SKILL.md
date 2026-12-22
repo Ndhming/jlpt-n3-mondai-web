@@ -14,6 +14,7 @@ Người dùng nói tiếng Việt và muốn câu trả lời bằng tiếng Vi
 3. Cần chi tiết kỹ thuật cũ (Firebase, PWA, SRS, test e2e) → xem `tham-khao/kanji-quiz/`.
 
 ## Quy tắc bắt buộc (mang từ project cũ)
+- **Đồng bộ hàng loạt khi sửa đổi (người dùng quyết định 10/12/2026):** Khi thay đổi icon, nhãn, thành phần giao diện hoặc quy ước dùng chung, **bắt buộc quét toàn bộ dự án** (`public/index.html`, `public/js/**/*.js`, `public/css/*.css`, `public/sw.js`) và cập nhật đồng bộ ở **tất cả các màn hình liên quan** (Trang chủ, Làm bài, Kết quả, Hộp thoại làm tiếp, Lộ trình, Luyện tập, Kanji, Flashcard, Pomodoro, Nhật ký, Cài đặt), tránh sửa sót.
 - **Chỉ sửa file khi người dùng đồng ý.** Thấy lỗi nghi ngờ thì mô tả trước, chờ đồng ý rồi mới sửa.
 - **Nhiều chat / AI cùng làm (Claude, Gemini…)**: mỗi chat sửa phần nào thì ghi lại trong `PHIEN_GAN_NHAT.md`
   (mục phiên bản đang làm hoặc "Đang sửa dở"): tên chat (vd "Claude Opus 5.5", "Gemini 4 Neon"), ngày, file / phần đã sửa, trạng thái
@@ -33,6 +34,21 @@ Người dùng nói tiếng Việt và muốn câu trả lời bằng tiếng Vi
   `Start-Process powershell -ArgumentList '-NoExit','-Command','npx firebase-tools@13 login'`.
 - Sửa file .xlsx: không dùng `ZipFile` của .NET (thư viện xlsx đọc lỗi "Bad compressed size"); dùng `XLSX.CFB`.
 
+## Test trước, code sau (bắt buộc — người dùng quyết định 09/12/2026)
+Mọi tính năng mới và mọi lần sửa lỗi đều làm theo thứ tự:
+1. **Viết test trước**, mô tả hành vi mong muốn:
+   - Logic thuần (`public/js/lib/*.js`, `scripts/`) → `tests/<tên>.test.js` (chạy bằng `node --test`).
+   - Giao diện / luồng bấm → `tests/e2e/<tên>.js` (Edge headless, mẫu: các file e2e sẵn có) và thêm vào script `e2e` trong `package.json`.
+   - Sửa lỗi → viết test tái hiện đúng lỗi đó trước.
+2. **Chạy test, thấy nó đỏ** (fail) và fail **đúng lý do** — không phải do lỗi cú pháp, sai đường dẫn, thiếu dữ liệu.
+   Test xanh ngay từ đầu nghĩa là test chưa kiểm được gì → viết lại.
+3. **Viết code** vừa đủ để test qua.
+4. **Chạy lại test đó → xanh**, rồi chạy toàn bộ `npm test` (+ `npm run e2e` nếu đụng `public/`) để chắc không vỡ chỗ khác.
+5. Test vẫn đỏ → **sửa code, không sửa test cho khớp**. Chỉ sửa test khi chính test hiểu sai yêu cầu, và phải nói rõ lý do với người dùng.
+- Ngoại lệ duy nhất: thay đổi không có hành vi kiểm được bằng code (chỉ đổi chữ, màu, khoảng cách CSS) → ghi rõ
+  "không có test vì …" và kiểm bằng ảnh chụp / trạng thái DOM.
+- Khi báo xong: liệt kê test đã thêm, kết quả **đỏ** lúc đầu và **xanh** lúc sau.
+
 ## Quy ước code (khuyến nghị, giống app cũ)
 - Web tĩnh HTML + JS thuần, không cần build; logic thuần để ở `public/js/lib/*.js` dạng UMD, có test Node (`node --test`).
 - Dữ liệu Excel → JSON bằng script `scripts/` (mẫu: `tham-khao/kanji-quiz/code-mau/build-decks.js`, đọc bằng gói `xlsx@0.18.5`).
@@ -41,12 +57,49 @@ Người dùng nói tiếng Việt và muốn câu trả lời bằng tiếng Vi
 - PWA (nếu làm): danh sách tải sẵn trong `sw.js` phải khớp file / CDN đang dùng (mẫu: `code-mau/sw.js`).
 - Giao diện: dùng skill `impeccable` / `ui-ux-pro-max`; tham chiếu phong cách từ `tai-nguyen/mau-html/chiikawa-hai-trinh-n3-v3.html`.
 
+## Chủ đề & Định hướng thẩm mỹ bắt buộc: Chiikawa × One Piece
+Mọi lần **viết prompt gen ảnh (nhân vật, Boss, NPC, VFX, bối cảnh), thiết kế giao diện hoặc làm theme** cho dự án này **bắt buộc kết hợp đủ 2 yếu tố**:
+1. **Chất Chiikawa (phong cách truyện tranh Nagano):**
+   - Nhân vật là **thú bông nhỏ tròn mũm mĩm** (tỷ lệ ~1.5 đầu kiểu mascot, có **đôi tai tròn nhỏ Chiikawa**, tay chân ngắn mũm mĩm, **mắt tròn đen nhánh lấp lánh**, **miệng kiểu `ω` / `:3`**, **má hồng gạch chéo màu đào**) đang hóa trang/cosplay thành nhân vật One Piece — tránh gen ra chibi người bình thường.
+   - Chất liệu vẽ tay: **nét viền mực nâu đậm mềm mại**, **tô màu nước / chì màu pastel ấm**, điểm nhấn ngôi sao nhỏ lấp lánh kiểu sách tranh Nhật.
+2. **Bản sắc One Piece:**
+   - Giữ đúng trang phục, đạo cụ, biểu tượng, hải trình các đảo, tàu Sunny, Berry, trái ác quỷ và đúng mốc cốt truyện (ví dụ: Luffy Stage 1 trước Timeskip dùng *Gomu Gomu no Pistol* bình thường, chưa có Haki).
+3. **Theme & Thiết kế UI:**
+   - Giữ tinh thần ấm áp, dễ thương, gần gũi (nền giấy kem chấm bi, viền nâu ấm, thẻ bo tròn nổi nhẹ) đồng bộ giữa **Theme Sáng và Theme Tối**.
+
+## Chủ đề & Định hướng thẩm mỹ bắt buộc: Chiikawa × One Piece
+Mọi lần **viết prompt gen ảnh (nhân vật, Boss, NPC, VFX, bối cảnh), thiết kế giao diện hoặc làm theme** cho dự án này **bắt buộc kết hợp đủ 2 yếu tố**:
+1. **Chất Chiikawa (phong cách truyện tranh Nagano):**
+   - Nhân vật là **thú bông nhỏ tròn mũm mĩm** (tỷ lệ ~1.5 đầu kiểu mascot, có **đôi tai tròn nhỏ Chiikawa**, tay chân ngắn mũm mĩm, **mắt tròn đen nhánh lấp lánh**, **miệng kiểu `ω` / `:3`**, **má hồng gạch chéo màu đào**) đang hóa trang/cosplay thành nhân vật One Piece — tránh gen ra chibi người bình thường.
+   - Chất liệu vẽ tay: **nét viền mực nâu đậm mềm mại**, **tô màu nước / chì màu pastel ấm**, điểm nhấn ngôi sao nhỏ lấp lánh kiểu sách tranh Nhật.
+2. **Bản sắc One Piece:**
+   - Giữ đúng trang phục, đạo cụ, biểu tượng, hải trình các đảo, tàu Sunny, Berry, trái ác quỷ và đúng mốc cốt truyện (ví dụ: Luffy Stage 1 trước Timeskip dùng *Gomu Gomu no Pistol* bình thường, chưa có Haki).
+3. **Theme & Thiết kế UI:**
+   - Giữ tinh thần ấm áp, dễ thương, gần gũi (nền giấy kem chấm bi, viền nâu ấm, thẻ bo tròn nổi nhẹ) đồng bộ giữa **Theme Sáng và Theme Tối**.
+
 ## Kiểm tra trước khi báo xong
+0. Đã làm đúng thứ tự "Test trước, code sau" ở trên (có test mới, đã thấy đỏ rồi mới xanh).
 1. `npm test` đạt hết.
-2. Chạy server nền (`npx serve public -l 3123`), chạy smoke test trên Edge headless (mẫu: `code-mau/e2e/smoke.js`):
+2. Nếu có thêm/sửa tính năng người dùng: đã cập nhật đồng bộ công cụ test trong **Admin Sandbox** (xem mục bên dưới).
+3. Chạy server nền (`npx serve public -l 3123`), chạy smoke test trên Edge headless (mẫu: `code-mau/e2e/smoke.js`):
    không lỗi JS; xem vài ảnh chụp. Ảnh headless có thể chụp lúc hiệu ứng chưa xong → kiểm tra bằng trạng thái DOM.
-3. Sau deploy: `curl` trang và `public/data/*.json` (200); file riêng tư (`tai-nguyen/…`, `_backup/…`, `package.json`, `scripts/…`) phải 404.
-4. Tắt server nền: `Get-NetTCPConnection -LocalPort 3123 -State Listen` rồi `Stop-Process`.
+4. Sau deploy: `curl` trang và `public/data/*.json` (200); file riêng tư (`tai-nguyen/…`, `_backup/…`, `package.json`, `scripts/…`) phải 404.
+5. Tắt server nền: `Get-NetTCPConnection -LocalPort 3123 -State Listen` rồi `Stop-Process`.
+
+## Quy tắc song hành User & Admin Sandbox (bắt buộc — người dùng quyết định 18/12/2026)
+Mọi tính năng mới hoặc nâng cấp tính năng hiện có đều phải thiết kế và triển khai **song song cho cả User lẫn Admin Sandbox**:
+1. **Khi hỏi / làm rõ yêu cầu (`/grill-me`, lên kế hoạch, thiết kế):**
+   - Bắt buộc hỏi rõ cả 2 góc nhìn:
+     - **User trải nghiệm như thế nào?** (luồng học thật, điều kiện mở khóa, giới hạn ngày/giờ, chống lạm phát).
+     - **Admin trải nghiệm & test như thế nào?** (cần nút bấm xem nhanh luồng nào, bỏ qua giới hạn nào, cần fill dữ liệu ảo hay preset gì để kiểm tra đủ mọi trạng thái).
+2. **Khi code tính năng:**
+   - Bắt buộc cập nhật thêm phần điều khiển tương ứng trong **Admin Sandbox** (`public/js/lib/admin.js`, `public/js/components/admin.js`, và thanh Mini-Hack nếu nằm trong màn làm bài/đấu Boss) để test full mọi trạng thái & luồng của tính năng đó (khóa / vừa mở / đang chơi / hoàn thành / thắng / thưởng / tiến hóa…).
+   - Cập nhật **Preset** (nhất là Preset mặc định *"Đầy đủ để test"* và *"Hải Tặc Vương Max"*) và bộ **Fill data ảo** nếu tính năng có bảng biểu, lịch sử hoặc danh sách cần dữ liệu.
+   - Luôn giữ nguyên tắc an toàn: Admin Sandbox chạy tách biệt trên `n3mondai-admin-sandbox` và **chặn ghi Firestore thật**.
+3. **Lối vào Admin Sandbox (Super Saiyan):**
+   - PC / Web thật: `Ctrl+Shift+Alt+A` → pop-up *"Nhập password để biến thành Super Saiyan"* (pass lưu dạng mã băm trong `lib/admin.js`, không để chữ trần trong code).
+   - Mobile: bấm 5 lần vào *"Phiên bản dữ liệu"* trong Cài đặt.
+   - Localhost: hỗ trợ mở nhanh bằng `?admin=1`.
 
 ## Cuối phiên
 1. Ghi `CHANGELOG.md` (mục mới lên đầu, có số phiên bản và ngày).

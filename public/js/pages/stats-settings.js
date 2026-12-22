@@ -74,10 +74,10 @@
     const ranking = (map, n) => [...map].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, n);
     const goalMin = S().dailyMin, misses = missList(10, App.statsMondai), t = App.totals();
     const chips = [0, 1, 2, 3, 4, 5].map(m => `<button class="chip-btn" data-action="stats-filter" data-mode="${m}" aria-pressed="${(App.statsMondai || 0) === m}">${m ? 'M' + m : 'Tất cả'}</button>`).join('');
-    return `${App.title('📜 Nhật ký hàng hải', 'Thói quen học, độ chính xác từng đảo và những câu cần ôn.')}${H.metrics()}
+    return `${App.title(root.N3Art.uiIcon('log') + ' Nhật ký hàng hải', 'Thói quen học, độ chính xác từng đảo và những câu cần ôn.')}${H.metrics()}
     <div class="section stack">
       <section class="panel"><h2>📈 Tiến bộ 30 ngày</h2><p class="muted">Số câu đã làm mỗi ngày, chia đúng / sai. Rê chuột hoặc chạm vào cột để xem số.</p>${dailyChart(30)}</section>
-      <section class="panel"><h2>🗓️ Hoạt động 28 ngày</h2><p class="muted">Ô càng hồng càng nhiều phút học (đậm nhất = đủ ${goalMin} phút). Từ cũ đến mới. Tổng: ${Math.floor(t.sec / 60)} phút học thực · ${t.a} câu · ${t.v} thẻ · ${t.w} chữ viết · ${t.pc} 🍅 (${t.pm} phút).</p><div class="strip" role="list">
+      <section class="panel"><h2>${root.N3Art.uiIcon('calendar')} Hoạt động 28 ngày</h2><p class="muted">Ô càng hồng càng nhiều phút học (đậm nhất = đủ ${goalMin} phút). Từ cũ đến mới. Tổng: ${Math.floor(t.sec / 60)} phút học thực · ${t.a} câu · ${t.v} thẻ · ${t.w} chữ viết · ${t.pc} <img src="img/gomu.webp" alt="Pomodoro" class="gomu-ic"> (${t.pm} phút).</p><div class="strip" role="list">
       ${U.lastDays(28).map(date => {
         const d = P.dayTotals(B(), date), min = Math.floor(d.sec / 60), n = d.a + d.v;
         const lv = min >= goalMin ? 3 : min >= Math.ceil(goalMin / 2) ? 2 : (min || n) ? 1 : 0;
@@ -85,9 +85,9 @@
       }).join('')}</div></section>
       <section class="panel"><h2>🏝️ Độ chính xác theo đảo</h2>${[1, 2, 3, 4, 5].map(m => {
         const acc = H.accuracy(m), info = App.db.mondai[m].info;
-        return `<div class="setting"><div class="row"><span>${A.ISLANDS[m].flag} Mondai ${m} · ${esc(info.vi)} ${App.starHTML(H.islandStars(m))}</span><strong>${acc ? acc.pct + '% · ' + acc.n + ' lượt' : 'Chưa luyện'}</strong></div>${acc ? App.progress(acc.pct, 100, info.vi) : ''}</div>`;
+        return `<div class="setting"><div class="row"><span><img src="${A.ISLANDS[m].img}" alt="" class="gomu-ic" aria-hidden="true"> Mondai ${m} · ${esc(info.vi)} ${App.starHTML(H.islandStars(m))}</span><strong>${acc ? acc.pct + '% · ' + acc.n + ' lượt' : 'Chưa luyện'}</strong></div>${acc ? App.progress(acc.pct, 100, info.vi) : ''}</div>`;
       }).join('')}</section>
-      <section class="panel"><div class="row"><h2>👾 Câu hay sai</h2>${misses.length ? App.button('🔁 Làm lại các câu này', 'retry-misses', '', 'primary') : ''}</div><div class="row chips" style="justify-content:flex-start;margin:6px 0">${chips}</div>${misses.length ? `<ol class="list">${misses.map(([id, s]) => {
+      <section class="panel"><div class="row"><h2>${root.N3Art.uiIcon('seaking')} Câu hay sai</h2>${misses.length ? App.button('🔁 Làm lại các câu này', 'retry-misses', '', 'primary') : ''}</div><div class="row chips" style="justify-content:flex-start;margin:6px 0">${chips}</div>${misses.length ? `<ol class="list">${misses.map(([id, s]) => {
         const q = App.db.questions.get(id);
         return `<li><span class="tag">M${q.mondai}</span> <span class="jp" lang="ja">${H.promptHTML(q, true)}</span> → <span class="jp" lang="ja">${H.correctHTML(q)}</span> · <b>sai ${s.wrong}/${s.n} lần</b>${H.viHTML(q)}</li>`;
       }).join('')}</ol>` : "<p class='muted'>Câu đã trả lời sai sẽ xuất hiện ở đây.</p>"}</section>
@@ -118,7 +118,7 @@
     const examLine = left == null ? 'Chưa chọn kỳ thi'
       : left < 0 ? `Kỳ ${Plan.examLabel(s.examMonth, s.examYear)} đã qua — hãy chọn kỳ sau`
         : `Thi ${Plan.examLabel(s.examMonth, s.examYear)} · còn <b>${left}</b> ngày`;
-    return `<section class="panel stack" id="goalSection"><h2>🎯 Mục tiêu học</h2>
+    return `<section class="panel stack" id="goalSection"><h2>${root.N3Art.uiIcon('target')} Mục tiêu học</h2>
       <p class="goal-line">${examLine} · hôm nay ${p.min}/${p.goal} phút</p>
       <label class="row setting">Kỳ thi JLPT N3 <span class="row" style="gap:6px">
         <select data-setting="examMonth" aria-label="Tháng thi">${s.examMonth ? '' : '<option value="0" selected>Chưa chọn</option>'}${Plan.EXAM_MONTHS.map(m => `<option value="${m}" ${m === s.examMonth ? 'selected' : ''}>Tháng ${m}</option>`).join('')}</select>
@@ -126,16 +126,25 @@
       <label class="row setting">Thời gian học mỗi ngày <select data-setting="dailyMin">${mins.map(m => `<option value="${m}" ${m === s.dailyMin ? 'selected' : ''}>${m} phút</option>`).join('')}</select></label>
       <label class="row setting"><span>Số chặng lộ trình mỗi ngày <small class="muted">· lộ trình ${total} chặng${left != null && left >= 0 ? ` · gợi ý ${sug.pace} chặng/ngày` : ''}</small></span>
         <select data-setting="pathPerDay">${Plan.PACE_OPTIONS.map(v => `<option value="${v}" ${v === s.pathPerDay ? 'selected' : ''}>${v} chặng</option>`).join('')}</select></label>
-      <div class="row" style="justify-content:flex-start">${App.button('🧭 Chạy lại phần thiết lập', 'setup-again')}</div></section>`;
+      <div class="row" style="justify-content:flex-start">${App.button(root.N3Art.navIcon('lo-trinh') + ' Chạy lại phần thiết lập', 'setup-again')}</div></section>`;
+  }
+  function profileNameSection() {
+    const cur = P.profileName(B());
+    return `<section class="panel stack" id="profileNameSection"><h2>🪪 Tên gọi của bạn</h2>
+      <p class="small muted">Hiển thị trong hồ sơ (khi bấm vào ảnh đại diện trên thanh đầu trang) và trên Bảng Xếp Hạng (2–24 ký tự).</p>
+      <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">
+        <input id="settingsNameInput" class="ssj-input" style="max-width:260px;margin:0" type="text" maxlength="24" value="${esc(cur)}" placeholder="Nhập tên gọi của bạn…" aria-label="Tên gọi của bạn">
+        ${App.button('💾 Lưu tên', 'save-profile-name', '', 'primary')}
+      </div>
+      <div id="settingsNameErr" class="small" style="color:#EF4444;min-height:1.1em;font-weight:700" role="alert"></div></section>`;
   }
   function settings() {
     const s = S(), idx = App.db.index, size = (JSON.stringify(B()).length / 1024).toFixed(0);
     const voices = H.jaVoices();
-    return `<div class="narrow stack">${App.title('⚙️ Cài đặt', 'Mục tiêu học, tài khoản, bạn đồng hành, cách học và sao lưu tiến độ.')}
+    return `<div class="narrow stack">${App.title(root.N3Art.uiIcon('settings') + ' Cài đặt', 'Mục tiêu học, tài khoản, cách học và sao lưu tiến độ.')}
+      ${profileNameSection()}
       ${goalSection()}
       ${root.N3Cloud ? `<section class="panel stack" id="cloudSection">${root.N3Cloud.sectionHTML()}</section>` : ''}
-      <section class="panel stack"><h2>🐾 Bạn đồng hành</h2><p class="muted">Bạn đồng hành cổ vũ khi bạn trả lời và đội vương miện từ cấp 3.</p>
-      <div class="crew">${Object.entries(A.CREW).map(([id, c]) => `<button data-action="crew" data-id="${id}" aria-pressed="${App.companion() === id}"><span class="face">${App.face(id, App.companion() === id ? App.level() : 1)}</span>${c.name}<span class="jp small" lang="ja">${c.jp}</span></button>`).join('')}</div></section>
       <section class="panel"><h2>Trải nghiệm</h2>
       ${[['dark', 'Giao diện tối (biển đêm)'], ['furigana', 'Furigana trên Hán tự (ẩn ở từ được hỏi cho tới khi trả lời)'], ['sound', 'Âm báo đúng/sai'], ['auto', 'Tự phát âm khi lật thẻ'], ['vibrate', 'Rung khi trả lời sai']].map(([key, label]) => `<label class="row setting">${label}<input type="checkbox" data-setting="${key}" ${s[key] ? 'checked' : ''}></label>`).join('')}
       <label class="row setting"><span>Hiện bản dịch câu đề (sau khi trả lời) <small class="muted">· đã duyệt ${H.viCount().toLocaleString('vi-VN')}/${App.db.questions.size.toLocaleString('vi-VN')} câu</small></span><input type="checkbox" data-setting="showVi" ${H.showVi() ? 'checked' : ''}></label>
@@ -144,8 +153,8 @@
         <p class="muted">${Store.error ? esc(Store.error) : 'Tự lưu trên máy này sau mỗi câu trả lời.'} Xuất tệp để giữ một bản sao; nhập tệp sẽ <b>gộp</b> với tiến độ hiện có (không ghi đè).</p>
         <p class="small muted">Hiện có: ${Object.keys(B().q).length} câu đã làm · ${Object.keys(B().srs).length} thẻ · ${root.N3Albums ? root.N3Albums.list(B().albums).length : 0} album · ${Object.keys(B().sets).length} đề có điểm · ${size} KB · schema ${B().schema}${Store.imported.length ? ' · đã gộp dữ liệu từ bản mẫu cũ' : ''}</p>
       <div class="row" style="justify-content:flex-start">${App.button('Xuất tiến độ (.json)', 'export-save')}<label class="btn">Nhập &amp; gộp tiến độ<input type="file" id="restore" accept=".json,application/json" class="sr"></label>${App.button('Xóa toàn bộ', 'reset')}</div><div id="saveStatus" role="status"></div></section>
-      <section class="panel stack"><h2>📚 Dữ liệu đề</h2>
-        <p class="muted">Phiên bản dữ liệu <b>${esc(idx.version)}</b> · ${App.db.vocab.size} từ vựng · ${idx.mondai.reduce((n, m) => n + m.questions, 0)} câu theo Mondai · ${idx.tongHop.questions} câu đề dự đoán.</p>
+      <section class="panel stack"><h2>${root.N3Art.uiIcon('books')} Dữ liệu đề</h2>
+        <p class="muted" data-action="admin-tap" style="cursor:default">Phiên bản dữ liệu <b>${esc(idx.version)}</b> · ${App.db.vocab.size} từ vựng · ${idx.mondai.reduce((n, m) => n + m.questions, 0)} câu theo Mondai · ${idx.tongHop.questions} câu đề dự đoán.</p>
         <ul class="list small">${idx.mondai.map(m => `<li>Mondai ${m.mondai} ${H.jp(m.ja)} ${esc(m.vi)}: ${m.questions} câu / ${m.sets} đề · ${m.vocab} từ</li>`).join('')}</ul>
         <p class="small muted">Nét viết Kanji: dữ liệu <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener noreferrer">KanjiVG</a> (CC BY-SA 3.0).</p></section></div>`;
   }
@@ -191,8 +200,36 @@
 
   Object.assign(App.handlers, {
     'stats-filter': el => { App.statsMondai = Number(el.dataset.mode); App.render(); },
+    'save-profile-name': () => {
+      const inp = document.getElementById('settingsNameInput');
+      const err = document.getElementById('settingsNameErr');
+      if (!inp) return;
+      const NF = root.N3NameFilter;
+      const check = NF ? NF.validate(inp.value) : { ok: !!inp.value.trim(), clean: inp.value.trim(), error: 'Hãy nhập tên gọi của bạn nhé!' };
+      if (!check.ok) {
+        if (err) err.textContent = check.error;
+        inp.focus();
+        return;
+      }
+      if (err) err.textContent = '';
+      P.setProfileName(B(), check.clean);
+      App.changed();
+      if (H.hud) H.hud();
+      App.toast(`🪪 Đã đổi tên gọi thành "${check.clean}"!`);
+    },
     'retry-misses': () => H.startRetry(missList(10, App.statsMondai).map(([id]) => App.db.questions.get(id)), '👾 Ôn câu hay sai'),
-    crew: el => { P.setPref(B(), 'companion', el.dataset.id); App.changed(); App.render(); App.toast(A.CREW[el.dataset.id].hi); },
+    'admin-tap': (() => {
+      let taps = 0, last = 0;
+      return () => {
+        const now = Date.now();
+        taps = now - last < 1500 ? taps + 1 : 1;
+        last = now;
+        if (taps >= 5) {
+          taps = 0;
+          if (root.N3AdminUI && root.N3AdminUI.openPasscodeModal) root.N3AdminUI.openPasscodeModal();
+        }
+      };
+    })(),
     'export-save': () => {
       if (App.session && !App.session.finished) App.persistSession();
       const b = P.normalize(B());

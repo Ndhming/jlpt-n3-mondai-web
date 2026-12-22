@@ -1,0 +1,248 @@
+/* ==========================================================================
+   Super Saiyan Admin Sandbox — Modal 5 Tab, Pop-up mật khẩu & Thanh Mini-Hack
+   Đồng bộ cả Light Mode & Dark Mode, tối ưu PC + Mobile (safe-area-inset)
+   ========================================================================== */
+
+/* Nút nổi góc dưới trái khi bật Admin Sandbox */
+.admin-fab{
+  position:fixed;
+  left:14px;
+  bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index:85;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:9px 14px;
+  border-radius:999px;
+  border:2px solid #F59E0B;
+  background:linear-gradient(135deg,#FEF08A 0%,#F59E0B 100%);
+  color:#451A03;
+  font:800 .88rem/1 var(--font,inherit);
+  box-shadow:0 6px 18px rgba(245,158,11,.38);
+  cursor:pointer;
+  transition:transform .16s ease,box-shadow .16s ease;
+}
+.admin-fab:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 8px 22px rgba(245,158,11,.5)}
+.admin-fab:active{transform:scale(.97)}
+[data-theme=dark] .admin-fab{
+  background:linear-gradient(135deg,#FBBF24 0%,#D97706 100%);
+  color:#1E1B4B;
+  border-color:#FDE047;
+  box-shadow:0 0 18px rgba(250,204,21,.45);
+}
+@media(max-width:900px){
+  .admin-fab{bottom:calc(74px + env(safe-area-inset-bottom, 0px));left:10px;padding:8px 12px;font-size:.82rem}
+}
+
+/* Hiệu ứng chớp vàng Super Saiyan */
+.ssj-flash{
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  pointer-events:none;
+  background:radial-gradient(circle at center,rgba(254,240,138,.85) 0%,rgba(245,158,11,.45) 45%,transparent 75%);
+  animation:ssjBurst .7s ease-out forwards;
+}
+@keyframes ssjBurst{
+  0%{opacity:0;transform:scale(.75)}
+  28%{opacity:1;transform:scale(1.06)}
+  100%{opacity:0;transform:scale(1.25)}
+}
+
+/* Pop-up nhập password Super Saiyan */
+.ssj-dialog{
+  max-width:420px;
+  width:calc(100vw - 28px);
+  border:2px solid #F59E0B;
+  border-radius:20px;
+  padding:20px;
+  background:var(--card,#FFFDF9);
+  color:var(--ink,#3D2C2E);
+  box-shadow:0 18px 46px rgba(245,158,11,.28);
+}
+.ssj-dialog::backdrop{background:rgba(15,23,42,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.ssj-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.ssj-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:999px;
+  background:linear-gradient(135deg,#FEF08A,#F59E0B);
+  color:#451A03;font-weight:800;font-size:.76rem;letter-spacing:.03em;
+}
+.ssj-input{
+  width:100%;
+  box-sizing:border-box;
+  padding:11px 14px;
+  margin:10px 0 6px;
+  border-radius:12px;
+  border:2px solid var(--line,#E6D8C3);
+  background:var(--bg,#FAF6EE);
+  color:var(--ink,#3D2C2E);
+  font:700 16px/1.3 var(--font,inherit);
+}
+.ssj-input:focus{outline:none;border-color:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,.22)}
+.ssj-err{color:#EF4444;font-size:.84rem;min-height:1.2em;margin:0 0 10px;font-weight:700}
+
+/* Bảng Admin 5 Tab */
+.admin-dialog{
+  max-width:740px;
+  width:calc(100vw - 24px);
+  max-height:88dvh;
+  border:2px solid #F59E0B;
+  border-radius:20px;
+  padding:16px 18px 18px;
+  background:var(--card,#FFFDF9);
+  color:var(--ink,#3D2C2E);
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+}
+.admin-dialog::backdrop{background:rgba(15,23,42,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.admin-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}
+.admin-status{
+  padding:8px 12px;
+  border-radius:12px;
+  background:rgba(245,158,11,.12);
+  border:1px solid rgba(245,158,11,.35);
+  font-size:.84rem;
+  margin-bottom:12px;
+  display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;
+}
+.admin-tabs{
+  display:flex;
+  gap:6px;
+  overflow-x:auto;
+  padding-bottom:6px;
+  margin-bottom:12px;
+  border-bottom:1px solid var(--line,#E6D8C3);
+  scrollbar-width:none;
+}
+.admin-tabs::-webkit-scrollbar{display:none}
+.admin-tab{
+  flex:0 0 auto;
+  padding:7px 12px;
+  border-radius:999px;
+  border:1.5px solid var(--line,#E6D8C3);
+  background:transparent;
+  color:var(--ink,#3D2C2E);
+  font:700 .83rem/1.1 var(--font,inherit);
+  cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.admin-tab[aria-selected="true"]{
+  background:linear-gradient(135deg,#FEF08A,#F59E0B);
+  border-color:#D97706;
+  color:#451A03;
+}
+.admin-sec{
+  margin-bottom:14px;
+  padding:12px;
+  border-radius:14px;
+  border:1px solid var(--line,#E6D8C3);
+  background:var(--bg,#FAF6EE);
+}
+[data-theme=dark] .admin-sec{background:rgba(15,23,42,.55)}
+.admin-sec-title{font-weight:800;font-size:.86rem;margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.admin-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.admin-form-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.admin-form-row:last-child{margin-bottom:0}
+.admin-num{
+  width:105px;
+  padding:7px 10px;
+  border-radius:10px;
+  border:1.5px solid var(--line,#E6D8C3);
+  background:var(--card,#FFF);
+  color:var(--ink,#3D2C2E);
+  font:700 15px/1.2 var(--font,inherit);
+}
+.admin-select{
+  flex:1 1 160px;
+  padding:8px 10px;
+  border-radius:10px;
+  border:1.5px solid var(--line,#E6D8C3);
+  background:var(--card,#FFF);
+  color:var(--ink,#3D2C2E);
+  font:700 14px/1.2 var(--font,inherit);
+}
+.admin-json{
+  width:100%;
+  box-sizing:border-box;
+  min-height:200px;
+  padding:10px;
+  border-radius:12px;
+  border:1.5px solid var(--line,#E6D8C3);
+  background:var(--card,#FFF);
+  color:var(--ink,#3D2C2E);
+  font:500 12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;
+  resize:vertical;
+}
+.admin-toggle{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 10px;border-radius:10px;
+  border:1px solid var(--line,#E6D8C3);
+  background:var(--card,#FFF);
+  margin-bottom:8px;
+}
+.admin-toggle:last-child{margin-bottom:0}
+.admin-pill-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.admin-pill-btn{
+  padding:4px 9px;border-radius:999px;border:1px solid var(--line,#E6D8C3);
+  background:var(--card,#FFF);color:var(--ink,#3D2C2E);font:700 .78rem/1.1 var(--font,inherit);cursor:pointer;
+}
+.admin-pill-btn:hover{border-color:#F59E0B}
+
+/* Thanh Mini-Hack trong màn Làm bài & Đấu Boss */
+.admin-mini-bar{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  padding:7px 10px;
+  margin-bottom:10px;
+  border-radius:12px;
+  border:1.5px dashed #F59E0B;
+  background:rgba(245,158,11,.11);
+  font-size:.8rem;
+}
+.admin-mini-bar strong{color:#B45309;font-size:.78rem;margin-right:2px}
+[data-theme=dark] .admin-mini-bar strong{color:#FDE047}
+.admin-mini-btn{
+  padding:5px 9px;
+  border-radius:999px;
+  border:1.5px solid rgba(245,158,11,.55);
+  background:var(--card,#FFF);
+  color:var(--ink,#3D2C2E);
+  font:700 .78rem/1.1 var(--font,inherit);
+  cursor:pointer;
+}
+.admin-mini-btn.on{
+  background:linear-gradient(135deg,#FEF08A,#F59E0B);
+  color:#451A03;
+  border-color:#D97706;
+}
+
+/* X-Ray: tô sáng đáp án đúng khi bật trong Admin */
+.answer.admin-xray,
+.boss-choice.admin-xray{
+  border-color:#10B981 !important;
+  box-shadow:0 0 0 2px rgba(16,185,129,.32), 0 0 14px rgba(16,185,129,.22) !important;
+  position:relative;
+}
+.answer.admin-xray::after,
+.boss-choice.admin-xray::after{
+  content:'⚡ ĐÚNG';
+  position:absolute;
+  top:-9px;
+  right:10px;
+  padding:2px 7px;
+  border-radius:999px;
+  background:#10B981;
+  color:#FFF;
+  font:800 .68rem/1.1 var(--font,inherit);
+  pointer-events:none;
+}
+
+@media(max-width:600px){
+  .admin-grid,.admin-grid-3{grid-template-columns:1fr}
+  .admin-dialog{padding:14px}
+}

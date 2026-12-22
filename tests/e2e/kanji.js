@@ -70,7 +70,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await send('Fetch.enable', { patterns: [{ urlPattern: '*gstatic.com/firebasejs*' }] });
 
   // Mở trang như người dùng đã đăng nhập + đã thiết lập (đăng nhập giả lập, không gọi Firebase)
-  check(await fresh(`localStorage.setItem('n3mondai-progress', JSON.stringify({ schema: 2, profile: { onboarded: [true, 5] } }))`), 'Trang tải xong');
+  check(await fresh(`localStorage.setItem('n3mondai-progress', JSON.stringify({ schema: 2, profile: { onboarded: [true, 5], name: ['Hải tặc Test', 5] } }))`), 'Trang tải xong');
   await evalJs(`N3Cloud.simulate()`); await sleep(300);
   check(!(await evalJs('N3Onboard.isOpen()')), 'Không còn hộp thoại đăng nhập');
 
@@ -107,7 +107,8 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
     return 'ok';
   })()`);
   await matchStep(true); await sleep(550);
-  check(await evalJs(`N3Kanji._game.st.errors === 1 && N3Kanji._game.st.hearts === 2 && /❤️❤️🤍/.test(document.querySelector('.kt-hearts').textContent)`), 'Sai 1 lần → mất 1 tim');
+  check(await evalJs(`N3Kanji._game.st.errors === 1 && N3Kanji._game.st.hearts === 2 && (h => h.querySelectorAll('img[src$="vfx/heart-full.webp"]').length === 2 && h.querySelectorAll('img.is-off[src$="vfx/heart-broken.webp"]').length === 1 && !/[❤️🤍]/u.test(h.textContent))(document.querySelector('.kt-hearts'))`), 'Sai 1 lần → mất 1 tim (2 ảnh tim đỏ + 1 tim ma mờ, không còn emoji)');
+  check(await waitFor(`[...document.querySelectorAll('.kt-hearts img')].every(i => i.complete && i.naturalWidth > 0)`), 'Ảnh tim tải được');
   await matchStep(false); await sleep(550);
   check(await evalJs(`N3Kanji._game.st.solved === 1 && document.querySelectorAll('#ktBoard button.kt-card').length === 8`), 'Đúng → 2 thẻ biến mất (còn 8 thẻ), không lộ cặp mới');
   await shot('390-sang-ghepdoi');
@@ -137,7 +138,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
     return 'ok';
   })()`);
   await sleep(600);
-  check(await evalJs(`/⏱️ \\d+,\\d/.test(document.getElementById('ktClock').textContent) && !/⏱️ 0,0/.test(document.getElementById('ktClock').textContent)`), 'Đồng hồ chạy');
+  check(await evalJs(`/^\\d+,\\ds$/.test(document.getElementById('ktClock').textContent) && document.getElementById('ktClock').textContent !== '0,0s'`), 'Đồng hồ chạy');
   await raceStep(true); await sleep(500);
   check(await evalJs(`N3Kanji._game.st.penalty === 1000`), 'Sai → phạt +1 giây');
   await raceStep(false); await sleep(300);

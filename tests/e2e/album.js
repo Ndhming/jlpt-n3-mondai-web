@@ -65,11 +65,11 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await send('Fetch.enable', { patterns: [{ urlPattern: '*gstatic.com/firebasejs*' }] });
 
   // Dữ liệu cũ schema 2 (như bản 2.3.1 lưu ra)
-  const SETUP = `localStorage.setItem('n3mondai-progress', JSON.stringify({ schema: 2, profile: { onboarded: [true, 5] }, settings: { t: 5 } }))`;
+  const SETUP = `localStorage.setItem('n3mondai-progress', JSON.stringify({ schema: 2, profile: { onboarded: [true, 5], name: ['Hải tặc Test', 5] }, settings: { t: 5 } }))`;
   check(await fresh(SETUP), 'Trang tải xong (dữ liệu cũ schema 2)');
   await evalJs(`N3Cloud.simulate()`); await sleep(300);
   await viewport(390, 844, true);
-  check(await evalJs(`N3Store.bundle.schema === 3 && JSON.parse(localStorage.getItem('n3mondai-progress')).schema === 3 && JSON.stringify(N3Store.bundle.albums) === '{}'`), 'Schema 2 → 3: có albums rỗng, đã lưu lại');
+  check(await evalJs(`N3Store.bundle.schema === N3Progress.SCHEMA && JSON.parse(localStorage.getItem('n3mondai-progress')).schema === N3Progress.SCHEMA && JSON.stringify(N3Store.bundle.albums) === '{}'`), 'Schema 2 → schema hiện tại: có albums rỗng, đã lưu lại');
 
   // Làm sai 2 câu (để thử "Từ hay làm sai")
   const wrongWords = await evalJs(`(() => {
@@ -130,7 +130,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await evalJs(`(() => { for (let i = 0; i < 25; i++) { if (!document.getElementById('flashCard')) break; N3App.handlers.review({ dataset: { remember: '1' } }); } })()`); await sleep(200);
   check(await evalJs(`Object.keys(N3Store.bundle.srs).length`) === 20, 'Chấm 20 từ mới → đúng 20 thẻ SRS');
   check(await evalJs(`!document.getElementById('flashCard') && !!document.querySelector('[data-action=album-more]') && !!document.querySelector('[data-action=album-cram]')`), 'Hết 20 từ mới: có "Học tiếp" và "Ôn gấp"');
-  check(await evalJs(`N3App.totals().exp`) > exp0, 'Ôn thường có cộng EXP');
+  check(await evalJs(`N3App.totals().exp`) - exp0 === 10 && await evalJs(`N3Progress.dayTotals(N3Store.bundle, N3Util.dayKey()).fr`) === 1, 'Xong 1 lượt 20 thẻ: +10 EXP (không cộng từng thẻ), đếm 1 lượt');
   check(await evalJs(`N3App._.dueIds().length === 0`), 'Từ chưa học trong album không làm tăng "thẻ đến hạn" ở HUD');
   await shot('390-sang-hettumoi');
 
@@ -183,7 +183,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
 
   // ---- 13) Cài đặt: dòng thống kê
   await evalJs(`N3App.navigate('settings')`); await sleep(200);
-  check(await evalJs(`/0 album · .*schema 3/.test(document.getElementById('app').innerText)`), 'Cài đặt: "· 0 album" và "schema 3"');
+  check(await evalJs(`new RegExp('0 album · .*schema ' + N3Progress.SCHEMA).test(document.getElementById('app').innerText)`), 'Cài đặt: "· 0 album" và schema hiện tại');
 
   console.log('--- LOGS ---');
   const errs = logs.filter(l => !/Tracking Prevention|favicon|gstatic\.com\/firebasejs|ERR_INTERNET_DISCONNECTED|Không tải được/.test(l));

@@ -59,12 +59,12 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await send('Page.navigate', { url: BASE });
   check(await ready(), 'Dữ liệu đề tải xong');
   // Bản 2.0: đăng nhập bắt buộc → giả lập đã đăng nhập + đã thiết lập (e2e không dùng tài khoản Google thật)
-  check(await evalJs(`(() => { N3Progress.setOnboarded(N3Store.bundle, true); N3Store.changed(); N3Cloud.simulate(); return !N3Onboard.isOpen(); })()`), 'Giả lập đăng nhập + đã thiết lập → không còn hộp thoại chặn');
+  check(await evalJs(`(() => { N3Progress.setOnboarded(N3Store.bundle, true); N3Progress.setProfileName(N3Store.bundle, 'Hải tặc Test'); N3Store.changed(); N3Cloud.simulate(); return !N3Onboard.isOpen(); })()`), 'Giả lập đăng nhập + đã thiết lập → không còn hộp thoại chặn');
   await sleep(800);
   console.log('DB', await evalJs(`JSON.stringify({vocab: N3App.db.vocab.size, questions: N3App.db.questions.size, sets: N3App.db.sets.size, islands: document.querySelectorAll('.island').length})`));
   const mig = await evalJs(`JSON.stringify({exp: N3App.totals().exp, berry: N3App.totals().berry, tree: N3App.totals().treePoints, fert: N3App.totals().fertLeft, card: !!N3Store.bundle.srs['m1:位置:いち'], buddy: N3App.companion(), goal: N3Store.bundle.settings.goal, legacyKept: localStorage.getItem('chiikawa-haitrinh-n3-v1') === ${JSON.stringify(LEGACY)}})`);
   console.log('MIGRATE', mig);
-  check(/"exp":245,"berry":90,"tree":120,"fert":3,"card":true,"buddy":"hachiware","goal":25,"legacyKept":true/.test(mig), 'Chuyển dữ liệu bản mẫu cũ (EXP, berry, cây, thẻ, cài đặt), khoá cũ giữ nguyên');
+  check(/"exp":245,"berry":90,"tree":120,"fert":3,"card":true,"buddy":"luffy","goal":25,"legacyKept":true/.test(mig), 'Chuyển dữ liệu bản mẫu cũ (EXP, berry, cây, thẻ, cài đặt), khoá cũ giữ nguyên');
   await shot('1-home');
 
   // 2) Đảo Mondai 1 → danh sách đề

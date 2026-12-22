@@ -38,13 +38,14 @@
   const SRS = root.N3SRS || req('./srs.js');
   const A = root.N3Albums || req('./albums.js');
 
-  const SCHEMA = 3;
+  const SCHEMA = 4;
   const MAX_RUNS = 30;
   const MAX_DAYS = 800;
   const TREE_GOAL = 500;
   const FERT_START = 2;
-  // w: số chữ Kanji tự viết xong (bản 1.7); sec: giây học thực, path: số chặng lộ trình xong (bản 2.0)
-  const DAILY_FIELDS = ['a', 'c', 'v', 'pc', 'pm', 'exp', 'berry', 'tree', 'fert', 'fu', 'w', 'sec', 'path'];
+  // w: số chữ Kanji tự viết xong (bản 1.7); sec: giây học thực, path: số chặng lộ trình xong (bản 2.0); sb: berry đã tiêu;
+  // rb: berry kiếm từ làm lại trong ngày (soft cap 250); rc: số lần làm lại đề được thưởng; idrop: số mảnh Item rơi từ bài thường
+  const DAILY_FIELDS = ['a', 'c', 'v', 'pc', 'pm', 'exp', 'berry', 'sb', 'rb', 'rc', 'idrop', 'tree', 'fert', 'fu', 'w', 'sec', 'path', 'kg', 'fr'];
   const WRITE_HINTS = ['mau', 'net', 'khong'];
   const DEFAULT_SETTINGS = {
     dark: false, furigana: true, voice: '', sound: true, auto: false, vibrate: false, goal: 20, focusMin: 25, breakMin: 5, autoNext: false,
@@ -63,7 +64,15 @@
     // Không đổi dữ liệu cũ. showVi / writeHint ở n3mondai-local do store.js chép sang settings (cần localStorage).
     1: b => Object.assign({}, b, { schema: 2, profile: { onboarded: [false, 0] }, path: {}, review: {}, games: { race: {}, match: {} }, writing: {} }),
     // 2 → 3 (bản 2.4): thêm album flashcard. Không đổi dữ liệu cũ.
-    2: b => Object.assign({}, b, { schema: 3, albums: {} })
+    2: b => Object.assign({}, b, { schema: 3, albums: {} }),
+    // 3 → 4 (bản 3.0): thêm Băng Hải Tặc (9 Mũ Rơm 2 Stage + 6 NPC + slot Banner Wano) và chống lạm phát First-Clear.
+    3: b => Object.assign({}, b, {
+      schema: 4,
+      game: Object.assign({}, isObj(b.game) ? b.game : {}, {
+        crew: normCrew(isObj(b.game) ? b.game.crew : null),
+        firstClear: normFirstClear(isObj(b.game) ? b.game.firstClear : null)
+      })
+    })
   };
 
   const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -72,7 +81,8 @@
 
   function empty() {
     return {
-      schema: SCHEMA, epoch: 0, q: {}, srs: {}, sets: {}, session: null, daily: {}, game: { companion: ['chiikawa', 0], treeType: ['sakura', 0], trees: [] },
+      schema: SCHEMA, epoch: 0, q: {}, srs: {}, sets: {}, session: null, daily: {},
+      game: { companion: ['chiikawa', 0], treeType: ['sakura', 0], trees: [], unlocks: ['sakura'], seasons: false, boss: normBoss(), rankings: normRankings(), crew: normCrew(), firstClear: normFirstClear() },
       settings: Object.assign({}, DEFAULT_SETTINGS),
       profile: { onboarded: [false, 0] }, path: {}, review: {}, games: { race: {}, match: {} }, writing: {},
       albums: {}
@@ -134,6 +144,172 @@
     (Array.isArray(trees) ? trees : []).forEach(t => { if (isObj(t) && t.id) byId.set(String(t.id), { id: String(t.id), type: String(t.type || 'sakura'), date: String(t.date || ''), pts: num(t.pts) }); });
     return [...byId.values()].sort((a, b) => a.pts - b.pts || (a.id < b.id ? -1 : 1));
   }
+  function normUnlocks(u) {
+    const set = new Set(['sakura']);
+    (Array.isArray(u) ? u : []).forEach(id => { if (typeof id === 'string' && /^[\w-]{1,24}$/.test(id)) set.add(id); });
+    return [...set].sort();
+  }
+  function normNumMap(obj, keyRe) {
+    const out = {};
+    if (isObj(obj)) Object.keys(obj).filter(k => !keyRe || keyRe.test(k)).sort().forEach(k => { const n = num(obj[k]); if (n) out[k] = Math.round(n); });
+    return out;
+  }
+  function normBoss(b) {
+    const x = isObj(b) ? b : {};
+    const def = new Set();
+    (Array.isArray(x.defeatedIds) ? x.defeatedIds : []).forEach(id => { if (typeof id === 'string' && /^[\w-]{1,24}$/.test(id)) def.add(id); });
+    const lastDay = typeof x.lastDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.lastDay) ? x.lastDay : '';
+    return {
+      lastDay,
+      dayPlays: lastDay ? Math.max(0, Math.min(9, Math.round(num(x.dayPlays)))) : 0,
+      dayRewardedPart: lastDay ? !!x.dayRewardedPart : false,
+      dayRewardedWin: lastDay ? !!x.dayRewardedWin : false,
+      bestDmg: Math.round(num(x.bestDmg)),
+      wins: Math.round(num(x.wins)),
+      npc: typeof x.npc === 'string' && /^[\w-]{1,24}$/.test(x.npc) ? x.npc : 'law',
+      defeatedIds: [...def].sort(),
+      claimedRanks: normNumMap(x.claimedRanks, /^\d{4}-\d{2}-\d{2}$/)
+    };
+  }
+  function normRankings(r) {
+    const x = isObj(r) ? r : {};
+    return {
+      weeklyExp: normNumMap(x.weeklyExp, /^\d{4}-W\d{2}$/),
+      claimedExpWeeks: normNumMap(x.claimedExpWeeks, /^\d{4}-W\d{2}$/),
+      pathUnitsAt: normNumMap(x.pathUnitsAt, /^\d{1,3}$/)
+    };
+  }
+  function mergeBoss(a, b) {
+    const x = normBoss(a), y = normBoss(b);
+    const claimed = {};
+    new Set([...Object.keys(x.claimedRanks), ...Object.keys(y.claimedRanks)]).forEach(k => {
+      claimed[k] = Math.min(x.claimedRanks[k] || 99, y.claimedRanks[k] || 99);
+    });
+    const sameDay = x.lastDay && x.lastDay === y.lastDay;
+    const xNewer = x.lastDay >= y.lastDay;
+    return normBoss({
+      lastDay: xNewer ? x.lastDay : y.lastDay,
+      dayPlays: sameDay ? Math.max(x.dayPlays, y.dayPlays) : (xNewer ? x.dayPlays : y.dayPlays),
+      dayRewardedPart: sameDay ? (x.dayRewardedPart || y.dayRewardedPart) : (xNewer ? x.dayRewardedPart : y.dayRewardedPart),
+      dayRewardedWin: sameDay ? (x.dayRewardedWin || y.dayRewardedWin) : (xNewer ? x.dayRewardedWin : y.dayRewardedWin),
+      bestDmg: Math.max(x.bestDmg, y.bestDmg),
+      wins: Math.max(x.wins, y.wins),
+      npc: xNewer ? x.npc : y.npc,
+      defeatedIds: [...x.defeatedIds, ...y.defeatedIds],
+      claimedRanks: claimed
+    });
+  }
+  function mergeRankings(a, b) {
+    const x = normRankings(a), y = normRankings(b);
+    const weeklyExp = {}, claimedExpWeeks = {}, pathUnitsAt = {};
+    new Set([...Object.keys(x.weeklyExp), ...Object.keys(y.weeklyExp)]).forEach(k => {
+      weeklyExp[k] = Math.max(x.weeklyExp[k] || 0, y.weeklyExp[k] || 0);
+    });
+    new Set([...Object.keys(x.claimedExpWeeks), ...Object.keys(y.claimedExpWeeks)]).forEach(k => {
+      claimedExpWeeks[k] = Math.min(x.claimedExpWeeks[k] || 99, y.claimedExpWeeks[k] || 99);
+    });
+    new Set([...Object.keys(x.pathUnitsAt), ...Object.keys(y.pathUnitsAt)]).forEach(k => {
+      const p = x.pathUnitsAt[k], q = y.pathUnitsAt[k];
+      pathUnitsAt[k] = !p ? q : !q ? p : Math.min(p, q);
+    });
+    return normRankings({ weeklyExp, claimedExpWeeks, pathUnitsAt });
+  }
+
+  const CREW_IDS_VALID = ['luffy', 'zoro', 'nami', 'usopp', 'sanji', 'chopper', 'robin', 'franky', 'brook'];
+  const NPC_IDS_VALID = ['law', 'ace', 'shirahoshi', 'boa', 'shanks', 'jinbei'];
+  function normCounterMap(obj, keyOk) {
+    const out = {};
+    if (isObj(obj)) Object.keys(obj).filter(k => !keyOk || keyOk(k)).sort().forEach(k => {
+      const c = counter(obj[k]);
+      if (Object.keys(c).length) out[k] = c;
+    });
+    return out;
+  }
+  function normCrew(c) {
+    const x = isObj(c) ? c : {};
+    const unlocked = new Set(['luffy']);
+    (Array.isArray(x.unlocked) ? x.unlocked : []).forEach(id => { if (CREW_IDS_VALID.includes(id)) unlocked.add(id); });
+    const npcs = new Set();
+    (Array.isArray(x.npcs) ? x.npcs : []).forEach(id => { if (NPC_IDS_VALID.includes(id)) npcs.add(id); });
+    const stages = { luffy: 1 };
+    if (isObj(x.stages)) Object.keys(x.stages).forEach(id => {
+      if (CREW_IDS_VALID.includes(id)) stages[id] = Math.max(1, Math.min(2, Math.round(num(x.stages[id]) || 1)));
+    });
+    const skins = new Set();
+    (Array.isArray(x.skins) ? x.skins : []).forEach(id => { if (typeof id === 'string' && /^[\w-]{1,32}$/.test(id)) skins.add(id); });
+    const equippedSkin = {};
+    if (isObj(x.equippedSkin)) Object.keys(x.equippedSkin).filter(id => CREW_IDS_VALID.includes(id)).sort().forEach(id => {
+      const v = lww(x.equippedSkin[id], '');
+      if (typeof v[0] === 'string') equippedSkin[id] = [v[0], num(v[1])];
+    });
+    const act = lww(x.active, 'luffy');
+    const active = [CREW_IDS_VALID.includes(act[0]) ? act[0] : 'luffy', num(act[1])];
+    const npcLww = lww(x.npc, '');
+    const npc = [NPC_IDS_VALID.includes(npcLww[0]) ? npcLww[0] : '', num(npcLww[1])];
+    const us = isObj(x.unlockSeen) ? x.unlockSeen : {};
+    return {
+      active,
+      npc,
+      npcClaimed: !!x.npcClaimed || npcs.size > 0,
+      unlocked: [...unlocked].sort(),
+      npcs: [...npcs].sort(),
+      stages: U.sortedObject(stages),
+      usedQ: normCounterMap(x.usedQ, id => CREW_IDS_VALID.includes(id)),
+      items: normCounterMap(x.items, id => CREW_IDS_VALID.includes(id)),
+      spentItems: normNumMap(x.spentItems, id => CREW_IDS_VALID.includes(id)),
+      skins: [...skins].sort(),
+      equippedSkin,
+      unlockSeen: { crew: !!us.crew, rank: !!us.rank, boss: !!us.boss }
+    };
+  }
+  function mergeCrew(a, b) {
+    const x = normCrew(a), y = normCrew(b);
+    const stages = {};
+    new Set([...Object.keys(x.stages), ...Object.keys(y.stages)]).forEach(id => {
+      stages[id] = Math.max(x.stages[id] || 1, y.stages[id] || 1);
+    });
+    const usedQ = {}, items = {}, spentItems = {}, equippedSkin = {};
+    new Set([...Object.keys(x.usedQ), ...Object.keys(y.usedQ)]).forEach(id => { usedQ[id] = mergeCounter(x.usedQ[id], y.usedQ[id]); });
+    new Set([...Object.keys(x.items), ...Object.keys(y.items)]).forEach(id => { items[id] = mergeCounter(x.items[id], y.items[id]); });
+    new Set([...Object.keys(x.spentItems), ...Object.keys(y.spentItems)]).forEach(id => { spentItems[id] = Math.max(x.spentItems[id] || 0, y.spentItems[id] || 0); });
+    new Set([...Object.keys(x.equippedSkin), ...Object.keys(y.equippedSkin)]).forEach(id => {
+      equippedSkin[id] = !x.equippedSkin[id] ? y.equippedSkin[id] : !y.equippedSkin[id] ? x.equippedSkin[id] : mergeLww(x.equippedSkin[id], y.equippedSkin[id]);
+    });
+    return normCrew({
+      active: mergeLww(x.active, y.active),
+      npc: mergeLww(x.npc, y.npc),
+      npcClaimed: x.npcClaimed || y.npcClaimed,
+      unlocked: [...x.unlocked, ...y.unlocked],
+      npcs: [...x.npcs, ...y.npcs],
+      stages, usedQ, items, spentItems,
+      skins: [...x.skins, ...y.skins],
+      equippedSkin,
+      unlockSeen: {
+        crew: x.unlockSeen.crew || y.unlockSeen.crew,
+        rank: x.unlockSeen.rank || y.unlockSeen.rank,
+        boss: x.unlockSeen.boss || y.unlockSeen.boss
+      }
+    });
+  }
+  function normFirstClear(fc) {
+    const x = isObj(fc) ? fc : {};
+    const sets = {};
+    if (isObj(x.sets)) Object.keys(x.sets).filter(k => /^[\w-]{1,40}$/.test(k)).sort().forEach(k => {
+      const s = Math.min(3, Math.round(num(x.sets[k])));
+      if (s) sets[k] = s;
+    });
+    const paths = new Set();
+    (Array.isArray(x.paths) ? x.paths : []).forEach(id => { if (typeof id === 'string' && /^[\w-]{1,40}$/.test(id)) paths.add(id); });
+    const mondais = new Set();
+    (Array.isArray(x.mondais) ? x.mondais : []).forEach(m => { if (/^[1-5]$/.test(String(m))) mondais.add(String(m)); });
+    return { sets, paths: [...paths].sort(), mondais: [...mondais].sort(), wano: Math.min(3, Math.round(num(x.wano))) };
+  }
+  function mergeFirstClear(a, b) {
+    const x = normFirstClear(a), y = normFirstClear(b);
+    const sets = {};
+    new Set([...Object.keys(x.sets), ...Object.keys(y.sets)]).forEach(k => { sets[k] = Math.max(x.sets[k] || 0, y.sets[k] || 0); });
+    return normFirstClear({ sets, paths: [...x.paths, ...y.paths], mondais: [...x.mondais, ...y.mondais], wano: Math.max(x.wano, y.wano) });
+  }
 
   const nonNeg = x => (Number.isFinite(+x) && +x >= 0 ? +x : null);
   /** { key: { field: số } } — chỉ giữ các trường cho phép, số > 0 (hoặc ≥ 0 nếu allowZero) */
@@ -170,7 +346,13 @@
   function normProfile(p) {
     const x = isObj(p) ? p : {};
     const o = lww(x.onboarded, false);
-    return { onboarded: [!!o[0], num(o[1])] };
+    const out = { onboarded: [!!o[0], num(o[1])] };
+    if (Array.isArray(x.name) && x.name.length === 2) {
+      const cleanName = typeof x.name[0] === 'string' ? x.name[0].replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24) : '';
+      const t = num(x.name[1]);
+      if (cleanName || t > 0) out.name = [cleanName, t];
+    }
+    return U.sortedObject(out);
   }
 
   /** Nâng schema cũ lên schema hiện tại. Schema mới hơn app → lỗi (không được ghi đè dữ liệu của bản app mới hơn). */
@@ -211,7 +393,7 @@
       q, srs, sets,
       session: normSession(b.session),
       daily: normDaily(b.daily),
-      game: { companion: lww(g.companion, 'chiikawa'), treeType: lww(g.treeType, 'sakura'), trees: normTrees(g.trees) },
+      game: { companion: lww(g.companion, 'chiikawa'), treeType: lww(g.treeType, 'sakura'), trees: normTrees(g.trees), unlocks: normUnlocks(g.unlocks), seasons: !!g.seasons, boss: normBoss(g.boss), rankings: normRankings(g.rankings), crew: normCrew(g.crew), firstClear: normFirstClear(g.firstClear) },
       settings: U.sortedObject(settings),
       profile: normProfile(b.profile),
       path: normPath(b.path),
@@ -301,9 +483,18 @@
       game: {
         companion: mergeLww(L.game.companion, R.game.companion),
         treeType: mergeLww(L.game.treeType, R.game.treeType),
-        trees: [...L.game.trees, ...R.game.trees]
+        trees: [...L.game.trees, ...R.game.trees],
+        unlocks: [...L.game.unlocks, ...R.game.unlocks],
+        seasons: !!(L.game.seasons || R.game.seasons),
+        boss: mergeBoss(L.game.boss, R.game.boss),
+        rankings: mergeRankings(L.game.rankings, R.game.rankings),
+        crew: mergeCrew(L.game.crew, R.game.crew),
+        firstClear: mergeFirstClear(L.game.firstClear, R.game.firstClear)
       },
-      profile: { onboarded: mergeLww(L.profile.onboarded, R.profile.onboarded) },
+      profile: normProfile({
+        onboarded: mergeLww(L.profile.onboarded, R.profile.onboarded),
+        name: (L.profile.name || R.profile.name) ? mergeLww(L.profile.name || ['', 0], R.profile.name || ['', 0]) : undefined
+      }),
       path: mergeTable(L.path, R.path, pickPath),
       review: mergeTable(L.review, R.review, pickMax),
       games: { match: mergeTable(L.games.match, R.games.match, pickMin), race: mergeTable(L.games.race, R.games.race, pickMin) },
@@ -367,6 +558,13 @@
     b.profile.onboarded = [!!on, Math.max(b.profile.onboarded[1] + 1, now == null ? Date.now() : now)];
   }
   const onboarded = b => !!(b.profile && b.profile.onboarded[0]);
+  function setProfileName(b, name, now) {
+    if (!b.profile) b.profile = { name: ['', 0], onboarded: [false, 0] };
+    const prev = Array.isArray(b.profile.name) ? num(b.profile.name[1]) : 0;
+    const clean = String(name || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24);
+    b.profile.name = [clean, Math.max(prev + 1, now == null ? Date.now() : now)];
+  }
+  const profileName = b => (b && b.profile && Array.isArray(b.profile.name) && typeof b.profile.name[0] === 'string' ? b.profile.name[0] : '');
 
   /** Viết xong 1 chữ Kanji: n +1, best = max sao */
   function recordWriting(b, ch, stars) {
@@ -423,7 +621,10 @@
     DAILY_FIELDS.forEach(k => { t[k] = 0; });
     for (const day of Object.values(b.daily)) for (const row of Object.values(day)) DAILY_FIELDS.forEach(k => { t[k] += row[k] || 0; });
     const lastHarvest = b.game.trees.reduce((m, tr) => Math.max(m, tr.pts), 0);
-    t.treePoints = Math.max(0, Math.min(TREE_GOAL, t.tree - lastHarvest));
+    t.berryEarned = t.berry;
+    t.berry = Math.max(0, t.berry - t.sb);
+    t.treeRaw = Math.max(0, t.tree - lastHarvest);
+    t.treePoints = Math.max(0, Math.min(TREE_GOAL, t.treeRaw));
     t.fertLeft = Math.max(0, FERT_START + t.fert - t.fu);
     return t;
   }
@@ -525,10 +726,40 @@
     return { bundle: b, json, trimmed: true };
   }
 
+  function addCrewUsedQ(b, dev, crewId, n) {
+    if (!CREW_IDS_VALID.includes(crewId) || !n) return;
+    const c = b.game.crew || (b.game.crew = normCrew());
+    const row = c.usedQ[crewId] || (c.usedQ[crewId] = {});
+    row[dev] = (row[dev] || 0) + Math.round(n);
+  }
+  const crewUsedQ = (b, crewId) => sum(b && b.game && b.game.crew && b.game.crew.usedQ && b.game.crew.usedQ[crewId]);
+
+  function addCrewItem(b, dev, crewId, n) {
+    if (!CREW_IDS_VALID.includes(crewId) || !n) return;
+    const c = b.game.crew || (b.game.crew = normCrew());
+    const row = c.items[crewId] || (c.items[crewId] = {});
+    row[dev] = (row[dev] || 0) + Math.round(n);
+  }
+  function spendCrewItem(b, crewId, n) {
+    if (!CREW_IDS_VALID.includes(crewId) || !n) return false;
+    const c = b.game.crew || (b.game.crew = normCrew());
+    if (crewItemsLeft(b, crewId) < n) return false;
+    c.spentItems[crewId] = (c.spentItems[crewId] || 0) + Math.round(n);
+    return true;
+  }
+  /** Tổng số lần đã trả lời 1 câu (mọi thiết bị) — dùng tính hệ số làm lại */
+  const attempts = (b, qid) => sum(b && b.q && b.q[qid] && b.q[qid].n);
+  const crewItemsLeft = (b, crewId) => {
+    const c = b && b.game && b.game.crew;
+    if (!c) return 0;
+    return Math.max(0, sum(c.items && c.items[crewId]) - ((c.spentItems && c.spentItems[crewId]) || 0));
+  };
+
   const api = {
     SCHEMA, MIGRATIONS, TREE_GOAL, FERT_START, DEFAULT_SETTINGS, DAILY_FIELDS, WRITE_HINTS,
-    empty, normalize, migrate, merge, addDaily, recordAnswer, setFlag, recordRun, setSetting, setPref, setOnboarded, onboarded, recordWriting, recordGame, recordPath, recordReview, REVIEW_ROUNDS,
-    totals, dayTotals, activity, activeDays, qStats, best, fromLegacy, fitSize
+    empty, normalize, migrate, merge, addDaily, recordAnswer, setFlag, recordRun, setSetting, setPref, setOnboarded, onboarded, setProfileName, profileName, recordWriting, recordGame, recordPath, recordReview, REVIEW_ROUNDS,
+    addCrewUsedQ, crewUsedQ, addCrewItem, spendCrewItem, crewItemsLeft,
+    totals, dayTotals, attempts, activity, activeDays, qStats, best, fromLegacy, fitSize
   };
   root.N3Progress = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

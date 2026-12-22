@@ -61,7 +61,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   const cur = `N3Albums.get(N3Store.bundle.albums, N3Store.local.flashAlbum)`;
   const count = () => evalJs(`N3Albums.count(${cur})`);
   const dlgOpen = () => evalJs(`document.getElementById('albumDialog').open`);
-  const albumList = () => evalJs(`N3Albums.list(N3Store.bundle.albums)`);
+  const albumList = async () => { const r = await evalJs(`N3Albums.list(N3Store.bundle.albums)`); if (!Array.isArray(r)) { console.log('albumList lỗi:', r); return []; } return r; };
   const submitAp = value => evalJs(`(() => { const i = document.getElementById('apName'); if (${value != null}) i.value = ${JSON.stringify(value || '')}; i.form.requestSubmit(); return 'ok'; })()`);
   const noOverflow = () => evalJs(`document.documentElement.scrollWidth <= innerWidth`);
   const closeDlg = () => evalJs(`document.getElementById('albumDialog').close()`);
@@ -69,7 +69,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
   await send('Fetch.enable', { patterns: [{ urlPattern: '*gstatic.com/firebasejs*' }] });
 
-  const SETUP = `localStorage.setItem('n3mondai-progress', JSON.stringify({ schema: 3, profile: { onboarded: [true, 5] }, settings: { t: 5 }, albums: {} }))`;
+  const SETUP = `localStorage.setItem('n3mondai-progress', JSON.stringify({ schema: 3, profile: { onboarded: [true, 5], name: ['Hải tặc Test', 5] }, settings: { t: 5 }, albums: {} }))`;
   check(await fresh(SETUP), 'Trang tải xong');
   await evalJs(`N3Cloud.simulate()`); await sleep(300);
   await viewport(390, 844, true);
@@ -150,7 +150,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await click(`[data-action=kt-src][data-src="album:${stageAlbum.id}"]`); await sleep(200);
   check(await evalJs(`!document.querySelector('[data-kind=match]').disabled`), 'Album chặng: Ghép đôi bật');
   await click('[data-kind=match]'); await sleep(250);
-  check(await evalJs(`N3App.param === 'match' && document.querySelector('.kt-bar').innerText.includes('📁 Mondai 1 · Chặng 1')`), 'Chơi Ghép đôi với nguồn album (nhãn 📁)');
+  check(await evalJs(`N3App.param === 'match' && document.querySelector('.kt-bar').innerText.includes('Mondai 1 · Chặng 1') && !!document.querySelector('.kt-bar img[src="img/ui/album.webp"]')`), 'Chơi Ghép đôi với nguồn album (nhãn 📁 → ảnh album)');
   // Giả lập kết thúc ván có từ bị nhầm
   await evalJs(`(() => { const g = N3Kanji._game; g.st.done = true; g.result = { kind: 'match', stars: 2, errors: 1, exp: 20, berry: 0, record: false, wrong: ${JSON.stringify(stageIds.slice(0, 2))} }; N3App.render(); })()`); await sleep(200);
   check(await evalJs(`document.getElementById('app').innerText.includes('Lưu 2 từ nhầm')`), 'Kết quả mini game: nút "📁 Lưu 2 từ nhầm"');

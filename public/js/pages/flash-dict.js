@@ -75,14 +75,12 @@
     for (const id of ids || Object.keys(srs)) if (srs[id] && known(id)) counts[SRS.badge(srs[id])]++;
     return `<div class="srs-row">${counts.map((n, i) => `<div class="srs-cell"><small>${H.SRS_BADGE[i]}</small><strong>${n}</strong></div>`).join('')}</div>`;
   }
-  // Mặt trước Kanji, mặt sau hiragana — dùng chung với Lộ trình (app.js)
-  const flashBack = word => H.flashBack(word);
 
   function albumBar(cur) {
     const list = AL.list(albums()), srsN = Object.keys(B().srs).filter(known).length;
     const chip = (id, label, n, title) => `<button class="album-chip" data-action="album-pick" data-id="${esc(id)}" aria-pressed="${cur === id}" title="${esc(title)}"><span class="album-chip-name">${label}</span><span class="album-num">${n}</span></button>`;
-    const chips = [chip('', '🃏 Tất cả', `${H.dueIds().length}/${srsN}`, `${H.dueIds().length} thẻ đến hạn · ${srsN} thẻ trong rương`)]
-      .concat(list.map(a => { const c = albumCounts(a.id); return chip(a.id, '📁 ' + esc(a.name), `${c.todo}/${c.total}`, `${a.name}: ${c.todo} từ cần ôn / ${c.total} từ`); }));
+    const chips = [chip('', root.N3Art.uiIcon('chest') + ' Tất cả', `${H.dueIds().length}/${srsN}`, `${H.dueIds().length} thẻ đến hạn · ${srsN} thẻ trong rương`)]
+      .concat(list.map(a => { const c = albumCounts(a.id); return chip(a.id, root.N3Art.uiIcon('album') + ' ' + esc(a.name), `${c.todo}/${c.total}`, `${a.name}: ${c.todo} từ cần ôn / ${c.total} từ`); }));
     const canNew = list.length < AL.LIMITS.albums;
     return `<div class="album-bar" role="group" aria-label="Chọn album">${chips.join('')}
       ${canNew ? '<button class="album-chip album-new" data-action="album-new">+ Tạo album</button>' : `<span class="small muted">Đã đủ ${AL.LIMITS.albums} album</span>`}</div>
@@ -99,7 +97,7 @@
     if (ui.form === 'delete') return `<div class="panel album-confirm" role="alertdialog" aria-labelledby="albumDelTitle"><p id="albumDelTitle"><strong>Xoá album “${esc(AL.displayName(a))}”?</strong></p>
       <p class="small muted">Chỉ xoá album. Tiến độ ôn của ${n} từ bên trong vẫn được giữ trong rương.</p>
       <div class="row album-form-btns">${App.button('Huỷ', 'album-cancel')}${App.button('🗑️ Xoá album', 'album-del-yes', '', 'danger')}</div></div>`;
-    return `<div class="album-tools">${App.button('✏️<span class="album-lbl"> Đổi tên</span>', 'album-rename', 'aria-label="Đổi tên album"')}${App.button(`📝 Sửa bộ từ (${n})`, 'album-setup', '', 'primary')}${App.button('🗑️<span class="album-lbl"> Xoá</span>', 'album-del', 'aria-label="Xoá album"')}</div>`;
+    return `<div class="album-tools">${App.button('✏️<span class="album-lbl"> Đổi tên</span>', 'album-rename', 'aria-label="Đổi tên album"')}${App.button(`${root.N3Art.uiIcon('quill')} Sửa bộ từ (${n})`, 'album-setup', '', n ? '' : 'primary')}${App.button('🗑️<span class="album-lbl"> Xoá</span>', 'album-del', 'aria-label="Xoá album"')}</div>`;
   }
 
   function flashView() {
@@ -114,17 +112,16 @@
       : due.length + ' thẻ đến hạn ôn · lặp lại ngắt quãng, nhớ càng lâu khoảng cách càng dài';
     let body;
     if (word) {
-      body = `<button class="flash" id="flashCard" data-action="flip" aria-pressed="${App.flipped}">
-        <small>Mondai ${word.mondai} · ${card ? H.SRS_BADGE[SRS.badge(card)] : '✨ Từ mới'}</small>
-        ${App.flipped ? flashBack(word) : H.flashFront(word)}</button>
+      const meta = `Mondai ${word.mondai} · ${card ? H.SRS_BADGE[SRS.badge(card)] : '✨ Từ mới'}`;
+      body = `${H.flashCardHTML('flashCard', 'flip', App.flipped, meta, word)}
         <div class="row">${App.button('← Chưa nhớ', 'review', 'data-remember="0"')}<span class="row" style="gap:6px">${App.button('♪', 'say', `data-say="${esc(H.kanaOf(word))}" aria-label="Phát âm"`)}${H.hasKanji(word.kanji) ? App.button('✍️', 'strokes', `data-word="${esc(word.kanji)}" data-tab="write" aria-label="Tự viết Kanji"`) : ''}</span>${App.button('Nhớ rồi →', 'review', 'data-remember="1"', 'primary')}</div>
-        <p class="muted small">Vuốt hoặc dùng phím mũi tên trái/phải để đánh giá. Mỗi thẻ ôn +3 EXP.</p>`;
+        <p class="muted small">Vuốt hoặc dùng phím mũi tên trái/phải để đánh giá. Ôn hết lượt (≥ ${root.N3Economy.FLASH_ROUND_MIN_CARDS} thẻ): +${root.N3Economy.FLASH_ROUND_EXP} EXP · +${root.N3Economy.FLASH_ROUND_BERRY} berry, tối đa ${root.N3Economy.FLASH_ROUND_MAX} lượt/ngày.</p>`;
     } else if (info) {
       const more = info.fresh.length && !info.room;
       const msg = !info.ids.length ? 'Album chưa có từ nào. Thêm vài từ để bắt đầu ôn nhé~'
         : more ? `Xong ${AL.LIMITS.fresh} từ mới của lượt này rồi! Còn ${info.fresh.length} từ chưa học.` : 'Hết thẻ cần ôn trong album rồi~';
       body = `<div class="panel buddy"><span class="face">${App.face(App.companion(), App.level())}</span><div class="stack"><p><strong>${c.name}:</strong> ${msg}</p>
-        <div class="row" style="justify-content:flex-start">${!info.ids.length ? App.button('📝 Thêm từ', 'album-setup', '', 'primary')
+        <div class="row" style="justify-content:flex-start">${!info.ids.length ? App.button(root.N3Art.uiIcon('quill') + ' Thêm từ', 'album-setup', '', 'primary')
           : (more ? App.button(`+ Học tiếp ${Math.min(AL.LIMITS.fresh, info.fresh.length)} từ mới`, 'album-more', '', 'primary') : '') +
             App.button(`🔁 Ôn gấp cả album (${info.ids.length} từ)`, 'album-cram', '', more ? '' : 'primary')}</div>
         ${info.ids.length ? '<p class="small muted">Ôn gấp: lật lại toàn bộ album không chờ hạn (ví dụ trước ngày thi). Không đổi lịch ôn.</p>' : ''}</div></div>`;
@@ -133,10 +130,27 @@
       body = `<div class="panel buddy"><span class="face">${App.face(App.companion(), App.level())}</span><div class="stack"><p><strong>${c.name}:</strong> Rương trống rồi~ Hết thẻ đến hạn!</p>
         <div class="row" style="justify-content:flex-start">${unseen ? `<label>Thêm 10 thẻ mới từ <select id="addFrom">${[1, 2, 3, 4, 5].map(m => `<option value="${m}">Mondai ${m} · ${esc(App.db.mondai[m].info.vi)}</option>`).join('')}</select></label>${App.button('+ Thêm thẻ', 'add-batch', '', 'primary')}` : ''}${App.button('Tra thêm từ', 'dict')}</div></div></div>`;
     }
-    return `<div class="narrow stack">${App.title(info ? '📁 ' + esc(AL.displayName(AL.get(albums(), id))) : '🃏 Rương flashcard', sub)}
+    return `<div class="narrow stack">${App.title(info ? root.N3Art.uiIcon('album') + ' ' + esc(AL.displayName(AL.get(albums(), id))) : root.N3Art.navIcon('flashcard') + ' Rương flashcard', sub)}
       <div class="stack album-head">${albumBar(id)}${id ? albumTools(id) : ''}</div>
       ${srsSummary(info ? info.ids : null)}
       ${body}</div>`;
+  }
+  // Cân bằng EXP lần 2: không cộng EXP từng thẻ. Ôn hết hàng thẻ (≥ 10 thẻ) = 1 lượt: 10 EXP + 5 Berry,
+  // tối đa 3 lượt / ngày có thưởng; Berry (cả nội tại Nami) tính vào trần Berry lặp lại 250 / ngày.
+  const round = { n: 0 };
+  function finishRound() {
+    const E = root.N3Economy, n = round.n;
+    round.n = 0;
+    if (n < E.FLASH_ROUND_MIN_CARDS) return;
+    const dt = P().dayTotals(B(), U.dayKey());
+    if ((dt.fr || 0) >= E.FLASH_ROUND_MAX) { App.toast(`Xong lượt ${n} thẻ! Hôm nay đã đủ ${E.FLASH_ROUND_MAX} lượt có thưởng.`); return; }
+    const C = root.N3Crew, cp = root.N3CrewPage;
+    const withNami = C && cp ? C.applyPassive(cp.activeCrewId(), cp.activeCrewStage(), 'berry', E.FLASH_ROUND_BERRY, { feature: 'flash' }) : E.FLASH_ROUND_BERRY;
+    const berry = E.clampBerryBonus(withNami, dt.rb || 0);
+    App.addDaily('fr', 1);
+    App.gainExp(E.FLASH_ROUND_EXP);
+    if (berry) { App.addDaily('berry', berry); App.addDaily('rb', berry); }
+    App.toast(`🃏 Xong lượt ${n} thẻ! +${E.FLASH_ROUND_EXP} EXP${berry ? ` · +${berry} berry` : ''}`);
   }
   function review(remembered) {
     const { word, info } = currentFlash();
@@ -144,11 +158,17 @@
     if (info && !B().srs[word.id]) ui.fresh.n++;
     B().srs[word.id] = SRS.review(B().srs[word.id], remembered);
     App.addDaily('v', 1);
-    App.gainExp(3);
-    if (root.N3Pomo) root.N3Pomo.growTree(3);
+    if (root.N3Pomo) root.N3Pomo.growTree(2);
+    const cardEl = $('#flashCard');
+    if (root.N3FX) {
+      if (remembered) { root.N3FX.ok(1); root.N3FX.floatText('✓ Đã nhớ', cardEl, 'good'); }
+      else root.N3FX.bad();
+    }
+    round.n++;
     App.changed();
     App.flashId = null;
     App.flipped = false;
+    if (!currentFlash().word) finishRound();
     App.render();
     App.announce(remembered ? 'Đã nhớ. Thẻ đã được lên lịch ôn.' : 'Chưa nhớ. Thẻ sẽ xuất hiện lại sau 10 phút.');
     const card = $('#flashCard');
@@ -159,8 +179,9 @@
     const { word } = currentFlash();
     if (!word) return;
     App.flipped = !App.flipped;
-    App.render();
     const card = $('#flashCard');
+    H.flipCardDOM(card, App.flipped);
+    if (root.N3FX) root.N3FX.flip();
     if (card) card.focus();
     if (App.flipped && S().auto) App.speak(H.kanaOf(word));
   }
@@ -190,17 +211,17 @@
     return `<div class="narrow stack">${head}${note}
       <div class="row"><span class="small muted" aria-live="polite">Thẻ ${c.i + 1} / ${n} · nhớ ${c.ok}</span>${App.button('✕ Thoát', 'cram-exit', '', 'ghost')}</div>
       <div class="album-progress" aria-hidden="true"><span style="width:${Math.round(100 * c.i / n)}%"></span></div>
-      <button class="flash" id="flashCard" data-action="flip" aria-pressed="${c.flipped}">
-        <small>Mondai ${word.mondai} · ôn gấp</small>${c.flipped ? flashBack(word) : H.flashFront(word)}</button>
-      <div class="row">${App.button('← Chưa nhớ', 'cram-mark', 'data-remember="0"')}${App.button('♪', 'say', `data-say="${esc(H.kanaOf(word))}" aria-label="Phát âm"`)}${App.button('Nhớ →', 'cram-mark', 'data-remember="1"', 'primary')}</div>
+      ${H.flashCardHTML('flashCard', 'flip', c.flipped, `Mondai ${word.mondai} · ôn gấp`, word)}
+      <div class="row">${App.button('← Chưa nhớ', 'cram-mark', 'data-remember="0"')}<span class="row" style="gap:6px">${App.button('♪', 'say', `data-say="${esc(H.kanaOf(word))}" aria-label="Phát âm"`)}${H.hasKanji(word.kanji) ? App.button('✍️', 'strokes', `data-word="${esc(word.kanji)}" data-tab="write" aria-label="Tự viết Kanji"`) : ''}</span>${App.button('Nhớ →', 'cram-mark', 'data-remember="1"', 'primary')}</div>
       <p class="muted small">Vuốt hoặc phím mũi tên trái/phải. Kết quả ôn gấp chỉ để bạn tự kiểm tra.</p></div>`;
   }
   function cramFlip() {
     const word = cramWord();
     if (!word) return;
     ui.cram.flipped = !ui.cram.flipped;
-    App.render();
     const card = $('#flashCard');
+    H.flipCardDOM(card, ui.cram.flipped);
+    if (root.N3FX) root.N3FX.flip();
     if (card) card.focus();
     if (ui.cram.flipped && S().auto) App.speak(H.kanaOf(word));
   }
@@ -210,6 +231,11 @@
     if (remembered) c.ok++; else c.miss.push(word.id);
     c.i++;
     c.flipped = false;
+    if (root.N3FX) {
+      if (c.i >= c.order.length) root.N3FX.win();
+      else if (remembered) root.N3FX.ok(1);
+      else root.N3FX.bad();
+    }
     App.render();
     App.announce(remembered ? 'Nhớ.' : 'Chưa nhớ.');
     const card = $('#flashCard') || $('.album-done .btn');
@@ -243,7 +269,7 @@
   function setupView() {
     const a = AL.get(albums(), ui.setup);
     const chips = [0, 1, 2, 3, 4, 5].map(m => `<button class="chip-btn" data-action="album-filter" data-mode="${m}" aria-pressed="${ui.m === m}">${m ? 'Mondai ' + m : 'Tất cả'}</button>`).join('');
-    return `<div class="narrow stack album-setup">${App.title('📝 Bộ từ · ' + esc(AL.displayName(a)), 'Bấm vào từ để thêm / gỡ. Thay đổi được lưu ngay.')}
+    return `<div class="narrow stack album-setup">${App.title(root.N3Art.uiIcon('quill') + ' Bộ từ · ' + esc(AL.displayName(a)), 'Bấm vào từ để thêm / gỡ. Thay đổi được lưu ngay.')}
       <div class="row" style="justify-content:flex-start">${App.button('← Xong, về ôn tập', 'album-setup-done', '', 'primary')}</div>
       <section class="panel stack" aria-labelledby="albumAddHead"><h2 id="albumAddHead">Thêm từ</h2>
         <label class="sr" for="albumQuery">Tìm từ để thêm</label><input class="search" type="search" id="albumQuery" placeholder="Ví dụ: 位置, いち, ichi, vị trí" value="${esc(ui.q)}" autocomplete="off">
@@ -295,7 +321,7 @@
   // ---------------------------------------------------------------------------
   function dictionary() {
     const chips = [0, 1, 2, 3, 4, 5].map(m => `<button class="chip-btn" data-action="dict-filter" data-mode="${m}" aria-pressed="${App.dictMondai === m}">${m ? 'Mondai ' + m : 'Tất cả'}</button>`).join('');
-    return `<div class="narrow">${App.title('🔎 Từ điển', `Tra ${App.db.vocab.size} từ bằng Hán tự, hiragana, romaji, Hán Việt hoặc tiếng Việt.`)}
+    return `<div class="narrow">${App.title(root.N3Art.uiIcon('dict') + ' Từ điển', `Tra ${App.db.vocab.size} từ bằng Hán tự, hiragana, romaji, Hán Việt hoặc tiếng Việt.`)}
       <label class="sr" for="query">Tìm từ vựng</label><input class="search" type="search" id="query" placeholder="Ví dụ: 位置, いち, ichi, vị trí" value="${esc(App.query)}" autocomplete="off">
       <div class="row chips" style="justify-content:flex-start;margin-top:10px">${chips}</div>
       <div id="matches" class="stack search-results"></div></div>`;
@@ -320,8 +346,12 @@
   // Đăng ký trang, hành động và sự kiện riêng
   Object.assign(App.pages, { flash: flashView, dict: dictionary });
   App._dictRender = dictionaryResults;
-  // Sau mỗi lần vẽ trang Flashcard: điền phần động của màn chọn từ
-  App._flashRender = () => { if (ui.setup) setupParts(); };
+  // Sau mỗi lần vẽ trang Flashcard: điền phần động của màn chọn từ hoặc cuộn chip album đang chọn vào khung nhìn
+  App._flashRender = () => {
+    if (ui.setup) { setupParts(); return; }
+    const active = $('.album-bar .album-chip[aria-pressed="true"]');
+    if (active && active.scrollIntoView) active.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  };
 
   function focusName() { const el = $('#albumName'); if (el) { el.focus(); el.select(); } }
   Object.assign(App.handlers, {
@@ -333,7 +363,7 @@
       B().srs[id] = SRS.newCard(Date.now() - 1);
       App.changed();
       H.hud();
-      if (App.page === 'dict') { dictionaryResults(); $('#query').focus(); } else { el.disabled = true; el.textContent = '🃏 Đã vào rương'; }
+      if (App.page === 'dict') { dictionaryResults(); $('#query').focus(); } else { el.disabled = true; el.innerHTML = root.N3Art.uiIcon('chest') + ' Đã vào rương'; }
       App.announce('Đã thêm vào rương flashcard.');
       App.toast('🃏 Đã cho vào rương');
     },

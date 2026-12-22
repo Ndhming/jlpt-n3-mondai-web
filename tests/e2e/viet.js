@@ -103,7 +103,7 @@ for (const f of fs.readdirSync(FIX)) { const k = JSON.parse(fs.readFileSync(path
   await send('Page.navigate', { url: BASE });
   check(await ready(), 'Trang + N3Strokes tải xong');
   // Bản 2.0: đăng nhập bắt buộc → giả lập đã đăng nhập + đã thiết lập (e2e không dùng tài khoản Google thật)
-  check(await evalJs(`(() => { N3Progress.setOnboarded(N3Store.bundle, true); N3Store.changed(); N3Cloud.simulate(); return !N3Onboard.isOpen(); })()`), 'Giả lập đăng nhập + đã thiết lập → không còn hộp thoại chặn');
+  check(await evalJs(`(() => { N3Progress.setOnboarded(N3Store.bundle, true); N3Progress.setProfileName(N3Store.bundle, 'Hải tặc Test'); N3Store.changed(); N3Cloud.simulate(); return !N3Onboard.isOpen(); })()`), 'Giả lập đăng nhập + đã thiết lập → không còn hộp thoại chặn');
   await sleep(600);
   check(await evalJs(`typeof N3StrokeMatch.matchInKanji === 'function'`), 'stroke-match.js đã nạp trong trang');
 

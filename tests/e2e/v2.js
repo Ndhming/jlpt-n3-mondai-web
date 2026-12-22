@@ -102,16 +102,24 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await shot('390-sang-dangnhap');
 
   // =========================================================================
-  // 2) Đăng nhập (giả lập) → thiết lập 4 bước → trang chủ
+  // 2) Đăng nhập (giả lập) → thiết lập 5 bước (Tên gọi · Kỳ thi · Thời gian · Nhịp · Khởi hành cùng Luffy) → trang chủ
   // =========================================================================
   await evalJs(`N3Cloud.simulate({ displayName: 'Bạn Thử', photoURL: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#4a9"/></svg>') })`);
   await sleep(300);
   g = await gate();
-  check(g.open && g.mode === 'wizard' && /Bước 1\/4/.test(g.step), `Đăng nhập xong → thiết lập bước 1/4 (${g.step})`);
-  check(/Còn \d+ ngày/.test(g.text), 'B1: hiện "Còn N ngày"');
+  check(g.open && g.mode === 'wizard' && /Bước 1\/5 · Tên gọi/.test(g.step), `Đăng nhập xong → thiết lập bước 1/5 Tên gọi (${g.step})`);
+  // Bước Tên gọi: bỏ trống → báo lỗi, không sang bước sau; nhập tên hợp lệ → sang Kỳ thi
+  await evalJs(`(() => { const i = document.getElementById('wizNameInput'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await click('#gateDialog [data-gate=next]'); await sleep(100);
+  check(/Bước 1\/5/.test((await gate()).step) && await evalJs(`document.getElementById('wizNameErr').textContent.trim().length > 0`), 'Tên gọi bỏ trống → báo lỗi, vẫn ở bước 1');
+  await evalJs(`(() => { const i = document.getElementById('wizNameInput'); i.value = 'Bạn Thử'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await click('#gateDialog [data-gate=next]'); await sleep(100);
+  g = await gate();
+  check(/Bước 2\/5 · Kỳ thi/.test(g.step), `Nhập tên hợp lệ → bước 2 Kỳ thi (${g.step})`);
+  check(/Còn \d+ ngày/.test(g.text), 'Kỳ thi: hiện "Còn N ngày"');
   const exam0 = await evalJs(`JSON.stringify((({ month, year }) => ({ month, year }))(N3Onboard._state.draft))`);
   const expectExam = await evalJs(`JSON.stringify((e => ({ month: e.month, year: e.year }))(N3Plan.defaultExam(Date.now())))`);
-  check(exam0 === expectExam, `B1: mặc định kỳ gần nhất còn ≥ 30 ngày (${exam0})`);
+  check(exam0 === expectExam, `Kỳ thi: mặc định kỳ gần nhất còn ≥ 30 ngày (${exam0})`);
   await shot('390-sang-b1');
   // chọn tháng 12 bằng bấm, rồi Enter để tiếp
   await click('#gateDialog [data-group=month][data-value="12"]');
@@ -119,30 +127,30 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
   await sleep(150);
   g = await gate();
-  check(/Bước 2\/4/.test(g.step), 'Phím Enter → bước 2');
+  check(/Bước 3\/5/.test(g.step), 'Phím Enter → bước 3 Thời gian');
   await shot('390-sang-b2');
   await click('#gateDialog [data-group=dailyMin][data-value="30"]');
-  // đổi kỳ thi sang kỳ gần nhất (B1) rồi sang B3: nhịp chưa tự chọn → theo gợi ý mới
+  // đổi kỳ thi sang kỳ gần nhất rồi sang bước Nhịp: nhịp chưa tự chọn → theo gợi ý mới
   await evalJs(`(() => { const e = N3Plan.upcomingExams(Date.now(), 1)[0]; Object.assign(N3Onboard._state.draft, { month: e.month, year: e.year }); })()`);
   await click('#gateDialog [data-gate=next]');
-  check(await evalJs(`(d => d.pace === N3Plan.suggestPace(40, N3Plan.daysLeft(d.month, d.year, Date.now())).pace)(N3Onboard._state.draft)`), 'B3: chưa tự chọn nhịp → nhịp theo gợi ý của kỳ thi đã chọn');
+  check(await evalJs(`(d => d.pace === N3Plan.suggestPace(40, N3Plan.daysLeft(d.month, d.year, Date.now())).pace)(N3Onboard._state.draft)`), 'Nhịp: chưa tự chọn nhịp → nhịp theo gợi ý của kỳ thi đã chọn');
   g = await gate();
-  check(/Bước 3\/4/.test(g.step) && /40 chặng/.test(g.text) && /Gợi ý/.test(g.text), `B3: lộ trình 40 chặng + gợi ý nhịp (${g.text.slice(0, 120)})`);
+  check(/Bước 4\/5/.test(g.step) && /40 chặng/.test(g.text) && /Gợi ý/.test(g.text), `Nhịp: lộ trình 40 chặng + gợi ý nhịp (${g.text.slice(0, 120)})`);
   await shot('390-sang-b3');
   await click('#gateDialog [data-gate=back]');
-  check(/Bước 2\/4/.test((await gate()).step) && await evalJs(`document.querySelector('#gateDialog [data-group=dailyMin][data-value="30"]').getAttribute('aria-checked') === 'true'`), 'Quay lại: về bước 2, giữ lựa chọn 30 phút');
+  check(/Bước 3\/5/.test((await gate()).step) && await evalJs(`document.querySelector('#gateDialog [data-group=dailyMin][data-value="30"]').getAttribute('aria-checked') === 'true'`), 'Quay lại: về bước Thời gian, giữ lựa chọn 30 phút');
   await click('#gateDialog [data-gate=next]');
   await click('#gateDialog [data-group=pace][data-value="2"]');
   await click('#gateDialog [data-gate=next]');
   g = await gate();
-  check(/Bước 4\/4/.test(g.step) && await evalJs(`document.querySelectorAll('#gateDialog .crew [role=radio]').length === 6`), 'B4: chọn bạn đồng hành (6 bạn)');
-  await click('#gateDialog [data-group=crew][data-value=usagi]');
+  check(/Bước 5\/5/.test(g.step) && /Khởi hành cùng Luffy/.test(g.text) , `Bước cuối: khởi hành cùng Luffy (${g.step})`);
   await shot('390-sang-b4');
   await click('#gateDialog [data-gate=finish]');
   await sleep(300);
   const saved = await evalJs(`JSON.stringify((s => ({ m: s.examMonth, y: s.examYear, min: s.dailyMin, pace: s.pathPerDay, crew: N3Store.bundle.game.companion[0], ob: N3Progress.onboarded(N3Store.bundle), open: N3Onboard.isOpen(), page: N3App.page }))(N3Store.bundle.settings))`);
   const sv = JSON.parse(saved);
-  check(sv.min === 30 && sv.pace === 2 && sv.crew === 'usagi' && sv.ob && !sv.open && sv.page === 'home', `"Ra khơi!" → lưu mục tiêu, onboarded, về trang chủ (${saved})`);
+  check(sv.min === 30 && sv.pace === 2 && sv.crew === 'luffy' && sv.ob && !sv.open && sv.page === 'home', `"Ra khơi!" → lưu mục tiêu, onboarded, bạn đồng hành Luffy, về trang chủ (${saved})`);
+  check(await evalJs(`N3Progress.profileName(N3Store.bundle) === 'Bạn Thử'`), 'Ra khơi: đã lưu tên gọi "Bạn Thử"');
   check(await waitFor(`(p => p.schema === N3Progress.SCHEMA && p.profile.onboarded[0] === true)(JSON.parse(localStorage.getItem('n3mondai-progress')))`), 'Đã lưu xuống máy (schema hiện tại, profile.onboarded)');
   // Header: avatar Google (alt tên) + ⚙️, không tràn
   const head = await evalJs(`JSON.stringify({ alt: (document.querySelector('#cloudChip img') || {}).alt, gear: !!document.querySelector('#hud [data-page=settings]'), theme: !!document.getElementById('theme'), over: document.documentElement.scrollWidth > innerWidth })`);
@@ -177,7 +185,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   // Cài đặt: Mục tiêu học đứng đầu
   await evalJs(`N3App.navigate('settings')`); await sleep(300);
   const order = await evalJs(`[...document.querySelectorAll('#app section.panel h2')].slice(0, 3).map(h => h.innerText).join(' | ')`);
-  check(/^🎯 Mục tiêu học \| ☁️ Tài khoản/.test(order), `Cài đặt: "Mục tiêu học" ở đầu, rồi "Tài khoản & đồng bộ" (${order})`);
+  check(/^🪪 Tên gọi của bạn \| *Mục tiêu học \| *(☁️ )?Tài khoản/.test(order), `Cài đặt: "Tên gọi" → "Mục tiêu học" → "Tài khoản & đồng bộ" (${order})`);
   check(await evalJs(`/còn \\d+ ngày/.test(document.getElementById('goalSection').innerText)`), 'Cài đặt: hiện "còn N ngày"');
   await evalJs(`(() => { const s = document.querySelector('[data-setting=dailyMin]'); s.value = '45'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`); await sleep(200);
   check(await evalJs(`N3Store.bundle.settings.dailyMin === 45`), 'Cài đặt: đổi phút/ngày → lưu settings.dailyMin');
@@ -185,7 +193,8 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await shot('390-sang-caidat');
   await click('[data-action=setup-again]'); await sleep(200);
   check((await gate()).mode === 'wizard', '"Chạy lại phần thiết lập" mở lại wizard');
-  await click('#gateDialog [data-gate=next]'); await click('#gateDialog [data-gate=next]'); await click('#gateDialog [data-gate=next]'); await click('#gateDialog [data-gate=finish]'); await sleep(200);
+  for (let i = 0; i < 4; i++) await click('#gateDialog [data-gate=next]');
+  await click('#gateDialog [data-gate=finish]'); await sleep(200);
 
   // Đăng xuất → quay lại hộp thoại đăng nhập, dữ liệu máy giữ nguyên
   const qBefore = await evalJs(`Object.keys(N3Store.bundle.q).length + '/' + N3Store.bundle.settings.dailyMin`);
@@ -209,13 +218,16 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   g = await gate();
   check(g.open && g.mode === 'login' && /1 câu đã làm · 1 thẻ/.test(g.text), `Người dùng cũ: hộp thoại đăng nhập báo tiến độ trên máy sẽ được chuyển (${g.text.match(/Máy này[^.]*\./) || ''})`);
   const mig = await evalJs(`JSON.stringify({ schema: N3Store.bundle.schema, q: N3Store.bundle.q['m1-de01-q1'].n.dOld, card: !!N3Store.bundle.srs['m1:位置:いち'], best: N3Store.bundle.sets['m1-de01'].best, w: N3Store.bundle.daily['2026-11-24'].dOld.w, showVi: N3Store.bundle.settings.showVi, hint: N3Store.bundle.settings.writeHint, goal: N3Store.bundle.settings.goal })`);
-  check(mig === '{"schema":3,"q":3,"card":true,"best":90,"w":2,"showVi":false,"hint":"khong","goal":25}', `Schema 1 → 3 (qua 2) không mất gì; showVi / writeHint chuyển từ n3mondai-local (${mig})`);
+  const SCH = await evalJs('N3Progress.SCHEMA');
+  check(mig === '{"schema":' + SCH + ',"q":3,"card":true,"best":90,"w":2,"showVi":false,"hint":"khong","goal":25}', `Schema 1 → ${SCH} không mất gì; showVi / writeHint chuyển từ n3mondai-local (${mig})`);
   await evalJs(`N3Cloud.simulate()`); await sleep(300);
   check(await evalJs(`/Đã chuyển tiến độ/.test(document.getElementById('toast').textContent)`), 'Đăng nhập xong: báo "Đã chuyển tiến độ"');
   g = await gate();
   check(g.mode === 'wizard' && await evalJs(`document.querySelector('#gateDialog [data-gate=next]') !== null`), 'Người dùng cũ cũng gặp thiết lập 1 lần');
-  await evalJs(`(() => { for (let i = 0; i < 3; i++) document.querySelector('#gateDialog [data-gate=next]').click(); })()`);
-  check(await evalJs(`document.querySelector('#gateDialog [data-group=crew][data-value=hachiware]').getAttribute('aria-checked') === 'true'`), 'Thiết lập điền sẵn bạn đồng hành đang có (Hachiware)');
+  // Người dùng cũ chưa có tên → bước Tên gọi bắt nhập trước
+  await evalJs(`(() => { const i = document.getElementById('wizNameInput'); i.value = 'Bạn Cũ'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await evalJs(`(() => { for (let i = 0; i < 4; i++) document.querySelector('#gateDialog [data-gate=next]').click(); })()`);
+  check(/Bước 5\/5/.test((await gate()).step), 'Người dùng cũ: nhập tên rồi đi hết 5 bước');
   await click('#gateDialog [data-gate=finish]'); await sleep(200);
   check(await evalJs(`!N3Onboard.isOpen() && N3Progress.onboarded(N3Store.bundle) && N3Store.bundle.q['m1-de01-q1'].n.dOld === 3`), 'Xong thiết lập: dữ liệu cũ còn nguyên');
   check(await evalJs(`localStorage.getItem('n3mondai-local').includes('"showVi":false')`), 'n3mondai-local cũ không bị xoá (chỉ đọc)');
@@ -224,7 +236,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   //     (bỏ qua service worker: nó có thể đã lưu sẵn SDK Firebase → lệnh chặn mạng không có tác dụng)
   await send('Network.enable'); await send('Network.setBypassServiceWorker', { bypass: true });
   blockFirebase = true;
-  check(await fresh(`localStorage.setItem('n3mondai-local', JSON.stringify({ dev: 'dOff', signedIn: true })); localStorage.setItem('n3mondai-progress', JSON.stringify({ schema: 2, profile: { onboarded: [true, 5] } }))`), 'Trang tải xong (đã từng đăng nhập, mất mạng)');
+  check(await fresh(`localStorage.setItem('n3mondai-local', JSON.stringify({ dev: 'dOff', signedIn: true })); localStorage.setItem('n3mondai-progress', JSON.stringify({ schema: 2, profile: { onboarded: [true, 5], name: ['Bạn Offline', 5] } }))`), 'Trang tải xong (đã từng đăng nhập, mất mạng)');
   await sleep(2500);
   check(!(await gate()).open, 'Đã từng đăng nhập + mất mạng → không bị chặn, vẫn học được');
   check(await evalJs(`/Mất mạng|Lỗi đồng bộ|Đang kết nối/.test(document.getElementById('cloudChip') ? document.getElementById('cloudChip').title : '')`), 'Chip đồng bộ báo trạng thái mất mạng / lỗi');
@@ -239,11 +251,11 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
     await shot(`${tag}-dangnhap`);
     await evalJs(`N3Cloud.simulate()`); await sleep(100);
     await evalJs(`N3Onboard.showWizard()`); await sleep(150);
-    for (let i = 1; i <= 4; i++) {
+    for (let i = 1; i <= 5; i++) {
       await shot(`${tag}-b${i}`);
       const ov = await evalJs(`(() => { const d = document.getElementById('gateDialog'); return d.scrollWidth <= d.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; })()`);
       check(ov, `[${tag}] Bước ${i}: không tràn ngang`);
-      if (i < 4) await click('#gateDialog [data-gate=next]');
+      if (i < 5) await click('#gateDialog [data-gate=next]');
     }
     await click('#gateDialog [data-gate=finish]'); await sleep(200);
     await evalJs(`N3App.navigate('settings')`); await sleep(300);

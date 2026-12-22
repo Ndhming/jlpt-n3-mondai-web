@@ -1,18 +1,33 @@
 /* Bản 2.2: "🧭 Lộ trình học" + nút "☰ Thêm" ở thanh menu. Màu dùng biến theme của app.css (sáng / tối). */
 
-/* ---- Thanh menu (6 mục): Từ điển / Pomodoro & Vườn / Nhật ký / Cài đặt nằm trong "☰ Thêm" ---- */
+/* ---- Thanh menu (6 mục): Lưới App Launcher 3 cột kiểu Google Apps trong "Thêm" ---- */
 .nav-more-wrap{position:relative}
 #navMore.on,#navMore[aria-expanded=true]{background:var(--pink-soft);color:var(--pink-text)}
-.more-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:220px;display:grid;gap:4px;padding:8px;background:var(--paper);
-  border:2px solid var(--line);border-radius:16px;box-shadow:0 12px 32px #0000002e}
+.more-menu{position:absolute;right:0;top:calc(100% + 10px);z-index:30;width:min(320px,calc(100vw - 24px));padding:14px 12px 12px;background:var(--card);
+  border:1.5px solid var(--line);border-radius:24px;box-shadow:var(--pop)}
+[data-theme=dark] .more-menu{background:#0D1930;box-shadow:0 18px 40px rgba(0,0,0,.68),0 0 24px rgba(20,184,166,.14)}
 .more-menu[hidden]{display:none}
-nav .more-menu button{display:flex;align-items:center;gap:10px;justify-content:flex-start;width:100%;min-height:46px;padding:8px 12px;font-size:15px;line-height:1.2;text-align:left;color:var(--ink)}
-nav .more-menu button[aria-current=page]{background:var(--pink-soft);color:var(--pink-text)}
+.more-group-lbl{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:0 6px 6px;text-align:left}
+.more-sep{height:1px;background:var(--line);margin:10px 6px 8px;opacity:.75}
+.more-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+nav .more-menu button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;width:100%;min-height:82px;padding:10px 4px 8px;border-radius:16px;border:1.5px solid transparent;background:transparent;color:var(--ink);text-align:center;transition:background-color .15s,border-color .15s,transform .12s}
+nav .more-menu button:hover:not(:disabled){background:var(--pink-soft);border-color:var(--pink-line);transform:translateY(-1px)}
+nav .more-menu button[hidden]{display:none!important}
+nav .more-menu button[aria-current=page]{background:var(--pink-soft);border-color:var(--pink);color:var(--pink-text)}
 nav .more-menu .nav-pomo{color:var(--tomato)}
+.more-ic{width:40px;height:40px;display:grid;place-items:center;flex:none}
+.more-ic img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.16))}
+.more-lbl{font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @media(max-width:900px){
   .nav-more-wrap{display:flex;flex:1}
   #navMore{flex:1}
-  .more-menu{top:auto;bottom:calc(100% + 10px);right:4px}
+  .more-menu{position:fixed;top:auto;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(66px + env(safe-area-inset-bottom));width:auto;max-width:420px;margin-inline:auto;padding:11px 10px 10px;border-radius:20px}
+  .more-group-lbl{font-size:10.5px;padding:0 4px 4px}
+  .more-sep{margin:7px 4px 6px}
+  .more-grid{gap:4px}
+  nav .more-menu button{min-height:66px;padding:7px 4px 6px;gap:4px;border-radius:14px}
+  .more-ic{width:34px;height:34px}
+  .more-lbl{font-size:11.5px}
 }
 
 /* ---- Trang chủ: thẻ "Học tiếp lộ trình" ---- */
@@ -32,7 +47,7 @@ nav .more-menu .nav-pomo{color:var(--tomato)}
 .path-today strong small{font-size:14px;color:var(--muted)}
 .path-m{display:grid;gap:10px}
 .path-m h2{display:flex;align-items:center;gap:8px;margin:0;font-size:19px}
-.path-m h2 .tile-icon{width:34px;height:34px}
+.path-m h2 .tile-icon{width:44px;height:44px}
 .path-m.is-locked{opacity:.72}
 .pwin{background:var(--green-soft);color:var(--ink)}
 .pchain{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0}
@@ -41,11 +56,12 @@ nav .more-menu .nav-pomo{color:var(--tomato)}
   background:var(--paper);color:var(--ink);font-size:20px;line-height:1;box-shadow:0 3px 0 var(--line);padding:2px}
 .pstage small{font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap}
 .pstage.done{background:var(--honey-soft);border-color:var(--honey);box-shadow:0 3px 0 var(--honey)}
-.pstage.current{background:var(--pink);border-color:var(--pink-line);color:#fff;box-shadow:0 3px 0 var(--pink-line);animation:pstage-pulse 2.2s ease-in-out infinite}
-.pstage.current small{color:#fff}
+.pstage.current{background:var(--pink);border-color:var(--pink-line);color:var(--on-accent,#fff);box-shadow:0 4px 12px color-mix(in srgb,var(--pink) 32%,transparent);animation:pstage-pulse 2.2s ease-in-out infinite}
+.pstage.current small{color:var(--on-accent,#fff)}
 .pstage.locked{opacity:.55;font-size:16px;box-shadow:none;cursor:not-allowed}
+.pstage .gomu-ic{width:24px;height:24px;vertical-align:0}
 .pstage.just{animation:pstage-open .7s ease-out,pstage-pulse 2.2s ease-in-out .7s infinite}
-@keyframes pstage-pulse{0%,100%{box-shadow:0 3px 0 var(--pink-line),0 0 0 0 #D9467A44}50%{box-shadow:0 3px 0 var(--pink-line),0 0 0 7px #D9467A00}}
+@keyframes pstage-pulse{0%,100%{box-shadow:0 4px 12px color-mix(in srgb,var(--pink) 32%,transparent),0 0 0 0 color-mix(in srgb,var(--pink) 30%,transparent)}50%{box-shadow:0 4px 12px color-mix(in srgb,var(--pink) 32%,transparent),0 0 0 7px transparent}}
 @keyframes pstage-open{0%{transform:scale(.6) rotate(-8deg);opacity:.3}60%{transform:scale(1.15) rotate(3deg);opacity:1}100%{transform:none}}
 .preview{gap:10px;flex-wrap:wrap}
 .prounds{justify-content:flex-start;gap:6px;flex-wrap:wrap}
@@ -81,7 +97,7 @@ nav .more-menu .nav-pomo{color:var(--tomato)}
 .pstep.is-now{border-color:var(--pink);box-shadow:0 4px 0 var(--pink-line)}
 .pstep-num{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:2px solid var(--line);font-weight:800;background:var(--paper)}
 .pstep-num.ok{background:var(--green-soft);border-color:var(--green);color:var(--ink)}
-.pstep.is-now .pstep-num:not(.ok){background:var(--pink);border-color:var(--pink-line);color:#fff}
+.pstep.is-now .pstep-num:not(.ok){background:var(--pink);border-color:var(--pink-line);color:var(--on-accent,#fff)}
 .pword-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .pword-list li{display:grid;gap:4px;padding:12px 14px}
 .pword-list p{margin:0}

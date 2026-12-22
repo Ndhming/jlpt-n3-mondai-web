@@ -1,0 +1,495 @@
+/**
+ * Trang Flashcard (SRS) & Từ điển — tách từ app.js để giữ file lõi gọn gàng.
+ * Đăng ký vào N3App.pages và N3App.handlers giống pomo.js / kanji.js.
+ *
+ * Bản 2.4 — Album: người học tự tạo bộ từ riêng (lib/albums.js, bundle.albums).
+ * - Album chỉ là danh sách từ: thêm từ KHÔNG tạo thẻ SRS. Thẻ sinh ra khi chấm từ đó lần đầu.
+ * - Ôn trong album: thẻ đến hạn trước, rồi từ chưa học (tối đa 20 từ mới mỗi lượt).
+ * - "Ôn gấp": lật cả album không chờ hạn, KHÔNG ghi SRS (chỉ tự đếm nhớ / chưa nhớ).
+ * - Album đang xem lưu theo máy: Store.local.flashAlbum ('' = Tất cả).
+ */
+(function (root) {
+  'use strict';
+
+  const U = root.N3Util, SRS = root.N3SRS, Store = root.N3Store, App = root.N3App, AL = root.N3Albums;
+  const { esc } = U;
+  const $ = s => document.querySelector(s);
+  const appEl = $('#app');
+  const B = () => Store.bundle;
+  const S = () => Store.bundle.settings;
+  const H = App._;
+
+  let swipe = null, skipClickUntil = 0;
+
+  // Trạng thái giao diện album (chỉ trong bộ nhớ)
+  // form: '' | 'new' | 'rename' | 'delete' · setup: id album đang chọn từ · cram: phiên ôn gấp
+  // fresh: số từ mới đã học trong lượt này của album · confirmAdd: số từ chờ xác nhận thêm theo lô
+  const ui = { form: '', setup: null, q: '', m: 0, fresh: { id: '', n: 0 }, cram: null, confirmAdd: 0, focus: null };
+  const CONFIRM_OVER = 50;
+  const SETUP_LIMIT = 60;
+
+  const albums = () => B().albums;
+  const known = id => App.db.vocab.has(id);
+  function curAlbumId() {
+    const id = Store.local.flashAlbum || '';
+    if (id && !AL.get(albums(), id)) { Store.local.flashAlbum = ''; Store.saveLocal(); return ''; }
+    return id;
+  }
+  function pickAlbum(id) {
+    Store.local.flashAlbum = id || '';
+    Store.saveLocal();
+    App.flashId = null;
+    App.flipped = false;
+    Object.assign(ui, { form: '', setup: null, cram: null, confirmAdd: 0 });
+  }
+  const albumWords = id => AL.activeIds(AL.get(albums(), id)).filter(known);
+
+  /** Hàng đợi ôn của album: thẻ đến hạn (hạn sớm nhất trước) rồi từ chưa có thẻ (còn bao nhiêu suất từ mới trong lượt) */
+  function albumQueue(id) {
+    const ids = albumWords(id), srs = B().srs, now = Date.now();
+    const due = ids.filter(w => srs[w] && SRS.isDue(srs[w], now)).sort((a, b) => srs[a].d - srs[b].d || (a < b ? -1 : 1));
+    const fresh = ids.filter(w => !srs[w]);
+    if (ui.fresh.id !== id) ui.fresh = { id, n: 0 };
+    const room = Math.max(0, AL.LIMITS.fresh - ui.fresh.n);
+    return { ids, due, fresh, room, queue: due.concat(fresh.slice(0, room)) };
+  }
+  /** Số đến hạn + chưa học của 1 album (hiện trên chip) */
+  function albumCounts(id) {
+    const ids = albumWords(id), srs = B().srs, now = Date.now();
+    return { total: ids.length, todo: ids.filter(w => !srs[w] || SRS.isDue(srs[w], now)).length };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Flashcard (SRS)
+  // ---------------------------------------------------------------------------
+  function currentFlash() {
+    const id = curAlbumId();
+    const info = id ? albumQueue(id) : null;
+    const due = info ? info.queue : H.dueIds();
+    if (!due.includes(App.flashId)) App.flashId = due[0] || null;
+    return { due, info, word: App.flashId ? App.db.vocab.get(App.flashId) : null };
+  }
+  function srsSummary(ids) {
+    const counts = [0, 0, 0, 0, 0, 0];
+    const srs = B().srs;
+    for (const id of ids || Object.keys(srs)) if (srs[id] && known(id)) counts[SRS.badge(srs[id])]++;
+    return `<div class="srs-row">${counts.map((n, i) => `<div class="srs-cell"><small>${H.SRS_BADGE[i]}</small><strong>${n}</strong></div>`).join('')}</div>`;
+  }
+
+  function albumBar(cur) {
+    const list = AL.list(albums()), srsN = Object.keys(B().srs).filter(known).length;
+    const chip = (id, label, n, title) => `<button class="album-chip" data-action="album-pick" data-id="${esc(id)}" aria-pressed="${cur === id}" title="${esc(title)}"><span class="album-chip-name">${label}</span><span class="album-num">${n}</span></button>`;
+    const chips = [chip('', root.N3Art.uiIcon('chest') + ' Tất cả', `${H.dueIds().length}/${srsN}`, `${H.dueIds().length} thẻ đến hạn · ${srsN} thẻ trong rương`)]
+      .concat(list.map(a => { const c = albumCounts(a.id); return chip(a.id, root.N3Art.uiIcon('album') + ' ' + esc(a.name), `${c.todo}/${c.total}`, `${a.name}: ${c.todo} từ cần ôn / ${c.total} từ`); }));
+    const canNew = list.length < AL.LIMITS.albums;
+    return `<div class="album-bar" role="group" aria-label="Chọn album">${chips.join('')}
+      ${canNew ? '<button class="album-chip album-new" data-action="album-new">+ Tạo album</button>' : `<span class="small muted">Đã đủ ${AL.LIMITS.albums} album</span>`}</div>
+      ${ui.form === 'new' ? nameForm('album-new', '', 'Tạo') : ''}`;
+  }
+  function nameForm(kind, value, label) {
+    return `<form class="album-form" data-form="${kind}"><label class="sr" for="albumName">Tên album</label>
+      <input id="albumName" class="search" maxlength="${AL.LIMITS.name}" value="${esc(value)}" placeholder="Tên album, ví dụ: Từ hay nhầm Mondai 3" autocomplete="off" enterkeyhint="done">
+      <div class="row album-form-btns"><button type="button" class="btn" data-action="album-cancel">Huỷ</button><button type="submit" class="btn primary">${label}</button></div></form>`;
+  }
+  function albumTools(id) {
+    const a = AL.get(albums(), id), n = albumWords(id).length;
+    if (ui.form === 'rename') return nameForm('album-rename', a.name[0], 'Lưu tên');
+    if (ui.form === 'delete') return `<div class="panel album-confirm" role="alertdialog" aria-labelledby="albumDelTitle"><p id="albumDelTitle"><strong>Xoá album “${esc(AL.displayName(a))}”?</strong></p>
+      <p class="small muted">Chỉ xoá album. Tiến độ ôn của ${n} từ bên trong vẫn được giữ trong rương.</p>
+      <div class="row album-form-btns">${App.button('Huỷ', 'album-cancel')}${App.button('🗑️ Xoá album', 'album-del-yes', '', 'danger')}</div></div>`;
+    return `<div class="album-tools">${App.button('✏️<span class="album-lbl"> Đổi tên</span>', 'album-rename', 'aria-label="Đổi tên album"')}${App.button(`📝 Sửa bộ từ (${n})`, 'album-setup', '', n ? '' : 'primary')}${App.button('🗑️<span class="album-lbl"> Xoá</span>', 'album-del', 'aria-label="Xoá album"')}</div>`;
+  }
+
+  function flashView() {
+    if (ui.setup && AL.get(albums(), ui.setup)) return setupView();
+    ui.setup = null;
+    const id = curAlbumId();
+    if (ui.cram && ui.cram.id === id && id) return cramView();
+    ui.cram = null;
+    const { due, info, word } = currentFlash(), c = App.crew();
+    const card = word && B().srs[word.id];
+    const sub = info ? `${info.ids.length} từ trong album · ${info.due.length} thẻ đến hạn · ${info.fresh.length} từ chưa học`
+      : due.length + ' thẻ đến hạn ôn · lặp lại ngắt quãng, nhớ càng lâu khoảng cách càng dài';
+    let body;
+    if (word) {
+      const meta = `Mondai ${word.mondai} · ${card ? H.SRS_BADGE[SRS.badge(card)] : '✨ Từ mới'}`;
+      body = `${H.flashCardHTML('flashCard', 'flip', App.flipped, meta, word)}
+        <div class="row">${App.button('← Chưa nhớ', 'review', 'data-remember="0"')}<span class="row" style="gap:6px">${App.button('♪', 'say', `data-say="${esc(H.kanaOf(word))}" aria-label="Phát âm"`)}${H.hasKanji(word.kanji) ? App.button('✍️', 'strokes', `data-word="${esc(word.kanji)}" data-tab="write" aria-label="Tự viết Kanji"`) : ''}</span>${App.button('Nhớ rồi →', 'review', 'data-remember="1"', 'primary')}</div>
+        <p class="muted small">Vuốt hoặc dùng phím mũi tên trái/phải để đánh giá. Mỗi thẻ ôn +3 EXP.</p>`;
+    } else if (info) {
+      const more = info.fresh.length && !info.room;
+      const msg = !info.ids.length ? 'Album chưa có từ nào. Thêm vài từ để bắt đầu ôn nhé~'
+        : more ? `Xong ${AL.LIMITS.fresh} từ mới của lượt này rồi! Còn ${info.fresh.length} từ chưa học.` : 'Hết thẻ cần ôn trong album rồi~';
+      body = `<div class="panel buddy"><span class="face">${App.face(App.companion(), App.level())}</span><div class="stack"><p><strong>${c.name}:</strong> ${msg}</p>
+        <div class="row" style="justify-content:flex-start">${!info.ids.length ? App.button('📝 Thêm từ', 'album-setup', '', 'primary')
+          : (more ? App.button(`+ Học tiếp ${Math.min(AL.LIMITS.fresh, info.fresh.length)} từ mới`, 'album-more', '', 'primary') : '') +
+            App.button(`🔁 Ôn gấp cả album (${info.ids.length} từ)`, 'album-cram', '', more ? '' : 'primary')}</div>
+        ${info.ids.length ? '<p class="small muted">Ôn gấp: lật lại toàn bộ album không chờ hạn (ví dụ trước ngày thi). Không đổi lịch ôn.</p>' : ''}</div></div>`;
+    } else {
+      const unseen = App.db.vocab.size - Object.keys(B().srs).filter(known).length;
+      body = `<div class="panel buddy"><span class="face">${App.face(App.companion(), App.level())}</span><div class="stack"><p><strong>${c.name}:</strong> Rương trống rồi~ Hết thẻ đến hạn!</p>
+        <div class="row" style="justify-content:flex-start">${unseen ? `<label>Thêm 10 thẻ mới từ <select id="addFrom">${[1, 2, 3, 4, 5].map(m => `<option value="${m}">Mondai ${m} · ${esc(App.db.mondai[m].info.vi)}</option>`).join('')}</select></label>${App.button('+ Thêm thẻ', 'add-batch', '', 'primary')}` : ''}${App.button('Tra thêm từ', 'dict')}</div></div></div>`;
+    }
+    return `<div class="narrow stack">${App.title(info ? root.N3Art.uiIcon('album') + ' ' + esc(AL.displayName(AL.get(albums(), id))) : root.N3Art.navIcon('flashcard') + ' Rương flashcard', sub)}
+      <div class="stack album-head">${albumBar(id)}${id ? albumTools(id) : ''}</div>
+      ${srsSummary(info ? info.ids : null)}
+      ${body}</div>`;
+  }
+  function review(remembered) {
+    const { word, info } = currentFlash();
+    if (!word) return;
+    if (info && !B().srs[word.id]) ui.fresh.n++;
+    B().srs[word.id] = SRS.review(B().srs[word.id], remembered);
+    App.addDaily('v', 1);
+    App.gainExp(3);
+    if (root.N3Pomo) root.N3Pomo.growTree(2);
+    const cardEl = $('#flashCard');
+    if (root.N3FX) {
+      if (remembered) { root.N3FX.ok(1); root.N3FX.floatText('+3 EXP', cardEl, 'good'); }
+      else root.N3FX.bad();
+    }
+    App.changed();
+    App.flashId = null;
+    App.flipped = false;
+    App.render();
+    App.announce(remembered ? 'Đã nhớ. Thẻ đã được lên lịch ôn.' : 'Chưa nhớ. Thẻ sẽ xuất hiện lại sau 10 phút.');
+    const card = $('#flashCard');
+    if (card) card.focus();
+  }
+  function flip() {
+    if (ui.cram) { cramFlip(); return; }
+    const { word } = currentFlash();
+    if (!word) return;
+    App.flipped = !App.flipped;
+    const card = $('#flashCard');
+    H.flipCardDOM(card, App.flipped);
+    if (root.N3FX) root.N3FX.flip();
+    if (card) card.focus();
+    if (App.flipped && S().auto) App.speak(H.kanaOf(word));
+  }
+  /** Chấm thẻ: đang ôn gấp → chỉ đếm; còn lại → ghi SRS */
+  const rate = remembered => (ui.cram ? cramMark(remembered) : review(remembered));
+
+  // ---------------------------------------------------------------------------
+  // Ôn gấp cả album (không ghi SRS)
+  // ---------------------------------------------------------------------------
+  function startCram(id, ids) {
+    const order = U.shuffle(ids);
+    ui.cram = { id, order, i: 0, ok: 0, miss: [], flipped: false };
+    App.render();
+    const card = $('#flashCard');
+    if (card) card.focus();
+  }
+  function cramWord() { const c = ui.cram; return c && c.i < c.order.length ? App.db.vocab.get(c.order[c.i]) : null; }
+  function cramView() {
+    const c = ui.cram, word = cramWord(), a = AL.get(albums(), c.id), n = c.order.length;
+    const head = App.title('🔁 Ôn gấp · ' + esc(AL.displayName(a)), 'Lật lần lượt cả album, không chờ hạn.');
+    const note = '<p class="album-note" role="note">⚡ Chế độ ôn gấp — không đổi lịch ôn, không cộng EXP</p>';
+    if (!word) {
+      return `<div class="narrow stack">${head}${note}<div class="panel stack album-done"><h2>Xong ${n} từ!</h2>
+        <p>Nhớ <strong>${c.ok}</strong> / ${n} · chưa nhớ <strong>${c.miss.length}</strong></p>
+        <div class="row" style="justify-content:flex-start">${c.miss.length ? App.button(`🔁 Ôn lại ${c.miss.length} từ chưa nhớ`, 'cram-miss', '', 'primary') : ''}${App.button('Ôn gấp lại cả album', 'album-cram')}${App.button('← Về album', 'cram-exit')}</div></div></div>`;
+    }
+    return `<div class="narrow stack">${head}${note}
+      <div class="row"><span class="small muted" aria-live="polite">Thẻ ${c.i + 1} / ${n} · nhớ ${c.ok}</span>${App.button('✕ Thoát', 'cram-exit', '', 'ghost')}</div>
+      <div class="album-progress" aria-hidden="true"><span style="width:${Math.round(100 * c.i / n)}%"></span></div>
+      ${H.flashCardHTML('flashCard', 'flip', c.flipped, `Mondai ${word.mondai} · ôn gấp`, word)}
+      <div class="row">${App.button('← Chưa nhớ', 'cram-mark', 'data-remember="0"')}<span class="row" style="gap:6px">${App.button('♪', 'say', `data-say="${esc(H.kanaOf(word))}" aria-label="Phát âm"`)}${H.hasKanji(word.kanji) ? App.button('✍️', 'strokes', `data-word="${esc(word.kanji)}" data-tab="write" aria-label="Tự viết Kanji"`) : ''}</span>${App.button('Nhớ →', 'cram-mark', 'data-remember="1"', 'primary')}</div>
+      <p class="muted small">Vuốt hoặc phím mũi tên trái/phải. Kết quả ôn gấp chỉ để bạn tự kiểm tra.</p></div>`;
+  }
+  function cramFlip() {
+    const word = cramWord();
+    if (!word) return;
+    ui.cram.flipped = !ui.cram.flipped;
+    const card = $('#flashCard');
+    H.flipCardDOM(card, ui.cram.flipped);
+    if (root.N3FX) root.N3FX.flip();
+    if (card) card.focus();
+    if (ui.cram.flipped && S().auto) App.speak(H.kanaOf(word));
+  }
+  function cramMark(remembered) {
+    const c = ui.cram, word = cramWord();
+    if (!word) return;
+    if (remembered) c.ok++; else c.miss.push(word.id);
+    c.i++;
+    c.flipped = false;
+    if (root.N3FX) {
+      if (c.i >= c.order.length) root.N3FX.win();
+      else if (remembered) root.N3FX.ok(1);
+      else root.N3FX.bad();
+    }
+    App.render();
+    App.announce(remembered ? 'Nhớ.' : 'Chưa nhớ.');
+    const card = $('#flashCard') || $('.album-done .btn');
+    if (card) card.focus();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Chọn từ cho album
+  // ---------------------------------------------------------------------------
+  /** Lọc từ theo chuỗi tìm (Kanji / hiragana / romaji / Hán Việt / nghĩa / từ gần nghĩa) và Mondai — dùng chung với Từ điển */
+  function matchWords(query, mondai) {
+    const key = U.fold(query);
+    const loose = s => s.replace(/ou/g, 'o').replace(/uu/g, 'u');
+    return [...App.db.vocab.values()].filter(w => (!mondai || w.mondai === mondai) && (!key ||
+      [w.kanji, H.kanaOf(w), w.romaji, w.hanViet, w.meaning, w.synonym && w.synonym.word].some(value => {
+        const k = U.fold(value);
+        return k.includes(key) || loose(k).includes(loose(key));
+      })));
+  }
+  /** Từ của các câu từng làm sai, chưa có trong album */
+  function wrongWords(album) {
+    const out = new Set();
+    for (const qid of Object.keys(B().q)) {
+      if (!(P().qStats(B(), qid).wrong > 0)) continue;
+      const q = App.db.questions.get(qid);
+      if (q && q.vocab && known(q.vocab) && !AL.has(album, q.vocab)) out.add(q.vocab);
+    }
+    return [...out];
+  }
+  const P = () => root.N3Progress;
+  function setupView() {
+    const a = AL.get(albums(), ui.setup);
+    const chips = [0, 1, 2, 3, 4, 5].map(m => `<button class="chip-btn" data-action="album-filter" data-mode="${m}" aria-pressed="${ui.m === m}">${m ? 'Mondai ' + m : 'Tất cả'}</button>`).join('');
+    return `<div class="narrow stack album-setup">${App.title('📝 Bộ từ · ' + esc(AL.displayName(a)), 'Bấm vào từ để thêm / gỡ. Thay đổi được lưu ngay.')}
+      <div class="row" style="justify-content:flex-start">${App.button('← Xong, về ôn tập', 'album-setup-done', '', 'primary')}</div>
+      <section class="panel stack" aria-labelledby="albumAddHead"><h2 id="albumAddHead">Thêm từ</h2>
+        <label class="sr" for="albumQuery">Tìm từ để thêm</label><input class="search" type="search" id="albumQuery" placeholder="Ví dụ: 位置, いち, ichi, vị trí" value="${esc(ui.q)}" autocomplete="off">
+        <div class="row chips" style="justify-content:flex-start">${chips}</div>
+        <div id="albumAddBar"></div>
+        <div id="albumMatches" class="album-list"></div></section>
+      <section class="panel stack" aria-labelledby="albumInHead"><h2 id="albumInHead"></h2><div id="albumIn" class="album-list"></div></section></div>`;
+  }
+  function wordRow(w, inner) {
+    return `<span class="album-word"><span class="jp" lang="ja">${esc(w.kanji)}</span><small><span lang="ja">${esc(H.kanaOf(w))}</span>${w.hanViet ? ' · ' + esc(w.hanViet) : ''} · ${esc(w.meaning)}</small></span>${inner}`;
+  }
+  /** Vẽ lại phần thay đổi của màn chọn từ (giữ ô tìm kiếm đang gõ) */
+  function setupParts() {
+    const a = AL.get(albums(), ui.setup);
+    if (!a || !$('#albumMatches')) return;
+    const matches = matchWords(ui.q, ui.m), filtered = !!(U.fold(ui.q) || ui.m);
+    const fresh = matches.filter(w => !AL.has(a, w.id)), wrong = wrongWords(a);
+    const bar = ui.confirmAdd
+      ? `<div class="album-confirm-inline" role="alert"><span>Thêm <strong>${ui.confirmAdd}</strong> từ vào album?</span>${App.button('Huỷ', 'album-add-cancel')}${App.button('Thêm', 'album-add-filter', 'data-ok="1"', 'primary')}</div>`
+      : `<div class="row" style="justify-content:flex-start">${filtered ? App.button(`+ Thêm cả ${fresh.length} từ đang lọc`, 'album-add-filter', fresh.length ? '' : 'disabled') : ''}${App.button(`+ Từ hay làm sai (${wrong.length})`, 'album-add-wrong', wrong.length ? '' : 'disabled title="Chưa có câu làm sai nào có từ mới"')}</div>`;
+    $('#albumAddBar').innerHTML = bar;
+    $('#albumMatches').innerHTML = `<p class="small muted" role="status">${matches.length} từ${matches.length > SETUP_LIMIT ? ` · hiện ${SETUP_LIMIT} từ đầu, gõ thêm để lọc` : ''}</p>` +
+      matches.slice(0, SETUP_LIMIT).map(w => {
+        const on = AL.has(a, w.id);
+        return `<button class="album-row album-pick m${w.mondai}" data-action="album-toggle" data-id="${esc(w.id)}" aria-pressed="${on}"><span class="album-tick" aria-hidden="true">${on ? '✓' : '+'}</span>${wordRow(w, `<span class="tag">M${w.mondai}</span>`)}</button>`;
+      }).join('');
+    const ids = AL.activeIds(a).filter(known).reverse(), srs = B().srs;
+    $('#albumInHead').textContent = `Trong album (${ids.length}/${AL.LIMITS.words})`;
+    $('#albumIn').innerHTML = ids.length ? ids.map(id => {
+      const w = App.db.vocab.get(id), card = srs[id];
+      return `<div class="album-row">${wordRow(w, `<span class="small muted album-badge">${card ? H.SRS_BADGE[SRS.badge(card)] : 'chưa học'}</span><button class="mode-icon" data-action="album-remove" data-id="${esc(id)}" aria-label="Gỡ ${esc(w.kanji)} khỏi album">✕</button>`)}</div>`;
+    }).join('') : '<p class="muted small">Chưa có từ nào. Tìm và bấm vào từ ở trên để thêm.</p>';
+  }
+  function restoreFocus(sel) {
+    if (!sel) return;
+    const el = document.querySelector(sel);
+    if (el) el.focus({ preventScroll: true });
+  }
+  const attrSel = (action, id) => `[data-action="${action}"][data-id="${root.CSS && CSS.escape ? CSS.escape(id) : id}"]`;
+  function addResult(r, what) {
+    if (r.added) { App.changed(); H.hud(); }
+    const full = r.full ? ` · ${r.full} từ chưa thêm được vì album đã đủ ${AL.LIMITS.words} từ (hoặc mọi album đã đủ ${AL.LIMITS.total} từ)` : '';
+    App.toast(r.added ? `📁 +${r.added} ${what}${full}` : r.full ? 'Album đã đầy' : 'Không có từ mới để thêm');
+    App.announce(`Đã thêm ${r.added} từ vào album.${full}`);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Từ điển
+  // ---------------------------------------------------------------------------
+  function dictionary() {
+    const chips = [0, 1, 2, 3, 4, 5].map(m => `<button class="chip-btn" data-action="dict-filter" data-mode="${m}" aria-pressed="${App.dictMondai === m}">${m ? 'Mondai ' + m : 'Tất cả'}</button>`).join('');
+    return `<div class="narrow">${App.title(root.N3Art.uiIcon('dict') + ' Từ điển', `Tra ${App.db.vocab.size} từ bằng Hán tự, hiragana, romaji, Hán Việt hoặc tiếng Việt.`)}
+      <label class="sr" for="query">Tìm từ vựng</label><input class="search" type="search" id="query" placeholder="Ví dụ: 位置, いち, ichi, vị trí" value="${esc(App.query)}" autocomplete="off">
+      <div class="row chips" style="justify-content:flex-start;margin-top:10px">${chips}</div>
+      <div id="matches" class="stack search-results"></div></div>`;
+  }
+  function dictionaryResults() {
+    const matches = matchWords(App.query, App.dictMondai);
+    const box = $('#matches');
+    if (!box) return;
+    box.innerHTML = `<p class="muted small" role="status">${matches.length} từ${matches.length > H.DICT_LIMIT ? ` · hiện ${H.DICT_LIMIT} kết quả đầu` : ''}</p>` +
+      matches.slice(0, H.DICT_LIMIT).map(w => {
+        const card = B().srs[w.id];
+        const when = [...(w.years || []), ...(w.periods || [])].join(', ');
+        return `<article class="panel entry m${w.mondai}"><div class="row"><div><span class="tag">Mondai ${w.mondai}</span>${when ? ` <span class="small muted">${esc(when)}</span>` : ''}${w.tags ? ` <span class="small muted">· ${esc(w.tags.join(', '))}</span>` : ''}
+          <h2>${H.wordRuby(w.kanji, w.reading, 'head')}</h2><p class="muted">${esc(w.romaji)}</p></div>
+          <div class="row" style="gap:6px">${App.button('♪', 'say', `data-say="${esc(H.kanaOf(w))}" aria-label="Phát âm"`)}${H.hasKanji(w.kanji) ? App.button('👀 Nét viết', 'strokes', `data-word="${esc(w.kanji)}"`) + App.button('✍️ Tự viết', 'strokes', `data-word="${esc(w.kanji)}" data-tab="write"`) : ''}${App.button(card ? H.SRS_BADGE[SRS.badge(card)] : '+ Vào rương', 'add', `data-id="${esc(w.id)}" ${card ? 'disabled' : ''}`)}${root.N3AlbumPicker.wordButton(w.id)}</div></div>
+          <p><strong>${esc(w.hanViet)}</strong>${w.hanViet ? ' · ' : ''}${esc(w.meaning)}</p>
+          ${w.synonym ? `<p>${H.synonymHTML(w.synonym)}</p>` : ''}
+          ${(w.examples || []).map(ex => `<p class="jp example" lang="ja">${H.ruby(ex.ja)}</p>${ex.vi ? `<p class="muted">${esc(ex.vi)}</p>` : ''}`).join('')}</article>`;
+      }).join('');
+  }
+
+  // Đăng ký trang, hành động và sự kiện riêng
+  Object.assign(App.pages, { flash: flashView, dict: dictionary });
+  App._dictRender = dictionaryResults;
+  // Sau mỗi lần vẽ trang Flashcard: điền phần động của màn chọn từ hoặc cuộn chip album đang chọn vào khung nhìn
+  App._flashRender = () => {
+    if (ui.setup) { setupParts(); return; }
+    const active = $('.album-bar .album-chip[aria-pressed="true"]');
+    if (active && active.scrollIntoView) active.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  };
+
+  function focusName() { const el = $('#albumName'); if (el) { el.focus(); el.select(); } }
+  Object.assign(App.handlers, {
+    flip: () => { if (Date.now() > skipClickUntil) flip(); },
+    review: el => review(el.dataset.remember === '1'),
+    add: el => {
+      const id = el.dataset.id;
+      if (!App.db.vocab.has(id) || B().srs[id]) return;
+      B().srs[id] = SRS.newCard(Date.now() - 1);
+      App.changed();
+      H.hud();
+      if (App.page === 'dict') { dictionaryResults(); $('#query').focus(); } else { el.disabled = true; el.innerHTML = root.N3Art.uiIcon('chest') + ' Đã vào rương'; }
+      App.announce('Đã thêm vào rương flashcard.');
+      App.toast('🃏 Đã cho vào rương');
+    },
+    'add-batch': () => {
+      const m = Number($('#addFrom').value);
+      const fresh = App.db.mondai[m].vocab.filter(w => !B().srs[w.id]).slice(0, 10);
+      if (!fresh.length) { App.toast('Mondai ' + m + ' đã vào rương hết rồi'); return; }
+      const now = Date.now() - 1;
+      for (const w of fresh) B().srs[w.id] = SRS.newCard(now);
+      App.changed();
+      App.render();
+      App.toast('🃏 +' + fresh.length + ' thẻ Mondai ' + m);
+    },
+    'dict-filter': el => { App.dictMondai = Number(el.dataset.mode); App.render(); },
+
+    // ── Album ──
+    'album-pick': el => { pickAlbum(el.dataset.id); App.render(); restoreFocus(attrSel('album-pick', el.dataset.id)); },
+    'album-new': () => { ui.form = 'new'; App.render(); focusName(); },
+    'album-rename': () => { ui.form = 'rename'; App.render(); focusName(); },
+    'album-del': () => { ui.form = 'delete'; App.render(); restoreFocus('[data-action="album-cancel"]'); },
+    'album-cancel': () => { const was = ui.form; ui.form = ''; App.render(); restoreFocus(was === 'new' ? '[data-action="album-new"]' : was === 'rename' ? '[data-action="album-rename"]' : '[data-action="album-del"]'); },
+    'album-del-yes': () => {
+      const id = curAlbumId(), name = AL.displayName(AL.get(albums(), id));
+      if (!AL.remove(albums(), id)) return;
+      pickAlbum('');
+      App.changed();
+      App.render();
+      App.toast(`🗑️ Đã xoá album “${name}”`);
+      App.announce('Đã xoá album. Tiến độ ôn của các từ vẫn được giữ.');
+      restoreFocus('[data-action="album-pick"][data-id=""]');
+    },
+    'album-setup': () => { ui.setup = curAlbumId() || null; ui.confirmAdd = 0; App.render(); root.scrollTo(0, 0); restoreFocus('#albumQuery'); },
+    'album-setup-done': () => { ui.setup = null; ui.confirmAdd = 0; App.flashId = null; App.flipped = false; App.render(); root.scrollTo(0, 0); },
+    'album-filter': el => { ui.m = Number(el.dataset.mode); ui.confirmAdd = 0; document.querySelectorAll('[data-action="album-filter"]').forEach(b => b.setAttribute('aria-pressed', String(b === el))); setupParts(); },
+    'album-toggle': el => {
+      const id = el.dataset.id, a = AL.get(albums(), ui.setup);
+      if (!a || !known(id)) return;
+      const on = !AL.has(a, id), r = AL.setWord(albums(), ui.setup, id, on);
+      if (r === 'full') { App.toast(AL.count(a) >= AL.LIMITS.words ? `Album đã đủ ${AL.LIMITS.words} từ` : `Mọi album cộng lại đã đủ ${AL.LIMITS.total} từ`); return; }
+      if (r !== true) return;
+      App.changed();
+      setupParts();
+      restoreFocus(attrSel('album-toggle', id));
+      App.announce(on ? 'Đã thêm vào album.' : 'Đã gỡ khỏi album.');
+    },
+    'album-remove': el => {
+      const id = el.dataset.id;
+      if (AL.setWord(albums(), ui.setup, id, false) !== true) return;
+      App.changed();
+      // Giữ vị trí bàn phím: chuyển sang nút gỡ kế tiếp
+      const btns = [...document.querySelectorAll('[data-action="album-remove"]')], k = btns.indexOf(el);
+      const next = btns[k + 1] || btns[k - 1];
+      const nextId = next && next.dataset.id;
+      setupParts();
+      restoreFocus(nextId ? attrSel('album-remove', nextId) : '#albumQuery');
+      App.announce('Đã gỡ khỏi album.');
+    },
+    'album-add-filter': el => {
+      const a = AL.get(albums(), ui.setup);
+      if (!a) return;
+      const ids = matchWords(ui.q, ui.m).filter(w => !AL.has(a, w.id)).map(w => w.id);
+      if (!ids.length) return;
+      if (ids.length > CONFIRM_OVER && el.dataset.ok !== '1') { ui.confirmAdd = ids.length; setupParts(); restoreFocus('[data-action="album-add-cancel"]'); return; }
+      ui.confirmAdd = 0;
+      addResult(AL.addMany(albums(), ui.setup, ids), 'từ');
+      setupParts();
+      restoreFocus('#albumQuery');
+    },
+    'album-add-cancel': () => { ui.confirmAdd = 0; setupParts(); restoreFocus('#albumQuery'); },
+    'album-add-wrong': () => {
+      const a = AL.get(albums(), ui.setup);
+      if (!a) return;
+      addResult(AL.addMany(albums(), ui.setup, wrongWords(a)), 'từ hay làm sai');
+      setupParts();
+    },
+    'album-more': () => { ui.fresh.n = 0; App.flashId = null; App.flipped = false; App.render(); restoreFocus('#flashCard'); },
+    'album-cram': () => { const id = curAlbumId(); const ids = albumWords(id); if (ids.length) startCram(id, ids); },
+    'cram-miss': () => { const c = ui.cram; if (c && c.miss.length) startCram(c.id, c.miss); },
+    'cram-mark': el => cramMark(el.dataset.remember === '1'),
+    'cram-exit': () => { ui.cram = null; App.flashId = null; App.flipped = false; App.render(); restoreFocus('[data-action="album-setup"]'); }
+  });
+
+  document.addEventListener('submit', event => {
+    const form = event.target.closest && event.target.closest('form[data-form]');
+    if (!form) return;
+    event.preventDefault();
+    const name = AL.cleanName($('#albumName').value);
+    if (!name) { App.toast('Hãy đặt tên cho album'); focusName(); return; }
+    if (form.dataset.form === 'album-new') {
+      const id = AL.create(albums(), name);
+      if (!id) { App.toast(`Đã đủ ${AL.LIMITS.albums} album`); return; }
+      App.changed();
+      pickAlbum(id);
+      ui.setup = id;          // tạo xong vào thẳng màn chọn từ
+      App.render();
+      root.scrollTo(0, 0);
+      restoreFocus('#albumQuery');
+      App.toast(`📁 Đã tạo album “${name}”`);
+    } else {
+      if (AL.rename(albums(), curAlbumId(), name)) App.changed();
+      ui.form = '';
+      App.render();
+      restoreFocus('[data-action="album-rename"]');
+    }
+  });
+  document.addEventListener('input', event => {
+    if (event.target.id === 'query') { App.query = event.target.value; dictionaryResults(); }
+    else if (event.target.id === 'albumQuery') { ui.q = event.target.value; ui.confirmAdd = 0; setupParts(); }
+  });
+  // Đang ở màn chọn từ mà dữ liệu đổi từ thiết bị khác (trang bị vẽ lại) → trả con trỏ về ô tìm kiếm / nút đang chọn
+  document.addEventListener('focusin', event => {
+    const t = event.target;
+    if (!ui.setup || !t.closest || !t.closest('.album-setup')) return;
+    ui.focus = t.id ? '#' + t.id : t.dataset.action && t.dataset.id ? attrSel(t.dataset.action, t.dataset.id) : null;
+  });
+  Store.subscribe(source => {
+    if (source !== 'external' || App.page !== 'flash' || !ui.setup || !ui.focus) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== appEl && document.contains(active)) return;
+    const sel = ui.focus, el = document.querySelector(sel);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    if (el.id === 'albumQuery') { const n = el.value.length; el.setSelectionRange(n, n); }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && event.target.id === 'albumName') { event.preventDefault(); App.handlers['album-cancel'](); return; }
+    if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if ($('#strokeDialog').open || $('#resumeDialog').open || event.target.matches('input,select,textarea,[contenteditable],a')) return;
+    if (App.page !== 'flash' || ui.setup) return;
+    if (event.key === ' ' && !event.target.closest('button')) { event.preventDefault(); flip(); }
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); rate(event.key === 'ArrowRight'); }
+  });
+  appEl.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse' || !event.target.closest('#flashCard')) return;
+    swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    event.target.closest('#flashCard').setPointerCapture(event.pointerId);
+  });
+  appEl.addEventListener('pointercancel', () => { swipe = null; });
+  appEl.addEventListener('pointerup', event => {
+    if (!swipe || event.pointerId !== swipe.id) return;
+    const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) < 45 || Math.abs(dx) <= Math.abs(dy)) return;
+    skipClickUntil = Date.now() + 350;
+    rate(dx > 0);
+  });
+})(typeof window !== 'undefined' ? window : globalThis);

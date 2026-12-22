@@ -1,0 +1,73 @@
+/* Album flashcard (bản 2.4) — thanh chọn album, màn chọn từ, ôn gấp. Chỉ dùng biến màu theme trong app.css. */
+
+/* Thanh chip chọn album: xuống dòng trên màn rộng, cuộn ngang trên điện thoại */
+.album-head{gap:10px}
+.album-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.album-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;max-width:100%;padding:6px 12px;border:2px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-weight:700;font-size:14px;box-shadow:var(--pop-sm)}
+.album-chip-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:22ch}
+.album-num{font-size:12px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.album-chip[aria-pressed=true]{border-color:var(--pink);background:var(--pink-soft);color:var(--pink-text)}
+.album-chip[aria-pressed=true] .album-num{color:var(--pink-text)}
+.album-chip.album-new{border-style:dashed;color:var(--sea);box-shadow:none}
+.album-chip:focus-visible,.album-row:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+
+.album-form{display:grid;gap:8px}
+.album-form .search{min-height:46px}
+.album-form-btns{justify-content:flex-end;gap:8px}
+.album-tools{display:flex;flex-wrap:wrap;gap:8px}
+.album-confirm{border-color:var(--wrong);padding:14px 16px}
+.album-confirm p{margin:0 0 6px}
+.btn.danger{color:#fff;background:var(--wrong);border-color:var(--wrong);box-shadow:none}
+[data-theme=dark] .btn.danger{color:#2A1414}
+.album-confirm-inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:2px dashed var(--pink-line);border-radius:14px;background:var(--pink-soft)}
+.album-confirm-inline span{flex:1 1 160px}
+
+/* Danh sách từ (thêm / trong album) */
+.album-setup h2{font-size:18px;margin:0}
+.album-list{display:grid;gap:6px}
+.album-list > p{margin:0}
+.album-row{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-align:left}
+button.album-row:hover{border-color:var(--pink-line)}
+.album-pick[aria-pressed=true]{border-color:var(--green);background:var(--green-soft)}
+.album-tick{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);font-weight:800;color:var(--muted)}
+.album-pick[aria-pressed=true] .album-tick{border-color:var(--green);background:var(--green);color:var(--card)}
+.album-word{flex:1;min-width:0;display:grid;gap:2px}
+.album-word .jp{font-size:20px;line-height:1.3}
+.album-word small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.album-badge{flex:none;white-space:nowrap}
+.album-row .tag{flex:none}
+
+/* Ôn gấp */
+.album-note{margin:0;padding:8px 12px;border-radius:12px;background:var(--honey-soft);color:var(--ink);font-weight:700;font-size:14px}
+.album-progress{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.album-progress span{display:block;height:100%;background:var(--pink);transition:width .2s}
+.album-done h2{margin:0}
+@media (prefers-reduced-motion:reduce){.album-progress span{transition:none}}
+
+@media(max-width:600px){
+  .album-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-4px;padding:2px 4px 6px;scroll-snap-type:x proximity}
+  .album-bar::-webkit-scrollbar{display:none}
+  .album-chip{flex:none;scroll-snap-align:start}
+  .album-chip-name{max-width:14ch}
+  .album-tools{flex-wrap:nowrap}
+  .album-tools .btn{flex:none;min-width:48px;padding-inline:12px}
+  .album-tools .btn.primary,.album-tools [data-action="album-setup"]{flex:1 1 auto}
+  .album-lbl{display:none}
+  .album-word small{white-space:normal}
+}
+
+/* Bảng chọn album dùng chung (bản 2.4.1) */
+.album-dialog{width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.album-dialog h2{margin:0;font-size:19px}
+.album-dialog p{margin:0}
+.ap-list{max-height:min(46svh,360px);overflow:auto;padding:2px}
+.ap-list .album-chip-name{max-width:100%;display:block}
+.ap-list [aria-disabled=true]{cursor:default}
+.ap-new{flex-wrap:nowrap;gap:8px}
+.ap-new .search{flex:1;min-width:0}
+.ap-n{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:3px;padding:0 4px;border-radius:999px;background:var(--pink-soft);color:var(--pink-text);font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.review-head{gap:8px}
+.review-head h3{margin:0}
+.kt-why{margin:0;color:var(--muted)}
+.kt-album .album-chip-name{display:inline-block;vertical-align:bottom;max-width:16ch}
+@media(max-width:600px){.kt-album .album-chip-name{max-width:14ch}}

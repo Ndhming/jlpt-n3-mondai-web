@@ -25,6 +25,7 @@
 .kt-head h1{margin:0;font-size:24px}
 .kt-bar{justify-content:flex-start;gap:12px}
 .kt-hearts{font-size:18px;letter-spacing:2px}
+.kt-hearts{display:inline-flex;gap:2px;align-items:center}.kt-hearts .gomu-ic{width:22px;height:22px;vertical-align:0}
 .kt-count{margin-left:auto;font-weight:700}
 .kt-count b{color:var(--pink-text);font-size:20px}
 .kt-clock{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;min-width:7ch}

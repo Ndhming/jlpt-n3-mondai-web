@@ -358,7 +358,7 @@ test('MIGRATIONS[2]: schema 2 → 3 giữ nguyên dữ liệu cũ, thêm albums 
   const old = JSON.parse(JSON.stringify(randomBundle(7, 'A')));
   old.schema = 2; delete old.albums;
   const b = P.normalize(old);
-  assert.equal(b.schema, 3);
+  assert.equal(b.schema, P.SCHEMA);
   assert.deepEqual(b.albums, {});
   for (const k of ['q', 'srs', 'sets', 'daily', 'game', 'settings', 'profile', 'path', 'review', 'games', 'writing', 'session']) assert.deepEqual(b[k], old[k], k);
 });
@@ -407,4 +407,23 @@ test('cloud: bundle lớn + album đầy (30 album, tổng 3.000 từ, 4.000 kho
   const bytes = Buffer.byteLength(fit.json, 'utf8');
   assert.ok(bytes <= 900000, 'kích thước ' + bytes);
   console.log('    bundle lớn + album đầy:', Math.round(bytes / 1024), 'KB (UTF-8)');
+});
+
+test('attempts: tổng số lần trả lời 1 câu trên mọi thiết bị; daily có bộ đếm ván game kg', () => {
+  const b = P.empty();
+  assert.equal(P.attempts(b, 'm1-de01-q1'), 0);
+  P.recordAnswer(b, 'dA', 'm1-de01-q1', 1, true);
+  P.recordAnswer(b, 'dB', 'm1-de01-q1', 2, false);
+  P.recordAnswer(b, 'dB', 'm1-de01-q1', 1, true);
+  assert.equal(P.attempts(b, 'm1-de01-q1'), 3);
+  assert.ok(P.DAILY_FIELDS.includes('kg'));
+  P.addDaily(b, 'dA', '2026-12-18', 'kg', 2);
+  P.addDaily(b, 'dB', '2026-12-18', 'kg', 1);
+  assert.equal(P.dayTotals(b, '2026-12-18').kg, 3);
+});
+
+test('daily có bộ đếm lượt Flashcard có thưởng (fr)', () => {
+  const b = P.normalize({});
+  P.addDaily(b, 'dev1', '2026-12-18', 'fr', 2);
+  assert.equal(P.dayTotals(b, '2026-12-18').fr, 2);
 });

@@ -69,7 +69,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
   await send('Fetch.enable', { patterns: [{ urlPattern: '*gstatic.com/firebasejs*' }] });
 
-  const SETUP = `localStorage.setItem('n3mondai-progress', JSON.stringify({ schema: 2, profile: { onboarded: [true, 5] }, settings: { pathPerDay: 1, dailyMin: 15, t: 5 } }))`;
+  const SETUP = `localStorage.setItem('n3mondai-progress', JSON.stringify({ schema: 2, profile: { onboarded: [true, 5], name: ['Hải tặc Test', 5] }, settings: { pathPerDay: 1, dailyMin: 15, t: 5 } }))`;
   check(await fresh(SETUP), 'Trang tải xong');
   await evalJs(`N3Cloud.simulate()`); await sleep(300);
   await viewport(390, 844, true);
@@ -98,6 +98,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   const hub = JSON.parse(await evalJs(`JSON.stringify({ page: N3App.page + '/' + N3App.param, steps: document.querySelectorAll('.pstep').length, now: [...document.querySelectorAll('.pstep')].findIndex(s => s.classList.contains('is-now')),
     nav: document.querySelector('nav [data-page=path]').getAttribute('aria-current') })`));
   check(hub.page === 'path/stage' && hub.steps === 3 && hub.now === 0 && hub.nav === 'page', `Học tiếp → màn chặng 1 có 3 bước, bước 1 "Học từ" đang tới lượt (${JSON.stringify(hub)})`);
+  check(await evalJs(`(s => !!s[0].querySelector('h2 img[src$="ui/book-open.webp"]') && !!s[1].querySelector('h2 img[src$="ui/dice.webp"]') && !!s[2].querySelector('h2 img[src$="ui/quill.webp"]') && !!s[1].querySelector('img[src$="ui/puzzle.webp"]'))([...document.querySelectorAll('.pstep')])`), 'Icon 3 bước chặng là ảnh vẽ tay (sách mở · xúc xắc · bút lông, Ghép đôi = mảnh ghép)');
   await shot('390-sang-chang');
 
   // ---- 4) ① Học từ: từng sai lên trước, lật thẻ, Đã nhớ / Chưa nhớ, xem danh sách, đọc xong → bước 2
@@ -109,10 +110,11 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   check(await evalJs(`document.getElementById('pathCard').getAttribute('aria-pressed') === 'true'`), 'Lật thẻ');
   // Mặt trước Kanji, mặt sau hiragana (yêu cầu người dùng 25/11/2026)
   const faceCheck = sel => evalJs(`(() => { const card = document.querySelector('${sel}'), w = N3App.db.vocab.get(${sel === '#pathCard' ? 'N3PathPage._ui.words.queue[0].id' : 'N3App.flashId'});
-    const kana = String(w.reading).replace(/[()（）～〜]/g, ''), big = card.querySelector('.big');
-    return JSON.stringify({ flipped: card.getAttribute('aria-pressed'), big: big.textContent, kana, rt: card.querySelectorAll('rt').length, han: /\\p{Script=Han}/u.test(big.textContent), kanji: w.kanji,
-      mean: (card.querySelector('.flash-mean') || {}).textContent || '', meaning: (w.hanViet ? w.hanViet + ' · ' : '') + w.meaning, head: card.querySelectorAll('.head').length,
-      ex: !w.examples || card.textContent.includes(w.examples[0].vi || '') }); })()`);
+    const flipped = card.getAttribute('aria-pressed'), face = card.querySelector(flipped === 'true' ? '.flash-back' : '.flash-front') || card;
+    const kana = String(w.reading).replace(/[()（）～〜]/g, ''), big = face.querySelector('.big');
+    return JSON.stringify({ flipped, big: big.textContent, kana, rt: face.querySelectorAll('rt').length, han: /\\p{Script=Han}/u.test(big.textContent), kanji: w.kanji,
+      mean: (face.querySelector('.flash-mean') || {}).textContent || '', meaning: (w.hanViet ? w.hanViet + ' · ' : '') + w.meaning, head: face.querySelectorAll('.head').length,
+      ex: !w.examples || face.textContent.includes(w.examples[0].vi || '') }); })()`);
   let fc = JSON.parse(await faceCheck('#pathCard'));
   check(fc.flipped === 'true' && fc.big === fc.kana && !fc.han && fc.head === 0 && fc.mean === fc.meaning && fc.ex, `Mặt sau thẻ = hiragana (không lặp Kanji) + Hán Việt · nghĩa + ví dụ (${JSON.stringify(fc)})`);
   await click('#pathCard'); await sleep(150);
@@ -197,7 +199,8 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
     stages: [...document.querySelectorAll('.path-m.m1 .pstage')].map(b => b.className.replace('pstage ', '') + (b.disabled ? '-x' : '')).slice(0, 3), m2: document.querySelector('.path-m.m2').classList.contains('is-locked') })`));
   check(map.blocks === 5 && map.stages.join() === 'done,current just,locked-x' && map.m2, `Bản đồ: 5 Mondai; chặng 1 xong, chặng 2 vừa mở (hiệu ứng), chặng 3 khoá; Mondai 2 khoá (${JSON.stringify(map)})`);
   await shot('390-sang-lotrinh');
-  await click('.path-m.m1 .pstage.locked'); await sleep(100);
+  check(await evalJs(`(b => !!b.querySelector('img[src$="ui/lock.webp"]') && !b.textContent.includes('🔒'))(document.querySelector('.path-m.m1 .pstage.locked'))`), 'Nút chặng khoá dùng ảnh ổ khoá');
+
   check(await evalJs(`N3App.page === 'path' && !N3App.param`), 'Bấm chặng khoá: không vào được');
 
   // ---- 8) Giả lập xong mọi chặng M1 → chơi tổng hợp 3 vòng → chinh phục
