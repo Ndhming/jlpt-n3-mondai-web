@@ -114,6 +114,15 @@
   /** Quy đổi % điểm sang mốc sao: 100% = 3★, ≥80% = 2★, ≥60% = 1★ */
   const starsForPct = pct => (pct >= 100 ? 3 : pct >= 80 ? 2 : pct >= 60 ? 1 : 0);
 
+  /**
+   * Hệ số thưởng theo số câu cho bài tự gom câu (ôn / làm lại / ngẫu nhiên): đủ 10 câu → 1, ít hơn → n/10.
+   * Đề, chặng, thi thử có số câu soạn sẵn nên luôn đủ thưởng (đề Mondai 5 chỉ có 5 câu).
+   */
+  const FULL_SIZE = 10, SCALED_KINDS = ['review', 'retry', 'random'];
+  const sizeFactor = (kind, total) => (SCALED_KINDS.includes(kind) ? Math.min(1, Math.max(0, Number(total) || 0) / FULL_SIZE) : 1);
+  /** Berry bài ôn / làm lại / ngẫu nhiên: 5 mỗi sao × hệ số số câu, trong trần Berry lặp lại 250/ngày */
+  const calcReviewBerry = ({ stars = 0, size = 1, repeatBerryToday = 0 } = {}) => clampBerryBonus(stars * 5 * size, repeatBerryToday);
+
   /** Tính Berry chống lạm phát cho đề Mondai / Thi thử Đảo Wano */
   function calcSetBerry(opts = {}) {
     const pct = Number(opts.pct) || 0;
@@ -195,7 +204,7 @@
     TREE_IDS, TREE_SPEC, MAX_FERT_PER_DAY, FERT_POINTS, POMO_TREE_POINTS, POMO_FERT_GAIN, FOUR_SEASONS_BERRY,
     DAILY_REPEAT_BERRY_CAP, MAX_REPEAT_SETS_PER_DAY, MAX_REPEAT_WANO_PER_DAY, MAX_POMO_BERRY_PER_DAY, DAILY_ITEM_DROP_CAP,
     expForLevel, levelInfo, levelReward, treeSpec, treeGoal, harvestReward, treeStage, canSwitchTree, canUnlockTree, hasFourSeasons,
-    starsForPct, calcSetBerry, calcPathBerry, calcPomoBerry, rollItemDrop,
+    starsForPct, FULL_SIZE, sizeFactor, calcReviewBerry, calcSetBerry, calcPathBerry, calcPomoBerry, rollItemDrop,
     REPLAY_DECAY, replayFactor, decayBonus,
     KANJI_GAME_EXP, KANJI_GAME_EXP_PER_DAY, FLASH_ROUND_EXP, FLASH_ROUND_BERRY, FLASH_ROUND_MAX, FLASH_ROUND_MIN_CARDS,
     PATH_WORDS_EXP, POMO_EXP, WATER_EXP, kanjiGameExp, clampBerryBonus

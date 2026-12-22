@@ -44,8 +44,8 @@
   const TREE_GOAL = 500;
   const FERT_START = 2;
   // w: số chữ Kanji tự viết xong (bản 1.7); sec: giây học thực, path: số chặng lộ trình xong (bản 2.0); sb: berry đã tiêu;
-  // rb: berry kiếm từ làm lại trong ngày (soft cap 250); rc: số lần làm lại đề được thưởng; idrop: số mảnh Item rơi từ bài thường
-  const DAILY_FIELDS = ['a', 'c', 'v', 'pc', 'pm', 'exp', 'berry', 'sb', 'rb', 'rc', 'idrop', 'tree', 'fert', 'fu', 'w', 'sec', 'path', 'kg', 'fr'];
+  // rb: berry kiếm từ làm lại trong ngày (soft cap 250); rc: số lần làm lại đề được thưởng; rw: số lần thi lại Wano được thưởng; idrop: số mảnh Item rơi từ bài thường
+  const DAILY_FIELDS = ['a', 'c', 'v', 'pc', 'pm', 'exp', 'berry', 'sb', 'rb', 'rc', 'rw', 'idrop', 'tree', 'fert', 'fu', 'w', 'sec', 'path', 'kg', 'fr'];
   const WRITE_HINTS = ['mau', 'net', 'khong'];
   const DEFAULT_SETTINGS = {
     dark: false, furigana: true, voice: '', sound: true, auto: false, vibrate: false, goal: 20, focusMin: 25, breakMin: 5, autoNext: false,

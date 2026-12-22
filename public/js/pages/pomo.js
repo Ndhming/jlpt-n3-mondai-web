@@ -28,7 +28,7 @@
   const TEA = '<img src="img/ui/tea.webp" alt="" class="gomu-ic" aria-hidden="true">';
   const WATER = '<img src="img/ui/watercan.webp" alt="" class="gomu-ic" aria-hidden="true">';
   const BERRY = '<img src="img/ui/berry-coin.webp" alt="" class="gomu-ic" aria-hidden="true">';
-  let audio = null, wateringUntil = 0, waterTimer = null;
+  let wateringUntil = 0, waterTimer = null;
 
   /** Điểm Cây + nội tại (Chopper: tưới cây, Sanji: Pomodoro) */
   function crewTree(points, feature) {
@@ -82,16 +82,7 @@
   }
 
   function chime() {
-    try {
-      audio = audio || new AudioContext();
-      audio.resume().catch(() => {});
-      [784, 988, 1175].forEach((f, k) => {
-        const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + k * 0.16;
-        o.type = 'triangle'; o.frequency.value = f;
-        g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
-        o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.32);
-      });
-    } catch { /* không có âm thanh */ }
+    if (root.N3FX) root.N3FX.chime(); // theo công tắc âm thanh trong Cài đặt
     if (S().vibrate && navigator.vibrate) navigator.vibrate([120, 80, 120]);
   }
 
@@ -267,10 +258,11 @@
       }
       const actCrewId = root.N3CrewPage ? root.N3CrewPage.activeCrewId() : App.companion();
       const drop = E.rollItemDrop ? E.rollItemDrop({ source: 'tree', treeType: type, activeCrewId: actCrewId, dailyDrops: 0 }) : { dropped: false };
-      if (drop.dropped && drop.crewId && root.N3Progress.addCrewItem) {
-        root.N3Progress.addCrewItem(B(), Store.dev, drop.crewId, 1);
-        const dc = root.N3Crew && root.N3Crew.crewById(drop.crewId);
-        extra += ` · 🧩 +1 ${dc ? dc.itemName : drop.crewId}`;
+      if (drop.dropped && drop.crewId && root.N3Crew) {
+        const got = root.N3Crew.itemOrBerry(B(), drop.crewId), dc = root.N3Crew.crewById(drop.crewId), name = dc ? dc.itemName : drop.crewId;
+        if (got.items) root.N3Progress.addCrewItem(B(), Store.dev, drop.crewId, got.items);
+        else App.addDaily('berry', got.berry);
+        extra += got.items ? ` · 🧩 +1 ${name}` : ` · 🧩 ${name} đổi thành +${got.berry} berry (nhân vật đã tối đa)`;
       }
       App.changed(); App.render();
       App.toast(`🌾 Thu hoạch ${A.TREES[type].name}! +${reward.berry} berry · +${reward.exp} EXP${reward.fert ? ` · +${reward.fert} bình nước` : ''}${extra}`);

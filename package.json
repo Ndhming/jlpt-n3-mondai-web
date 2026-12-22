@@ -6,7 +6,7 @@
     "data": "node scripts/build-data.js",
     "test": "node --test \"tests/*.test.js\"",
     "start": "npx serve public -l 3123",
-    "e2e": "node tests/e2e/smoke.js http://localhost:3123/ && node tests/e2e/viet.js http://localhost:3123/ && node tests/e2e/v2.js http://localhost:3123/ && node tests/e2e/kanji.js http://localhost:3123/ && node tests/e2e/path.js http://localhost:3123/ && node tests/e2e/album.js http://localhost:3123/ && node tests/e2e/album2.js http://localhost:3123/ && node tests/e2e/islands.js http://localhost:3123/ && node tests/e2e/crew.js http://localhost:3123/ && node tests/e2e/boss.js http://localhost:3123/ && node tests/e2e/admin.js http://localhost:3123/ && node tests/e2e/back.js http://localhost:3123/ && node tests/e2e/lazy.js",
+    "e2e": "node tests/e2e/smoke.js http://localhost:3123/ && node tests/e2e/viet.js http://localhost:3123/ && node tests/e2e/v2.js http://localhost:3123/ && node tests/e2e/kanji.js http://localhost:3123/ && node tests/e2e/path.js http://localhost:3123/ && node tests/e2e/album.js http://localhost:3123/ && node tests/e2e/album2.js http://localhost:3123/ && node tests/e2e/islands.js http://localhost:3123/ && node tests/e2e/crew.js http://localhost:3123/ && node tests/e2e/boss.js http://localhost:3123/ && node tests/e2e/admin.js http://localhost:3123/ && node tests/e2e/back.js http://localhost:3123/ && node tests/e2e/lazy.js && node tests/e2e/sfx.js && node tests/e2e/rewards.js http://localhost:3123/",
     "deploy": "npx firebase-tools@13 deploy --only hosting,firestore:rules",
     "dich:xuat": "node scripts/dich-excel.js xuat",
     "dich:nhap": "node scripts/dich-excel.js nhap",

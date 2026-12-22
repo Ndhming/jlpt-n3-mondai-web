@@ -261,6 +261,13 @@
     return shuffle(picked, rng);
   }
 
+  const TICK_FROM_SEC = 5;
+  /** Giây cần kêu tích tắc (5→1), 0 = không kêu. `last` = giây đã kêu gần nhất của câu này */
+  function countdownTick(elapsedSec, totalSec, last) {
+    const left = Math.ceil(totalSec - elapsedSec - 1e-9);
+    return left >= 1 && left <= TICK_FROM_SEC && left !== last ? left : 0;
+  }
+
   function calcDamage({ correct = false, elapsedSec = QUESTION_TIME_SEC, combo = 1, stage = 1, doubleActive = false, hakiActive = false } = {}) {
     if (!correct) return { damage: 0, critSpeed: false, skillBurst: false };
     const t = Math.max(0, Math.min(QUESTION_TIME_SEC, Number(elapsedSec) || 0));
@@ -287,6 +294,7 @@
     };
   }
 
+  const MIN_ANSWERS = 5; // Thua / thoát: phải tự chọn đáp án ≥ 5 câu mới có thưởng tham gia
   const ITEM_OVERFLOW_BERRY = 30; // Item rơi cho nhân vật đã tối đa Stage → đổi thành Berry
 
   function calcBossRewards({ defeated = false, isFirstKill = false, dayType = 'normal', crewMaxed = false, rng = Math.random } = {}) {
@@ -318,9 +326,10 @@
 
   // Thưởng 1 lần tốt nhất trong ngày (chống lạm phát khi đánh 3 lượt/ngày):
   // Lượt 1 thua -> nhận thưởng tham gia; lượt sau thắng -> chỉ bù phần chênh thắng + roll Item 1 lần; đã thắng rồi -> 0 thêm.
-  function calcDailyBestDelta({ defeated = false, isFirstKill = false, dayType = 'normal', crewMaxed = false, prevPart = false, prevWin = false, rng = Math.random } = {}) {
+  function calcDailyBestDelta({ defeated = false, isFirstKill = false, dayType = 'normal', crewMaxed = false, prevPart = false, prevWin = false, answered = Infinity, rng = Math.random } = {}) {
     if (prevWin) return { berry: 0, exp: 0, items: 0, itemBerry: 0, firstKillDrop: false };
     const full = calcBossRewards({ defeated, isFirstKill, dayType, crewMaxed, rng });
+    if (!prevPart && !defeated && answered < MIN_ANSWERS) return { berry: 0, exp: 0, items: 0, itemBerry: 0, firstKillDrop: false, tooFew: true };
     if (!prevPart) return full;
     if (!defeated) return { berry: 0, exp: 0, items: 0, itemBerry: 0, firstKillDrop: false };
     const partOnly = calcBossRewards({ defeated: false, isFirstKill: false, dayType, crewMaxed, rng });
@@ -334,8 +343,8 @@
   }
 
   const api = {
-    WINDOWS, BOSS_ROSTER, NPC_BOOSTERS, ARENA_BACKGROUNDS, ITEM_OVERFLOW_BERRY,
-    QUESTION_TIME_SEC, DAILY_MAX_TRIES, BOSS_HP_STEPS,
+    WINDOWS, BOSS_ROSTER, NPC_BOOSTERS, ARENA_BACKGROUNDS, ITEM_OVERFLOW_BERRY, MIN_ANSWERS,
+    QUESTION_TIME_SEC, countdownTick, DAILY_MAX_TRIES, BOSS_HP_STEPS,
     isBossReady, scheduledBossForDay,
     pickRandomArena, heroFrames, heroHurtFrame,
     bossForDay, windowStatus, isWindowOpen, formatCountdown,

@@ -1376,3 +1376,11 @@ body.in-boss-battle .pomo-fab { display: none !important; }
   .booster-btn-icon { width: 26px; height: 26px; }
   .booster-btn-name { font-size: 11.5px; }
 }
+
+/* ── Nhịp trúng đòn: hiệu ứng chờ tới khung ra đòn rồi mới chạy (--hit-delay do boss.js đặt, cùng lúc với tiếng và thanh máu) ── */
+.boss-arena .dmg-pop, .boss-arena .impact-vfx, .boss-arena .claw-vfx, .boss-arena .dust-vfx, .boss-arena .boss-ult-overlay {
+  animation-delay: var(--hit-delay, 0ms);
+  animation-fill-mode: both; /* ẩn sẵn trong lúc chờ */
+}
+.boss-arena .fighter.player.hit .fighter-img, .boss-arena .boss-sprite.hurt,
+.boss-arena.shake .boss-stage, .boss-arena .boss-stage.player-hit { animation-delay: var(--hit-delay, 0ms); }

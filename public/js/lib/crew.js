@@ -99,19 +99,24 @@
   };
 
   /** Mỗi bài hoàn thành cố định 20 EXP; mốc Combo 5 / 10 / 15 → +1 / +2 / +3 (cộng khi nộp bài) */
-  const SESSION_EXP = 20, ACE_QUIZ_EXP = 2;
+  const SESSION_EXP = 20, LOW_SCORE_EXP = 10, LOW_SCORE_PCT = 60, ACE_QUIZ_EXP = 2;
   const COMBO_MILESTONES = { 5: 1, 10: 2, 15: 3 };
   const comboMilestone = run => COMBO_MILESTONES[Number(run)] || 0;
-  /** EXP 1 bài: { base, combo, ace, passive, total }. Chưa trả lời đủ số câu của bài (nộp non) → 0 + incomplete: true. */
+  /**
+   * EXP 1 bài: { base, combo, ace, passive, total }. Chưa trả lời đủ số câu của bài (nộp non) → 0 + incomplete: true.
+   * pct < 60 → gốc 10 (low: true); size < 1 (bài ôn dưới 10 câu, N3Economy.sizeFactor) → gốc giảm theo số câu (short: true).
+   */
   function calcSessionExp(o) {
     const x = o || {};
     const ans = Number(x.answered) || 0, tot = Number(x.total) || 0;
     if (!(ans > 0)) return { base: 0, combo: 0, ace: 0, passive: 0, total: 0, ...(tot > 0 ? { incomplete: true } : {}) };
     if (tot > 0 && ans < tot) return { base: 0, combo: 0, ace: 0, passive: 0, total: 0, incomplete: true };
     const combo = Math.max(0, Number(x.comboBonus) || 0), ace = Math.max(0, Number(x.aceBonus) || 0);
-    const raw = SESSION_EXP + combo + ace;
+    const low = x.pct != null && Number(x.pct) < LOW_SCORE_PCT, size = x.size == null ? 1 : Math.min(1, Math.max(0, Number(x.size) || 0));
+    const base = Math.max(1, Math.round((low ? LOW_SCORE_EXP : SESSION_EXP) * size));
+    const raw = base + combo + ace;
     const passive = applyPassive(x.crewId, x.stage, 'exp', raw, { feature: x.feature }) - raw;
-    return { base: SESSION_EXP, combo, ace, passive, total: raw + passive };
+    return { base, combo, ace, passive, total: raw + passive, ...(low ? { low: true } : {}), ...(size < 1 ? { short: true } : {}) };
   }
 
 
@@ -161,6 +166,13 @@
       items, needItems: EVOLVE_REQ.items, hasItems,
       berry, needBerry: EVOLVE_REQ.berry, hasBerry
     };
+  }
+
+  const ITEM_OVERFLOW_BERRY = 30;
+  /** Mảnh tiến hóa vừa rơi cho crewId: nhân vật đã tối đa thì đổi thành Berry (cùng mức với Đấu Boss) */
+  function itemOrBerry(bundle, crewId) {
+    const stages = (bundle && bundle.game && bundle.game.crew && bundle.game.crew.stages) || {};
+    return (stages[crewId] || 1) >= MAX_STAGE ? { items: 0, berry: ITEM_OVERFLOW_BERRY } : { items: 1, berry: 0 };
   }
 
   /** Đếm tổng đề hoặc chặng lộ trình đã hoàn thành */
@@ -249,7 +261,7 @@
     lawEliminate, shanksEliminate, shanksHint,
     MAX_STAGE, EVOLVE_REQ, CREW_ROSTER, NPC_ROSTER, BANNER_WANO,
     crewById, npcById, npcWorksIn, npcScopeText, stageMultiplier, crewImage, crewPoseImage, skillImage, itemImage, npcImage,
-    applyPassive, passiveActive, passiveLabel, passiveText, FEATURE_LABEL, featureOf, comboMilestone, calcSessionExp, SESSION_EXP, ACE_QUIZ_EXP, COMBO_MILESTONES, canUnlockCrew, canUnlockNpc, canEvolve, completedUnits, featureGates
+    applyPassive, passiveActive, passiveLabel, passiveText, FEATURE_LABEL, featureOf, comboMilestone, calcSessionExp, SESSION_EXP, LOW_SCORE_PCT, ACE_QUIZ_EXP, COMBO_MILESTONES, canUnlockCrew, canUnlockNpc, canEvolve, itemOrBerry, ITEM_OVERFLOW_BERRY, completedUnits, featureGates
   };
   root.N3Crew = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -13,6 +13,8 @@
   let clockFn = () => new Date();
   let featureEnabled = true; // Mở công khai có bảo vệ bởi cổng mở khóa bậc thang (Lv.2 / Lv.3 / Lv.5)
   let stepDelayMs = 1250;    // Nhịp diễn animation rõ ~1.25s
+  const HIT_RATIO = 0.19;    // Khung ra đòn (atk2) đến sau 19% nhịp → tiếng, giật mình, trừ máu và hiệu ứng trúng đòn cùng lúc này
+  const hitDelayMs = () => Math.round(stepDelayMs * HIT_RATIO);
   let restDelayMs = 2000;    // Nghỉ ngắn 2.0s sau khi diễn xong (có nút Tiếp ngay)
   let cameoTimers = [];
   let cameoSeq = 0;
@@ -315,6 +317,7 @@
       hearts: 3,
       combo: 0,
       correct: 0,
+      answered: 0,          // số câu tự chọn đáp án (không tính hết giờ / Jinbei) → điều kiện thưởng tham gia
       totalDamage: 0,
       boosterLeft: npc ? npc.uses : 0,
       boosterUsedOnQ: false,
@@ -331,6 +334,8 @@
       cameoFreezeUntil: 0,
       qStartMs: Date.now(),
       elapsedSec: 0,
+      tickSec: 0,
+      hitPending: false,
       resolving: false,
       resting: false,
       finishing: false,
@@ -389,6 +394,8 @@
       if (bar) bar.style.width = `${Math.max(0, 100 * (qSec - bt.elapsedSec) / qSec)}%`;
       const txt = document.getElementById('bossTimerTxt');
       if (txt) txt.textContent = `${Math.max(0, Math.ceil(qSec - bt.elapsedSec))}s`;
+      const tk = Boss.countdownTick(bt.elapsedSec, qSec, bt.tickSec);
+      if (tk) { bt.tickSec = tk; if (root.N3FX) root.N3FX.tick(tk); }
       if (bt.elapsedSec >= qSec) handleBossAnswer(0);
     }, 150);
   }
@@ -445,7 +452,7 @@
     if (!bt || !bt.npc || bt.resolving || bt.resting || bt.finishing || bt.boosterUsedOnQ || (!inf && bt.boosterLeft <= 0)) return;
     const q = bt.deck[bt.index];
     if (!q) return;
-    if (root.N3FX) root.N3FX.booster();
+    if (root.N3FX) root.N3FX.booster(bt.npc.id);
 
     if (bt.npc.id === 'jinbei') {
       const res = Boss.applySafeSkip(bt);
@@ -459,6 +466,8 @@
       App.render();
       resolveTimer = setTimeout(() => {
         if (!state.battle) return;
+        // Qua an toàn ở câu cuối = thắng trận → vẫn có màn & nhạc thắng
+        if (state.battle.index + 1 >= state.battle.deck.length) { playFinishSequence('victory'); return; }
         state.battle.resolving = false;
         state.battle.index++;
         advanceAfterQuestion();
@@ -515,6 +524,16 @@
     }, ms));
   }
 
+  /** Đúng lúc trúng đòn: phát tiếng và cho thanh máu / tim tụt (hiệu ứng CSS dùng cùng độ trễ qua --hit-delay) */
+  function landHit(b, sound) {
+    b.hitPending = false;
+    if (root.N3FX && sound) sound(root.N3FX);
+    const fill = document.querySelector('.boss-hp-fill'), txt = document.querySelector('.boss-hp-txt'), hearts = document.querySelector('.pk-hearts');
+    if (fill) fill.style.width = hpPercent(b.hp, b.maxHp) + '%';
+    if (txt) txt.textContent = `${b.hp} / ${b.maxHp} HP`;
+    if (hearts) hearts.innerHTML = heartsRowHTML(b.hearts);
+  }
+
   function enterRestOrNext(ok, text) {
     const bt = state.battle;
     if (!bt) return;
@@ -565,9 +584,12 @@
     if (resolveTimer) { clearTimeout(resolveTimer); resolveTimer = null; }
 
     bt.resolving = true;
+    if (choice > 0) bt.answered++;
     bt.selectedChoice = choice;
     bt.answerChoice = q.answer;
     bt.lagHp = bt.hp;
+    bt.lagHearts = bt.hearts;
+    bt.hitPending = false;
     bt.playerFx = '';
     bt.atkVfx = '';
     bt.impactVfx = '';
@@ -598,7 +620,8 @@
       bt.hp = oneHit ? 0 : Math.max(0, bt.hp - 1);
       bt.playerFx = 'attacking';
       bt.heroAnim = 'atk1';
-      bt.bossAnim = bt.hp === 0 ? 'ko' : 'hurt1';
+      bt.bossAnim = wasAlive ? 'idle' : 'ko';
+      bt.hitPending = true;
       bt.atkVfx = bt.heroFrames ? '' : `img/vfx/atk-${bt.crewId}.webp`;
       bt.impactVfx = isCrit ? 'img/vfx/crit-burst.webp' : 'img/vfx/hit-spark.webp';
       bt.dmgPop = { text: `-${dmg.damage.toLocaleString('vi-VN')}${dmg.skillBurst ? ' ULT!' : dmg.critSpeed ? ' CRIT!' : ''}`, crit: isCrit };
@@ -606,12 +629,11 @@
       bt.arenaFx = isCrit ? 'shake' : '';
       bt.ultBanner = dmg.skillBurst ? `⚡ TUYỆT CHIÊU NỘ! +${dmg.damage.toLocaleString('vi-VN')} CRIT!` : '';
       restSummary = `${isCrit ? '⚡ CRIT!' : '✅ Chính xác!'}${meaning ? ' ' + meaning : ''}`;
-      if (root.N3FX) {
-        if (wasAlive && bt.hp === 0) { root.N3FX.bossKO(); root.N3FX.confetti(34); }
-        else if (dmg.skillBurst) root.N3FX.bossUlt();
-        else root.N3FX.bossHit(dmg.critSpeed);
-      }
-      scheduleAnim(b => { b.heroAnim = 'atk2'; b.bossAnim = 'hurt1'; }, 0.19);
+      scheduleAnim(b => {
+        b.heroAnim = 'atk2';
+        if (wasAlive) b.bossAnim = 'hurt1';
+        landHit(b, FX => (dmg.skillBurst ? FX.bossUlt() : FX.bossHit(dmg.critSpeed)));
+      }, HIT_RATIO);
       scheduleAnim(b => { b.heroAnim = 'atk3'; if (b.hp > 0) b.bossAnim = 'hurt2'; }, 0.53);
       scheduleAnim(b => {
         if (b.hp === 0) { b.bossAnim = 'ko'; b.heroAnim = 'win'; }
@@ -637,8 +659,12 @@
       bt.bossAtkAnim = bossCanHit ? 'atk1' : '';
       bt.heroAnim = 'idle';
       restSummary = `${choice === 0 ? `⏰ Hết ${Q_SEC()}s!` : '❌ Sai rồi!'}${meaning ? ' ' + meaning : ''}`;
-      if (root.N3FX) root.N3FX.playerHurt();
-      scheduleAnim(b => { b.bossAtkAnim = bossCanHit ? 'atk2' : ''; b.heroAnim = 'hurt1'; }, 0.19);
+      bt.hitPending = true;
+      scheduleAnim(b => {
+        b.bossAtkAnim = bossCanHit ? 'atk2' : '';
+        b.heroAnim = 'hurt1';
+        landHit(b, FX => FX.playerHurt());
+      }, HIT_RATIO);
       scheduleAnim(b => {
         b.bossAtkAnim = bossCanHit ? 'atk3' : '';
         b.heroAnim = hurtPose === 'hurt2' ? 'hurt2' : 'recover';
@@ -672,6 +698,7 @@
     bt.resolving = false;
     bt.resting = false;
     bt.finishing = true;
+    bt.hitPending = false;
     bt.doubleActive = false;
     bt.hakiActive = false;
     bt.shieldActive = false;
@@ -679,12 +706,13 @@
     if (outcome === 'lose') {
       bt.heroAnim = 'hurt2';
       bt.finishPhase = 'lose';
+      if (root.N3FX) root.N3FX.bossLose();
     } else {
       bt.bossAnim = 'ko';
       bt.spriteState = 'ko';
       bt.heroAnim = 'win';
       bt.finishPhase = 'victory';
-      if (root.N3FX) root.N3FX.confetti(36);
+      if (root.N3FX) { root.N3FX.bossKO(); root.N3FX.confetti(36); }
     }
     if (stepDelayMs < 300) {
       finishBattle();
@@ -734,6 +762,7 @@
     }
     bt.qStartMs = Date.now();
     bt.elapsedSec = 0;
+    bt.tickSec = 0;
     App.render();
   }
 
@@ -748,7 +777,7 @@
     const crewMaxed = !!root.N3Crew && (bt.crewStage || 1) >= root.N3Crew.MAX_STAGE;
     const sameDay = gb.lastDay === bt.dayKey;
     const rw = Boss.calcDailyBestDelta({
-      defeated, isFirstKill, dayType: bt.boss.dayType, crewMaxed,
+      defeated, isFirstKill, dayType: bt.boss.dayType, crewMaxed, answered: bt.answered,
       prevPart: sameDay && !!gb.dayRewardedPart,
       prevWin: sameDay && !!gb.dayRewardedWin
     });
@@ -758,8 +787,9 @@
       rw.crewBerry = withF - rw.berry; rw.berry = withF;
     }
 
+    if (!sameDay) { gb.dayRewardedPart = false; gb.dayRewardedWin = false; }
     gb.lastDay = bt.dayKey;
-    gb.dayRewardedPart = true;
+    if (!rw.tooFew) gb.dayRewardedPart = true;
     if (defeated) gb.dayRewardedWin = true;
     gb.bestDmg = Math.max(gb.bestDmg || 0, bt.totalDamage);
     if (defeated) {
@@ -799,16 +829,21 @@
     return `<span class="pk-heart"><img src="${src}" alt="" onerror="this.style.display='none';this.nextElementSibling.hidden=false" decoding="async"><span hidden>${fb}</span></span>`;
   }
 
+  const heartsRowHTML = n => [0, 1, 2].map(i => heartIconHTML(i < n)).join('');
+  const hpPercent = (hp, max) => Math.max(0, Math.round((hp * 100) / max));
+
   // ── Render chính trang #boss ──
   function renderBattle() {
     const bt = state.battle;
     const q = bt.deck[bt.index];
-    const hpPct = Math.max(0, Math.round((bt.hp * 100) / bt.maxHp));
+    // Đòn chưa tới nơi thì vẫn hiện máu / tim cũ
+    const shownHp = bt.hitPending ? bt.lagHp : bt.hp;
+    const hpPct = hpPercent(shownHp, bt.maxHp);
     const lagPct = Math.max(hpPct, Math.round(((bt.lagHp != null ? bt.lagHp : bt.hp) * 100) / bt.maxHp));
     const ragePct = Boss.ragePercent(bt.combo);
     const spriteSrc = bt.boss.sprites[bt.spriteState] || bt.boss.sprites.idle;
     const crewImg = root.N3Crew ? root.N3Crew.crewImage(bt.crewId, bt.crewStage || 1, bt.crewSkin || '') : `img/crew/${bt.crewId}.webp`;
-    const heartsHTML = [0, 1, 2].map(i => heartIconHTML(i < bt.hearts)).join('');
+    const heartsHTML = heartsRowHTML(bt.hitPending ? bt.lagHearts : bt.hearts);
     const dayTag = bt.boss.dayOfWeek === 0 ? 'Tứ Hoàng CN' : `Boss T${bt.boss.dayOfWeek + 1}`;
     const overkill = '';
     const ult = bt.ultBanner ? `<div class="boss-ult-overlay">${esc(bt.ultBanner)}</div>` : '';
@@ -910,7 +945,7 @@
     syncBodyBattleClass();
     const qSec = Q_SEC();
     return `
-      <div class="boss-arena ${bt.boss.tier === 'yonko' ? 'yonko' : ''} ${bt.arenaFx}">
+      <div class="boss-arena ${bt.boss.tier === 'yonko' ? 'yonko' : ''} ${bt.arenaFx}" style="--hit-delay:${bt.shieldVfx ? 0 : hitDelayMs()}ms">
         ${edgeAuraHTML}
         ${zoomOverlayHTML}
         ${finishOverlayHTML}
@@ -930,7 +965,7 @@
               <div class="pk-info">
                 <div class="pk-top"><strong>${esc(bt.boss.name)}</strong><span class="pk-badge${bt.boss.tier === 'yonko' ? ' yonko' : ''}">${esc(dayTag)}</span></div>
                 <div class="boss-hp-bar"><span class="boss-hp-lag" style="width:${lagPct}%"></span><span class="boss-hp-fill" style="width:${hpPct}%"></span></div>
-                <div class="pk-sub">${bt.hp} / ${bt.maxHp} HP</div>
+                <div class="pk-sub boss-hp-txt">${shownHp} / ${bt.maxHp} HP</div>
               </div>
             </div>
           </div>
@@ -1025,6 +1060,7 @@
       <div class="panel" style="margin-bottom:14px;border-color:#22c55e">
         <h3>${state.lastResult.defeated ? '🎉 Đã hạ gục ' + esc(state.lastResult.boss.name) + '!' : '⚔️ Hoàn thành khiêu chiến!'}</h3>
         <p>Tổng Damage PK: <b>${state.lastResult.totalDamage.toLocaleString('vi-VN')}</b> (${state.lastResult.correct}/15 câu) · Thưởng: <b>+${state.lastResult.rewards.berry} Berry</b> · <b>+${state.lastResult.rewards.exp} EXP</b>${state.lastResult.rewards.items ? ` · <img src="${esc(root.N3Crew ? root.N3Crew.itemImage(state.lastResult.crewId || 'luffy') : 'img/items/luffy.webp')}" alt="" class="gomu-ic" decoding="async"> <b>+${state.lastResult.rewards.items} ${esc(dropCrew ? dropCrew.itemName : 'Item Level Up')}</b>${state.lastResult.isFirstKill ? ' (First-Kill!)' : ''}` : ''}${state.lastResult.rewards.itemBerry ? ` · Item đổi thành <b>+${state.lastResult.rewards.itemBerry} Berry</b> (nhân vật đã tối đa)` : ''}</p>
+        ${state.lastResult.rewards.tooFew ? `<p class="small muted">Tự trả lời ít nhất ${Boss.MIN_ANSWERS} câu để nhận thưởng tham gia. Lượt sau hôm nay vẫn nhận được nhé!</p>` : ''}
       </div>` : '';
 
     return `
@@ -1234,7 +1270,7 @@
       const bt = state.battle;
       if (!bt || bt.finishing) return;
       clearBattleTimers();
-      bt.hearts = 0;
+      bt.hearts = 0; bt.answered = Math.max(bt.answered, Boss.MIN_ANSWERS);
       playFinishSequence('lose');
     },
     /** Admin 1-chạm diễn thuần animation Cameo + VFX Zoom + Aura của bất kỳ 1/6 NPC nào (không đổi câu/lượt) */
@@ -1243,7 +1279,7 @@
       if (!bt || bt.finishing) return;
       const npc = Array.isArray(Boss.NPC_BOOSTERS) ? Boss.NPC_BOOSTERS.find(n => n.id === npcId) : (Boss.NPC_BOOSTERS && Boss.NPC_BOOSTERS[npcId]);
       if (!npc) return;
-      if (root.N3FX) root.N3FX.booster();
+      if (root.N3FX) root.N3FX.booster(npc.id);
       // Xóa DOM cameo/overlay cũ trước khi render để animation CSS luôn khởi động lại từ đầu kể cả bấm liên tiếp
       document.querySelectorAll('.boss-cameo, .booster-zoom-overlay').forEach(el => el.remove());
       bt.previewAura = npcId;

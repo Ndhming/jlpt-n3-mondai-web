@@ -2,6 +2,23 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Vá lỗ hổng thưởng Berry / EXP — 22/12/2026 (Claude Opus 5.6; chưa lên web, sw v97)
+- **Bài ngắn:** ôn câu sai / đánh dấu, làm lại câu sai và bài ngẫu nhiên dưới 10 câu thưởng theo số câu (1 câu = 2 EXP + tối đa 1 Berry). Đề, chặng và thi thử luôn đủ thưởng, kể cả đề Mondai 5 chỉ có 5 câu.
+- **Dưới 60%:** EXP hoàn thành còn 10 thay vì 20. Màn kết quả ghi rõ lý do khi thưởng ít hơn.
+- **Đấu Boss:** thua hoặc thoát phải tự trả lời ít nhất 5 câu mới có thưởng tham gia (hết giờ và Jinbei không tính). Chưa đủ thì lượt sau trong ngày vẫn nhận được. Thắng thì luôn có thưởng.
+- **Thi thử Wano:** đếm lượt làm lại riêng (`daily.rw`), không còn mất thưởng vì đã làm lại đề khác.
+- **Mảnh tiến hóa** cho nhân vật đã tối đa đổi thành 30 Berry, cả khi làm bài lẫn thu hoạch cây.
+
+## Âm thanh gọn hơn + nhịp đòn đánh Boss — 22/12/2026 (Claude Opus 5.6; chưa lên web, sw v96)
+- **Sửa lỗi âm thanh:**
+  - Chuông Pomodoro im khi đã tắt âm trong Cài đặt.
+  - Mỗi câu trả lời chỉ 1 tiếng: khiên đỡ thì không kêu tiếng sai và không rung; mốc Combo thì không kèm tiếng đúng.
+  - Lên cấp trùng lúc nhận thưởng: nhạc thắng chỉ phát 1 lần.
+  - Đấu Boss: thua có nhạc kết riêng; thắng luôn có nhạc, kể cả khi sai câu cuối hoặc dùng Jinbei qua câu cuối (trước đây Jinbei ở câu cuối còn bỏ luôn màn THÀNH CÔNG).
+- **Đấu Boss:** tiếng đánh, giật mình, số sát thương, rung màn hình, máu và tim đổi đúng khung ra đòn (~0,24 giây sau khi chọn).
+- Tích tắc nhẹ ở 5 giây cuối mỗi câu Boss.
+- 6 Đồng minh có 6 tiếng riêng, dùng ở cả làm bài lẫn Đấu Boss. Vẫn tạo bằng Web Audio, không thêm file tải.
+
 ## Nút Back + chỉ tải ảnh khi mở màn — 22/12/2026 (Claude Opus 5.6; đã lên web 22/12/2026, sw v95)
 - **Nút Back:** mỗi màn hình có địa chỉ riêng (`#/practice`, `#/island/2`…), vẫn là một trang. Back / Forward về đúng màn, tải lại giữ nguyên màn đang xem.
   - Đang mở popup hoặc menu: Back đóng popup. Cổng đăng nhập / thiết lập không lách qua được bằng Back.

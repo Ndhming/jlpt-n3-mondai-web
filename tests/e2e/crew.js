@@ -155,7 +155,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   const e4 = JSON.parse(await evalJs(RUN('mock', 'zoro', 'oooooo')));
   check(e4.exp === 21 && e4.br.passive === 0, `Zoro ở Thi thử: không có nội tại → 21 (${JSON.stringify(e4.br)})`);
   const e5 = JSON.parse(await evalJs(RUN('mock', 'brook', 'xxx')));
-  check(e5.exp === 22 && e5.br.passive === 2, `Brook ở Thi thử: 20 + 2 Brook = 22 dù sai hết (${JSON.stringify(e5.br)})`);
+  check(e5.exp === 11 && e5.br.passive === 1, `Brook ở Thi thử: sai hết → 10 + 1 Brook = 11 (${JSON.stringify(e5.br)})`);
   await evalJs('(() => { const cs = N3Store.bundle.game.crew; cs.active = ["usopp", Date.now()]; return "ok"; })()');
 
   await evalJs('(() => { const pools = {}; for (let m = 1; m <= 5; m++) pools[m] = N3App.db.questionsOf(m); N3App.startSession({ kind: "mock", mondai: null, questions: N3Quiz.buildMock(pools).slice(0, 5), host: "kaido", timed: true, label: "Thi thử Wano" }); return "ok"; })()');

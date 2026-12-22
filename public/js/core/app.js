@@ -624,9 +624,16 @@
       </section></div>`;
   }
 
-  function playFeedback(correct, combo) {
-    if (!correct && S().vibrate && navigator.vibrate) navigator.vibrate(80);
-    if (root.N3FX) { if (correct) root.N3FX.ok(combo); else root.N3FX.bad(); }
+  /** 1 câu = 1 tiếng (xem N3FX.answerSound); chỉ rung khi sai thật, khiên đỡ thì không */
+  function playFeedback({ correct, shielded, milestone, run }) {
+    const FX = root.N3FX;
+    if (!correct && !shielded && S().vibrate && navigator.vibrate) navigator.vibrate(80);
+    if (!FX) return;
+    const kind = FX.answerSound({ correct, shielded, milestone });
+    if (kind === 'shield') FX.shieldBlock();
+    else if (kind === 'ult') FX.bossUlt();
+    else if (kind === 'ok') FX.ok(run);
+    else FX.bad();
   }
 
   function recordAnswer(choice) {
@@ -650,7 +657,6 @@
     if (shielded) {
       bs.shield = false;
       toast('🐚 Hải Vương Khiên đã đỡ lỗi — giữ nguyên chuỗi Combo!');
-      if (root.N3FX) root.N3FX.shieldBlock();
     } else {
       s.run = correct ? s.run + 1 : 0;
     }
@@ -667,16 +673,13 @@
 
     s.answers[s.index] = { choice, correct, combo, ace, say: U.pick(correct ? c.ok : c.ng) };
     if (correct && root.N3Pomo) root.N3Pomo.growTree(4);
-    if (combo) {
-      toast('⚡ Combo ×' + s.run + '! +' + combo + ' EXP khi nộp bài');
-      if (root.N3FX) root.N3FX.bossUlt();
-    }
+    if (combo) toast('⚡ Combo ×' + s.run + '! +' + combo + ' EXP khi nộp bài');
     P.recordAnswer(B(), dev(), q.id, choice, correct);
     P.addCrewUsedQ(B(), dev(), actCrewId, 1);
     // Câu sai: từ vựng liên quan tự vào rương flashcard để ôn
     if (!correct && q.vocab && ctx.db.vocab.has(q.vocab) && !B().srs[q.vocab]) B().srs[q.vocab] = SRS.newCard(Date.now() - 1);
     persistSession();
-    playFeedback(correct, s.run);
+    playFeedback({ correct, shielded, milestone: combo > 0, run: s.run });
     if (root.N3CrewPage) root.N3CrewPage.checkFeatureUnlocks(false);
     render();
     if (correct && root.N3FX) root.N3FX.floatText(combo ? `⚡ Combo ×${s.run} · +${combo} EXP` : ace ? `+${ace} EXP` : s.run >= 3 ? `🔥 Combo ×${s.run}` : '✓', $('.answer.right'), 'good');
@@ -713,19 +716,21 @@
     const fc = B().game.firstClear || (B().game.firstClear = { sets: {}, paths: [], mondais: [], wano: 0 });
     const actCrewId = root.N3CrewPage ? root.N3CrewPage.activeCrewId() : companion();
     const actStage = root.N3CrewPage ? root.N3CrewPage.activeCrewStage() : 1;
+    const repeatKey = s.kind === 'mock' ? 'rw' : 'rc', repeats = dt[repeatKey] || 0;   // Wano và đề thường đếm lượt làm lại riêng
+    const size = E.sizeFactor(s.kind, total);
     let prevFcStars = 0;
 
     if (s.kind === 'set' || s.kind === 'mock') {
       const isWano = s.kind === 'mock';
       prevFcStars = isWano ? (fc.wano || 0) : (fc.sets[s.setId] || 0);
-      const res = E.calcSetBerry({ prevStars: prevFcStars, pct, isWano, repeatCountToday: dt.rc || 0, repeatBerryToday: dt.rb || 0 });
+      const res = E.calcSetBerry({ prevStars: prevFcStars, pct, isWano, repeatCountToday: repeats, repeatBerryToday: dt.rb || 0 });
       s.loot = res.berry;
       if (res.isFirstClear) {
         if (isWano) fc.wano = res.newStars;
         else if (s.setId) fc.sets[s.setId] = res.newStars;
       } else if (res.berry > 0) {
         addDaily('rb', res.berry);
-        addDaily('rc', 1);
+        addDaily(repeatKey, 1);
       }
     } else if (root.N3PathPage && root.N3PathPage.owns(s)) {
       const pathRes = root.N3PathPage.onFinish(s, { pct, correct, total, stars }) || {};
@@ -736,8 +741,7 @@
       if (pb.isFirstClear && s.pathKey) fc.paths.push(s.pathKey);
       else if (pb.berry > 0) addDaily('rb', pb.berry);
     } else {
-      const rbLeft = Math.max(0, E.DAILY_REPEAT_BERRY_CAP - (dt.rb || 0));
-      s.loot = Math.min(stars * 5, rbLeft);
+      s.loot = E.calcReviewBerry({ stars, size, repeatBerryToday: dt.rb || 0 });
       if (s.loot > 0) addDaily('rb', s.loot);
     }
 
@@ -747,9 +751,9 @@
       const bonus = E.clampBerryBonus(root.N3Crew.applyPassive(actCrewId, actStage, 'berry', s.loot, { feature }) - s.loot, P.dayTotals(B(), today()).rb || 0);
       if (bonus > 0) { s.loot += bonus; s.lootBonus = bonus; addDaily('rb', bonus); }
     }
-    // EXP cả bài: cố định 20 + mốc Combo + Ace + nội tại đúng tính năng; nộp non (chưa trả lời hết) → 0 EXP
+    // EXP cả bài: 20 (dưới 60% → 10; bài ôn dưới 10 câu → theo số câu) + mốc Combo + Ace + nội tại đúng tính năng; nộp non → 0 EXP
     if (root.N3Crew) {
-      const ex = root.N3Crew.calcSessionExp({ answered: s.answers.filter(Boolean).length, total: s.questions.length, comboBonus: s.combo, aceBonus: s.aceExp, crewId: actCrewId, stage: actStage, feature });
+      const ex = root.N3Crew.calcSessionExp({ answered: s.answers.filter(Boolean).length, total: s.questions.length, pct, size, comboBonus: s.combo, aceBonus: s.aceExp, crewId: actCrewId, stage: actStage, feature });
       s.exp = ex.total; s.expBreak = ex;
       if (ex.total > 0) gainExp(ex.total);
     }
@@ -758,13 +762,19 @@
 
     // Roll rớt Item Level Up (trần 2 mảnh/ngày từ bài thường)
     const dropSrc = root.N3PathPage && root.N3PathPage.owns(s) ? 'path' : 'set';
-    const drop = E.rollItemDrop({ source: dropSrc, prevStars: prevFcStars, pct, activeCrewId: actCrewId, dailyDrops: dt.idrop || 0, repeatCountToday: dt.rc || 0 });
-    if (drop.dropped && drop.crewId) {
-      P.addCrewItem(B(), dev(), drop.crewId, 1);
+    const drop = E.rollItemDrop({ source: dropSrc, prevStars: prevFcStars, pct, activeCrewId: actCrewId, dailyDrops: dt.idrop || 0, repeatCountToday: repeats });
+    if (drop.dropped && drop.crewId && root.N3Crew) {
+      const got = root.N3Crew.itemOrBerry(B(), drop.crewId), dc = root.N3Crew.crewById(drop.crewId), itemName = dc ? dc.itemName : drop.crewId;
       addDaily('idrop', 1);
-      s.itemDrop = drop.crewId;
-      const dc = root.N3Crew && root.N3Crew.crewById(drop.crewId);
-      toast(`🧩 Rớt nguyên liệu tiến hóa: ${dc ? dc.itemName : drop.crewId}!`);
+      if (got.items) {
+        P.addCrewItem(B(), dev(), drop.crewId, got.items);
+        s.itemDrop = drop.crewId;
+        toast(`🧩 Rớt nguyên liệu tiến hóa: ${itemName}!`);
+      } else {
+        addDaily('berry', got.berry);
+        s.itemBerry = got.berry;
+        toast(`🧩 ${itemName} đổi thành +${got.berry} berry (nhân vật đã tối đa)`);
+      }
     }
 
     persistSession();
@@ -796,10 +806,13 @@
     if (!x || !x.total) return '';
     const cr = root.N3Crew && root.N3CrewPage ? root.N3Crew.crewById(root.N3CrewPage.activeCrewId()) : null;
     const parts = [`${x.base} hoàn thành`];
+    const why = [];
+    if (x.short) why.push(`Bài ngắn ${s.questions.length} câu: thưởng tính theo số câu, đủ ${root.N3Economy.FULL_SIZE} câu là trọn thưởng`);
+    if (x.low) why.push(`Dưới ${root.N3Crew.LOW_SCORE_PCT}%: nửa EXP hoàn thành`);
     if (x.combo) parts.push(`${x.combo} Combo`);
     if (x.ace) parts.push(`${x.ace} Hỏa Quyền`);
     if (x.passive) parts.push(`${x.passive} ${cr ? esc(cr.name) : 'nội tại'}`);
-    return `<p class="small exp-break">EXP: ${parts.join(' + ')} = <b>${x.total}</b>${s.lootBonus && cr ? ` · Berry +${s.lootBonus} (${esc(cr.name)})` : ''}</p>`;
+    return `<p class="small exp-break">EXP: ${parts.join(' + ')} = <b>${x.total}</b>${s.lootBonus && cr ? ` · Berry +${s.lootBonus} (${esc(cr.name)})` : ''}</p>${why.length ? `<p class="small muted">${why.join(' · ')}</p>` : ''}`;
   }
   function results() {
     const s = ctx.session;
@@ -813,7 +826,7 @@
         <p class="muted">${expired ? 'Đã hết giờ. Bài được nộp tự động.' : A.richLabel(s.label)}</p>
         ${starHTML(stars)}<h1>${correct}/${questions.length} câu đúng</h1>
         <p>${msg}</p>
-        <div class="loot">${s.exp > 0 ? `<span class="chip lv">+${s.exp} EXP</span>` : ''}${s.loot > 0 ? `<span class="chip berry">${A.uiIcon('berry-coin')} +${s.loot} berry</span>` : ''}${s.newStars ? '<span class="chip">⭐ Kỷ lục mới</span>' : ''}${s.fertBonus ? `<span class="chip">${A.uiIcon('watercan')} +1 phân bón</span>` : ''}${s.itemDrop && root.N3Crew ? `<span class="chip"><img src="${esc(root.N3Crew.itemImage(s.itemDrop))}" alt="" class="gomu-ic" decoding="async"> +1 ${esc(root.N3Crew.crewById(s.itemDrop).itemName)}</span>` : ''}</div>
+        <div class="loot">${s.exp > 0 ? `<span class="chip lv">+${s.exp} EXP</span>` : ''}${s.loot > 0 ? `<span class="chip berry">${A.uiIcon('berry-coin')} +${s.loot} berry</span>` : ''}${s.newStars ? '<span class="chip">⭐ Kỷ lục mới</span>' : ''}${s.fertBonus ? `<span class="chip">${A.uiIcon('watercan')} +1 phân bón</span>` : ''}${s.itemDrop && root.N3Crew ? `<span class="chip"><img src="${esc(root.N3Crew.itemImage(s.itemDrop))}" alt="" class="gomu-ic" decoding="async"> +1 ${esc(root.N3Crew.crewById(s.itemDrop).itemName)}</span>` : ''}${s.itemBerry ? `<span class="chip berry">🧩 Mảnh thừa đổi thành +${s.itemBerry} berry</span>` : ''}</div>
         ${s.expBreak && s.expBreak.incomplete ? `<p class="small muted">😢 Tiếc quá, bạn nộp bài khi mới trả lời ${answered}/${questions.length} câu nên ván này chưa được cộng EXP nè… Lần sau cố làm trọn bài để nhận kho báu EXP nhé!</p>` : expBreakHTML(s)}
         <p class="small muted">${pct}% chính xác · Combo dài nhất: ${best} · Chưa trả lời: ${questions.length - answered} · ${fmtMin(s.ms || 0)}${s.setId && setBest(s.setId) != null ? ' · Cao nhất của đề: ' + setBest(s.setId) + '%' : ''}</p>
       </div>
