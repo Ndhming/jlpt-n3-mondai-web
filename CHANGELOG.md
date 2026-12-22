@@ -2,7 +2,7 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## Nút Back + chỉ tải ảnh khi mở màn — 22/12/2026 (Claude Opus 5.6; chưa lên web, sw v95)
+## Nút Back + chỉ tải ảnh khi mở màn — 22/12/2026 (Claude Opus 5.6; đã lên web 22/12/2026, sw v95)
 - **Nút Back:** mỗi màn hình có địa chỉ riêng (`#/practice`, `#/island/2`…), vẫn là một trang. Back / Forward về đúng màn, tải lại giữ nguyên màn đang xem.
   - Đang mở popup hoặc menu: Back đóng popup. Cổng đăng nhập / thiết lập không lách qua được bằng Back.
   - Đang làm bài hoặc đánh Boss: Back hỏi lại trước khi thoát. Nút "← Về đảo" và menu vẫn rời ngay như cũ (bài tự lưu).
