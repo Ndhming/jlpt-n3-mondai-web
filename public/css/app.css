@@ -122,9 +122,6 @@ body.pomo-on .nav-pomo .nav-icon{display:inline-block;animation:bob 1.6s ease-in
 .chip.berry{border-color:var(--honey)}
 .mode-icon{min-width:40px;min-height:38px;padding:4px;font-size:18px;border:2px solid var(--line);border-radius:12px;background:var(--card)}
 main{min-height:70vh;min-height:70dvh;padding-top:26px;padding-bottom:54px}
-.xp{height:6px;background:var(--line);border-radius:9px;overflow:hidden;width:70px}
-.xp span{display:block;height:100%;background:linear-gradient(90deg,#F8A488,#EE6C4D);border-radius:inherit}
-[data-theme=dark] .xp span{background:linear-gradient(90deg,#2DD4BF,#06B6D4)}
 
 /* Building blocks */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 16px;border:1.5px solid var(--line);background:var(--card);border-radius:14px;font-weight:800;text-decoration:none;box-shadow:var(--pop-sm);transition:transform .12s}
@@ -415,7 +412,6 @@ body[data-page=garden] .pomo-fab,body[data-page=home] .pomo-fab,body[data-page=q
 .home-bottom{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
 .home-bottom .metrics{grid-template-columns:1fr 1fr}
 .home-bottom .tree-big{width:120px;height:120px}
-.nav-long{display:inline}
 
 /* =====================================================================
    Bổ sung cho web nhiều đề (dùng biến màu của bản mẫu → tự đúng cả sáng & tối)
@@ -614,9 +610,9 @@ body.no-furi .head rt{display:ruby-text}
 /* =====================================================================
    Responsive (gom toàn bộ theo thứ tự breakpoint từ lớn xuống nhỏ)
    ===================================================================== */
-@media(max-width:1400px){.hud .xp{display:none}.hud{gap:5px}}
+@media(max-width:1400px){.hud{gap:5px}}
 @media(max-width:1280px){.brand small{display:none}}
-@media(max-width:1180px){.nav-long{display:none}.hud .chip.berry{display:none}header nav{gap:4px}header nav>button,header nav>.nav-more-wrap>#navMore{padding:5px 8px;font-size:12.5px;gap:4px}.nav-icon{width:19px;height:19px}header>.wrap.top{gap:8px;padding:6px 12px}.hud-pill{padding:3px 9px 3px 4px;gap:6px;font-size:12px}}
+@media(max-width:1180px){.hud .chip.berry{display:none}header nav{gap:4px}header nav>button,header nav>.nav-more-wrap>#navMore{padding:5px 8px;font-size:12.5px;gap:4px}.nav-icon{width:19px;height:19px}header>.wrap.top{gap:8px;padding:6px 12px}.hud-pill{padding:3px 9px 3px 4px;gap:6px;font-size:12px}}
 @media(min-width:1001px) and (max-width:1140px){.hero .bubble,.hero p.lead{max-width:340px}.scene-ship{width:min(205px,31%);right:18px}}
 @media(max-width:1024px){
   header nav>button,header nav>.nav-more-wrap>#navMore{padding:5px 7px;font-size:12px;gap:3px}
@@ -628,7 +624,7 @@ body.no-furi .head rt{display:ruby-text}
   .pomo-mini{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"head head" "dial go" "dial open";align-items:center;column-gap:16px}
   .pomo-mini>.row{grid-area:head}.pomo-mini .pomo-dial{grid-area:dial;margin:4px 0}.pomo-mini>[data-action=pomo-toggle]{grid-area:go}.pomo-mini>[data-action=garden-go]{grid-area:open}
   .home-bottom .tree-card{display:grid}.cards{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:38px}
-  header nav>button,header nav>.nav-more-wrap>#navMore{padding:5px 8px;font-size:12px}.hud .xp,.hud .lvtext{display:none}.metrics{grid-template-columns:1fr 1fr}
+  header nav>button,header nav>.nav-more-wrap>#navMore{padding:5px 8px;font-size:12px}.metrics{grid-template-columns:1fr 1fr}
 }
 @media(max-width:900px){
   .pomo-fab{right:calc(12px + env(safe-area-inset-right));bottom:calc(72px + env(safe-area-inset-bottom));padding:4px 10px 4px 4px}

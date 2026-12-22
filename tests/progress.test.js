@@ -274,7 +274,7 @@ test('MIGRATIONS[1]: bundle schema 1 thật → schema 2 không mất gì, có t
 });
 
 test('App cũ (bản 1.7.1, schema 1) gặp dữ liệu schema 2 → báo lỗi để chỉ đọc, không ghi đè', () => {
-  const oldPath = require('path').join(__dirname, '..', '_backup', 'v1.7.1-truoc-2.0-2026-11-25', 'public', 'js', 'lib', 'progress.js');
+  const oldPath = require('path').join(__dirname, 'fixtures', 'ban-cu', 'v1.7.1', 'progress.js');
   delete require.cache[require.resolve(oldPath)];
   const OldP = require(oldPath);
   assert.equal(OldP.SCHEMA, 1);
@@ -364,7 +364,7 @@ test('MIGRATIONS[2]: schema 2 → 3 giữ nguyên dữ liệu cũ, thêm albums 
 });
 
 test('App cũ (bản 2.3.1, schema 2) gặp dữ liệu schema 3 → báo lỗi để chỉ đọc, không ghi đè', () => {
-  const oldPath = require('path').join(__dirname, '..', '_backup', 'v2.3.1-truoc-album-2026-11-26', 'public', 'js', 'lib', 'progress.js');
+  const oldPath = require('path').join(__dirname, 'fixtures', 'ban-cu', 'v2.3.1', 'progress.js');
   delete require.cache[require.resolve(oldPath)];
   const OldP = require(oldPath);
   assert.equal(OldP.SCHEMA, 2);

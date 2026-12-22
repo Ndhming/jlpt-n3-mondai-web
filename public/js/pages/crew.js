@@ -222,9 +222,6 @@
   function syncAdminFab() {
     if (root.N3AdminUI && root.N3AdminUI.syncFab) root.N3AdminUI.syncFab();
   }
-  function openAdminPanel() {
-    if (root.N3AdminUI && root.N3AdminUI.openPanel) root.N3AdminUI.openPanel();
-  }
 
   /** Pop-up nổi bắt buộc chọn 1/6 Đồng minh miễn phí khi vào #crew lần đầu */
   function ensureFreeNpcDialog() {

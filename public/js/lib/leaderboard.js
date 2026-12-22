@@ -31,11 +31,6 @@
     return `${s.getUTCFullYear()}-${pad2(s.getUTCMonth() + 1)}-${pad2(s.getUTCDate())}`;
   }
 
-  function prevDayKeyUTC7(date) {
-    const d = date instanceof Date ? date : new Date(date == null ? Date.now() : date);
-    return dayKeyUTC7(new Date(d.getTime() - 86400000));
-  }
-
   /** ISO week theo UTC+7, định dạng YYYY-Www (VD: 2026-W51) */
   function weekKeyUTC7(date) {
     const s = shiftedUTC7(date);
@@ -45,11 +40,6 @@
     const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
     const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
     return `${tmp.getUTCFullYear()}-W${pad2(weekNo)}`;
-  }
-
-  function prevWeekKeyUTC7(date) {
-    const d = date instanceof Date ? date : new Date(date == null ? Date.now() : date);
-    return weekKeyUTC7(new Date(d.getTime() - 7 * 86400000));
   }
 
   function islandFromPathStatus(pathStatus) {
@@ -190,7 +180,7 @@
 
   const api = {
     ISLANDS,
-    dayKeyUTC7, prevDayKeyUTC7, weekKeyUTC7, prevWeekKeyUTC7,
+    dayKeyUTC7, weekKeyUTC7,
     islandFromPathStatus, computeStreak, buildProfileSnapshot,
     sortVoyageRows, calcRivalHint, calcWeeklyExpReward, calcBossRankReward
   };

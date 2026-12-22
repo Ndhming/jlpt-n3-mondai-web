@@ -2,6 +2,15 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Dọn dự án — 22/12/2026 (Claude Opus 5.6; sw v98, chưa lên web)
+- Không đổi tính năng nào.
+- **Xoá `_backup/`** (11 bản, 412 file, 9,1 MB). Lấy lại từ git: `git show 67306f8:_backup/<đường-dẫn>`. Từ nay bản cũ lấy từ lịch sử git, không tạo `_backup` nữa.
+  - 6 file `progress.js`, `util.js`, `srs.js` của bản 1.7.1 và 2.3.1 chuyển sang `tests/fixtures/ban-cu/` vì `progress.test.js` cần.
+  - 5 icon app bản cũ giữ ở `tham-khao/icon-cu/`.
+- **Code thừa:** bỏ `openAdminPanel` (pages/crew), `calcPomoBerry`, `prevDayKeyUTC7`, `prevWeekKeyUTC7`, `MATURE_IVL`, export `_flatten`.
+- **CSS thừa:** bỏ 24 class không màn nào dùng và 4 `@keyframes` đi kèm.
+- **README** viết lại để giới thiệu dự án.
+
 ## Vá lỗ hổng thưởng Berry / EXP — 22/12/2026 (Claude Opus 5.6; đã lên web 22/12/2026, sw v97)
 - **Bài ngắn:** ôn câu sai / đánh dấu, làm lại câu sai và bài ngẫu nhiên dưới 10 câu thưởng theo số câu (1 câu = 2 EXP + tối đa 1 Berry). Đề, chặng và thi thử luôn đủ thưởng, kể cả đề Mondai 5 chỉ có 5 câu.
 - **Dưới 60%:** EXP hoàn thành còn 10 thay vì 20. Màn kết quả ghi rõ lý do khi thưởng ít hơn.

@@ -246,7 +246,7 @@
     return mistakes <= 0 ? 3 : mistakes <= 2 ? 2 : 1;
   }
 
-  const api = { BOX, NGUONG, pathToPoints, resample, matchStroke, matchInKanji, stars, _flatten: flatten, _polyLength: polyLength };
+  const api = { BOX, NGUONG, pathToPoints, resample, matchStroke, matchInKanji, stars, _polyLength: polyLength };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.N3StrokeMatch = api;
 })(typeof window !== 'undefined' ? window : globalThis);

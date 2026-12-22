@@ -15,7 +15,6 @@
   const EASE_MAX = 3.0;
   const RELEARN_MS = 10 * 60 * 1000;
   const MAX_IVL = 365;
-  const MATURE_IVL = 21;
   /** 6 mức huy hiệu của bản mẫu: 🌰 Mới · 🌱 1 ngày · 🌿 3 ngày · 🌸 7 ngày · 🌳 14 ngày · 👑 30 ngày */
   const BADGE_STEPS = [0, 1, 3, 7, 14, 30];
 
@@ -79,7 +78,7 @@
     return U.sortedObject(out);
   }
 
-  const api = { newCard, review, isDue, badge, dueIds, mergeCards, MATURE_IVL, RELEARN_MS, BADGE_STEPS };
+  const api = { newCard, review, isDue, badge, dueIds, mergeCards, RELEARN_MS, BADGE_STEPS };
   root.N3SRS = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

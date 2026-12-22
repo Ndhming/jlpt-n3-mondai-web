@@ -25,7 +25,7 @@ Người dùng nói tiếng Việt và muốn câu trả lời bằng tiếng Vi
   - Phần đang **đang làm** / không có dòng nào trong bảng → hỏi người dùng trước khi commit.
   - Việc của Claude vẫn commit riêng (`git add <file>` cụ thể, không `git add -A`), để mỗi commit chỉ chứa việc của một chat.
   - Test lỗi sau khi gộp → báo người dùng, không tự sửa việc của chat khác.
-- **Sao lưu trước thay đổi lớn**: `_backup/vN-<mô-tả>-<ngày>/` kèm README cách quay lại. Không sửa / xoá `_backup/`.
+- **Sao lưu trước thay đổi lớn**: commit bản đang chạy tốt trước khi sửa; bản cũ lấy từ lịch sử git, không tạo thư mục `_backup` nữa.
 - **`tai-nguyen/` riêng tư**: không vào Git (đã gitignore), không lên web. Chỉ dữ liệu đã chọn được build sang `public/data/`.
 - **Mọi thứ trong `public/` đều công khai.** Không để ghi chú riêng / file nháp ở đây.
 - Hosting miễn phí (Firebase Spark nếu dùng Firebase) — **không nâng gói trả phí**.
@@ -86,7 +86,7 @@ Mọi lần **viết prompt gen ảnh (nhân vật, Boss, NPC, VFX, bối cảnh
 2. Nếu có thêm/sửa tính năng người dùng: đã cập nhật đồng bộ công cụ test trong **Admin Sandbox** (xem mục bên dưới).
 3. Chạy server nền (`npx serve public -l 3123`), chạy smoke test trên Edge headless (mẫu: `code-mau/e2e/smoke.js`):
    không lỗi JS; xem vài ảnh chụp. Ảnh headless có thể chụp lúc hiệu ứng chưa xong → kiểm tra bằng trạng thái DOM.
-4. Sau deploy: `curl` trang và `public/data/*.json` (200); file riêng tư (`tai-nguyen/…`, `_backup/…`, `package.json`, `scripts/…`) phải 404.
+4. Sau deploy: `curl` trang và `public/data/*.json` (200); file riêng tư (`tai-nguyen/…`, `package.json`, `scripts/…`) phải 404.
 5. Tắt server nền: `Get-NetTCPConnection -LocalPort 3123 -State Listen` rồi `Stop-Process`.
 
 ## Quy tắc song hành User & Admin Sandbox (bắt buộc — người dùng quyết định 18/12/2026)

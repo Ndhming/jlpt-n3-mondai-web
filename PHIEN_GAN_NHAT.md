@@ -5,6 +5,7 @@
 
 ## Trạng thái hiện tại
 - **Bản trên web:** sw **v97**, deploy 22/12/2026 (code `4470362`; trước đó sw v95). SFX + nhịp đòn Boss, vá lỗ hổng thưởng Berry / EXP; Đấu Boss / Xếp hạng vẫn khoá với người dùng thường.
+- **Trong repo, chưa lên web:** sw **v98** — dọn dự án (bỏ `_backup/`, code và CSS thừa), không đổi tính năng.
 - **Bản trên web cũ (2.5.4+, sw v25, schema 3):** bộ ảnh One Piece × Chiikawa, SFX/FX GPU-only, Avatar Mũ Rơm, 6 hòn đảo nổi tràn viền, Sunny trên nhãn vị trí, Gomu Gomu đậm cho Pomodoro, Mũ Rơm Lv≥3, tối ưu PC/Android/iOS/iPadOS.
 - **Kho ảnh Google Drive (BẮT BUỘC scan trước khi hỏi/gen element để check file mới hoặc đổi cấu trúc thư mục):**
   - Kho tổng **`AI Gen (Onepiece APP)`** = `https://drive.google.com/drive/folders/1yQzkRsYruDQgQ8roZuICrC5-9TGYzxQd`
@@ -14,6 +15,7 @@
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
 - **Git:** nhánh `main`, remote `origin` = github.com/Ndhming/jlpt-n3-mondai-web (riêng tư, tạo 22/12/2026, chuyển từ tài khoản `minh173`). Đẩy bằng tài khoản gh `Ndhming`.
 - **Test (22/12/2026, chạy trên Chrome):** `npm test` 214/214; e2e 13 bộ (thêm `back.js`, `lazy.js`): 10 bộ đạt hết; smoke / path đạt mọi mục nhưng báo lỗi vì `img/skills/luffy.webp` 404; admin trượt 2 mục "1-Hit K.O." và "BXH giả lập ≥ 5 đối thủ". Cả ba đều có từ trước.
+- **Test sau khi dọn dự án (22/12/2026, Edge headless):** `npm test` 228/228; e2e 15 bộ: 12 bộ đạt hết; smoke / path đạt mọi mục nhưng báo lỗi vì `img/skills/luffy.webp` 404; admin trượt 2 mục như trên. Không có lỗi mới.
 - **Lỗi có sẵn, chưa sửa (ghi 22/12/2026):**
   - `pages/pomo.js:11` đôi khi báo "reading 'pomo'" của null khi trang tải chậm (đồng hồ chạy trước `Store.init`).
   - `img/skills/*` và `img/crew-s2/*` chưa có file (404).
@@ -92,11 +94,19 @@
 | Claude Opus 5.6 | 22/12/2026 | Nút Back: `lib/route.js`, `core/router.js` (mới), `core/app.js`, `pages/{crew,boss,kanji,path,flash-dict}.js`, `components/onboard.js`, `core/store.js`, `index.html`. Tải ảnh khi mở màn: `sw.js` v95. Test: `route.test.js`, `pwa.test.js`, `e2e/back.js`, `e2e/lazy.js`, `e2e/path.js` | xong, đã push GitHub, đã deploy 22/12/2026 |
 | Claude Opus 5.6 | 22/12/2026 | SFX nhóm 1 + 2: `lib/fx.js`, `lib/boss.js` (`countdownTick`), `pages/boss.js` (`landHit`, `HIT_RATIO`), `pages/pomo.js`, `core/app.js` (`playFeedback`), `css/boss.css` (`--hit-delay`), `sw.js` v96, `package.json` (e2e). Test: `fx.test.js`, `e2e/sfx.js` (mới) | xong, đã push GitHub, đã deploy 22/12/2026 |
 | Claude Opus 5.6 | 22/12/2026 | Vá lỗ hổng thưởng: `lib/{economy,crew,boss,progress}.js`, `core/app.js` (`finish`, `results`), `pages/{boss,pomo}.js`, `sw.js` v97, `package.json` (e2e). Test: `rewards.test.js`, `e2e/rewards.js` (mới), `e2e/crew.js` (Brook sai hết: 22 → 11) | xong, đã push GitHub, đã deploy 22/12/2026 |
+| Claude Opus 5.6 | 22/12/2026 | Dọn dự án: xoá `_backup/`; `tests/fixtures/ban-cu/`, `tham-khao/icon-cu/` (mới), `tests/progress.test.js` (đường dẫn); `css/{app,boss,crew}.css`, `lib/{economy,leaderboard,srs,stroke-match}.js`, `pages/crew.js`, `sw.js` v98; `README.md`, `AGENTS.md`, `SKILL.md`, `docs/DONG_BO_2_MAY.md` | xong, chưa deploy |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
 
+### Dọn dự án — 22/12/2026 (Claude Opus 5.6; sw v98, chưa lên web)
+- Người dùng: "dọn dẹp lại folder, xóa các tài nguyên thừa (giữ lại ảnh), tối ưu code, xóa các backup không cần dùng". README viết lại trong cùng đợt.
+- Đã xoá `_backup/` (các dòng cũ bên dưới còn nhắc tên thư mục). Lấy lại: `git show 67306f8:_backup/<đường-dẫn>` cho một file, `git checkout 67306f8 -- _backup` cho cả thư mục.
+- **Đừng xoá `tests/fixtures/ban-cu/`**: test "App cũ gặp dữ liệu mới" nạp code thật của bản 1.7.1 và 2.3.1 từ đó.
+- **Không xoá đệ quy `.agents/`**: `skills` trong đó là junction trỏ tới `.claude/skills`.
+- Giữ lại: mọi ảnh, class `.crew-home-strip` (test nhắc tới), các export chỉ test dùng.
+
 ### Vá lỗ hổng thưởng Berry / EXP — 22/12/2026 (Claude Opus 5.6; đã lên web 22/12/2026, sw v97)
-- Người dùng duyệt 22/12: bài ôn dưới 10 câu thưởng theo số câu; dưới 60% → 10 EXP; Boss cần ≥ 5 câu tự trả lời; **Pomodoro giữ nguyên, chưa cho Berry** (`calcPomoBerry` vẫn chưa nối).
+- Người dùng duyệt 22/12: bài ôn dưới 10 câu thưởng theo số câu; dưới 60% → 10 EXP; Boss cần ≥ 5 câu tự trả lời; **Pomodoro giữ nguyên, chưa cho Berry** (hàm `calcPomoBerry` chưa từng nối, đã xoá ở sw v98).
 - **Jinbei giữ nguyên là tính năng** (người dùng chốt): câu bỏ qua khi làm bài tính là đúng, vẫn đạt được 3 sao. Đừng "sửa" lại; có test giữ hành vi này.
 - Thêm nguồn rơi mảnh thì gọi `N3Crew.itemOrBerry(bundle, crewId)`. Thêm kiểu bài tự gom câu thì thêm vào `SCALED_KINDS` trong `economy.js`.
 - Mô phỏng lại 180 ngày: người học bình thường gần như không đổi (Vừa 93 Berry / 151 EXP mỗi ngày trong tháng đầu, trước là 93 / 153).

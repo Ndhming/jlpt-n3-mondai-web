@@ -8,7 +8,7 @@ Tài liệu này mô tả quy trình làm việc song song trên **2 máy Window
 
 | Lớp | Kênh | Nội dung |
 |---|---|---|
-| **Lớp 1 — Code & Trí nhớ AI** | **GitHub Private Repo** | Toàn bộ code (`public/`, `tests/`, `scripts/`, `docs/`, `_backup/`), quy tắc (`CLAUDE.md`, `AGENTS.md`, `PHIEN_GAN_NHAT.md`), 7 skill dự án (`.claude/skills/`), và bản sao bộ nhớ Claude Code (`.claude/memory-sync/`). |
+| **Lớp 1 — Code & Trí nhớ AI** | **GitHub Private Repo** | Toàn bộ code (`public/`, `tests/`, `scripts/`, `docs/`; bản cũ lấy từ lịch sử git, không tạo thư mục `_backup` nữa), quy tắc (`CLAUDE.md`, `AGENTS.md`, `PHIEN_GAN_NHAT.md`), 7 skill dự án (`.claude/skills/`), và bản sao bộ nhớ Claude Code (`.claude/memory-sync/`). |
 | **Lớp 2 — Tài nguyên riêng tư & Chat cũ** | **Google Drive** (thư mục `jlpt-n3-mondai-sync`) | Thư mục `tai-nguyen/` (~366 MB, bị `.gitignore` loại trừ), `so-do-luong-n3/`, và các file lịch sử phiên chat Claude Code (`*.jsonl`). |
 
 > **Lưu ý về Antigravity:** Không đồng bộ trực tiếp database hội thoại `~/.gemini/antigravity/conversation_summaries.db` qua Google Drive vì SQLite đang mở trên 2 máy dễ bị hỏng file. Thay vào đó, mỗi phiên mới trên máy kia sẽ đọc `AGENTS.md` + `CLAUDE.md` + `PHIEN_GAN_NHAT.md` + `.agents/skills/` là nắm trọn toàn bộ bối cảnh dự án.

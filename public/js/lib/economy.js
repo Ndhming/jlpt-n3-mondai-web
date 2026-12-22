@@ -155,14 +155,6 @@
     return { berry: Math.min(5, DAILY_REPEAT_BERRY_CAP - repeatBerryToday), isFirstClear: false, isRepeat: true, capped: false };
   }
 
-  /** Tính Berry cho Pomodoro ≥ 25 phút (15 Berry, tối đa 4 phiên/ngày) */
-  function calcPomoBerry({ minutes = 25, pomoCountToday = 0, repeatBerryToday = 0 } = {}) {
-    if (minutes < 25 || pomoCountToday >= MAX_POMO_BERRY_PER_DAY || repeatBerryToday >= DAILY_REPEAT_BERRY_CAP) {
-      return { berry: 0, capped: true };
-    }
-    return { berry: Math.min(15, DAILY_REPEAT_BERRY_CAP - repeatBerryToday), capped: false };
-  }
-
   /** Roll rớt Item Level Up (9 loại Mũ Rơm), có trần 2 mảnh/ngày từ bài thường */
   function rollItemDrop(opts = {}) {
     const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
@@ -204,7 +196,7 @@
     TREE_IDS, TREE_SPEC, MAX_FERT_PER_DAY, FERT_POINTS, POMO_TREE_POINTS, POMO_FERT_GAIN, FOUR_SEASONS_BERRY,
     DAILY_REPEAT_BERRY_CAP, MAX_REPEAT_SETS_PER_DAY, MAX_REPEAT_WANO_PER_DAY, MAX_POMO_BERRY_PER_DAY, DAILY_ITEM_DROP_CAP,
     expForLevel, levelInfo, levelReward, treeSpec, treeGoal, harvestReward, treeStage, canSwitchTree, canUnlockTree, hasFourSeasons,
-    starsForPct, FULL_SIZE, sizeFactor, calcReviewBerry, calcSetBerry, calcPathBerry, calcPomoBerry, rollItemDrop,
+    starsForPct, FULL_SIZE, sizeFactor, calcReviewBerry, calcSetBerry, calcPathBerry, rollItemDrop,
     REPLAY_DECAY, replayFactor, decayBonus,
     KANJI_GAME_EXP, KANJI_GAME_EXP_PER_DAY, FLASH_ROUND_EXP, FLASH_ROUND_BERRY, FLASH_ROUND_MAX, FLASH_ROUND_MIN_CARDS,
     PATH_WORDS_EXP, POMO_EXP, WATER_EXP, kanjiGameExp, clampBerryBonus
