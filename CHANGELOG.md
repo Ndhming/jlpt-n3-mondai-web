@@ -2,14 +2,14 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## Vá lỗ hổng thưởng Berry / EXP — 22/12/2026 (Claude Opus 5.6; chưa lên web, sw v97)
+## Vá lỗ hổng thưởng Berry / EXP — 22/12/2026 (Claude Opus 5.6; đã lên web 22/12/2026, sw v97)
 - **Bài ngắn:** ôn câu sai / đánh dấu, làm lại câu sai và bài ngẫu nhiên dưới 10 câu thưởng theo số câu (1 câu = 2 EXP + tối đa 1 Berry). Đề, chặng và thi thử luôn đủ thưởng, kể cả đề Mondai 5 chỉ có 5 câu.
 - **Dưới 60%:** EXP hoàn thành còn 10 thay vì 20. Màn kết quả ghi rõ lý do khi thưởng ít hơn.
 - **Đấu Boss:** thua hoặc thoát phải tự trả lời ít nhất 5 câu mới có thưởng tham gia (hết giờ và Jinbei không tính). Chưa đủ thì lượt sau trong ngày vẫn nhận được. Thắng thì luôn có thưởng.
 - **Thi thử Wano:** đếm lượt làm lại riêng (`daily.rw`), không còn mất thưởng vì đã làm lại đề khác.
 - **Mảnh tiến hóa** cho nhân vật đã tối đa đổi thành 30 Berry, cả khi làm bài lẫn thu hoạch cây.
 
-## Âm thanh gọn hơn + nhịp đòn đánh Boss — 22/12/2026 (Claude Opus 5.6; chưa lên web, sw v96)
+## Âm thanh gọn hơn + nhịp đòn đánh Boss — 22/12/2026 (Claude Opus 5.6; đã lên web 22/12/2026, sw v97)
 - **Sửa lỗi âm thanh:**
   - Chuông Pomodoro im khi đã tắt âm trong Cài đặt.
   - Mỗi câu trả lời chỉ 1 tiếng: khiên đỡ thì không kêu tiếng sai và không rung; mốc Combo thì không kèm tiếng đúng.

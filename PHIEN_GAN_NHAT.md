@@ -4,7 +4,7 @@
 > "Nhật ký phiên bản" (giữ bản cũ), cập nhật "Việc còn mở". Chi tiết: `CHANGELOG.md`, `git log`.
 
 ## Trạng thái hiện tại
-- **Bản trên web:** sw **v95**, deploy 22/12/2026 (code `3e3d005`; trước đó sw v93). Nút Back + chỉ tải ảnh khi mở màn; Đấu Boss / Xếp hạng vẫn khoá với người dùng thường.
+- **Bản trên web:** sw **v97**, deploy 22/12/2026 (code `4470362`; trước đó sw v95). SFX + nhịp đòn Boss, vá lỗ hổng thưởng Berry / EXP; Đấu Boss / Xếp hạng vẫn khoá với người dùng thường.
 - **Bản trên web cũ (2.5.4+, sw v25, schema 3):** bộ ảnh One Piece × Chiikawa, SFX/FX GPU-only, Avatar Mũ Rơm, 6 hòn đảo nổi tràn viền, Sunny trên nhãn vị trí, Gomu Gomu đậm cho Pomodoro, Mũ Rơm Lv≥3, tối ưu PC/Android/iOS/iPadOS.
 - **Kho ảnh Google Drive (BẮT BUỘC scan trước khi hỏi/gen element để check file mới hoặc đổi cấu trúc thư mục):**
   - Kho tổng **`AI Gen (Onepiece APP)`** = `https://drive.google.com/drive/folders/1yQzkRsYruDQgQ8roZuICrC5-9TGYzxQd`
@@ -90,12 +90,12 @@
 | Claude Opus 5.5 | 18/12/2026 | Icon vẽ tay từ Drive "Chung": 19 PNG mới vào `tai-nguyen/ai-gen-onepiece/Item/Chung/` (+`drive-manifest.json`), `scripts/make-ui-icons.js` (mới, Edge headless → WebP 192px nền trong suốt), 16 ảnh `public/img/ui/` + 2 tim `img/vfx/`; `core/art.js` (`RICH_ICONS` +11, `heartIcon`, `npcIcon`, `uiIcon(id, cls)`), thay emoji ở `core/app.js`, `pages/{path,kanji,crew,boss,pomo,stats-settings,flash-dict}.js`, `components/{onboard,admin}.js`; CSS `app/crew/kanji/path.css`; sw **v73**; `tests/icons.test.js` (mới) + e2e kanji/path/crew/islands. Ghi chú: `lib/boss.js` gọi `img/boss/arena/…` và `vfx/booster-ace-fire` lệch tên với `scripts/import-assets.js` (`arena/…`, `booster-ace-flame`): lệch có sẵn, chưa sửa (21/12: arena đã khớp; `ace-flame`/`jinbei-wave` đã sửa trong đợt QA) | xong, chưa commit / deploy |
 | Claude Opus 5.5 | 18/12/2026 | Cân bằng EXP lần 2: 20 EXP / bài + mốc Combo 5/10/15 (+1/+2/+3), bỏ hệ số làm lại; mỗi nhân vật 1 tính năng (`lib/crew.js` `when`); Kanji 10 EXP × 5 ván/ngày, Flashcard lượt 10 EXP + 5 berry (×3/ngày, `daily.fr`), Học từ 10 EXP lần đầu, Pomodoro 20, tưới 5. Files: `lib/{crew,economy,progress}.js`, `core/app.js`, `pages/{path,kanji,flash-dict,pomo,boss,crew}.js`, `components/onboard.js`, `css/crew.css`, sw **v74**, tests + e2e crew/album | xong, chưa commit / deploy |
 | Claude Opus 5.6 | 22/12/2026 | Nút Back: `lib/route.js`, `core/router.js` (mới), `core/app.js`, `pages/{crew,boss,kanji,path,flash-dict}.js`, `components/onboard.js`, `core/store.js`, `index.html`. Tải ảnh khi mở màn: `sw.js` v95. Test: `route.test.js`, `pwa.test.js`, `e2e/back.js`, `e2e/lazy.js`, `e2e/path.js` | xong, đã push GitHub, đã deploy 22/12/2026 |
-| Claude Opus 5.6 | 22/12/2026 | SFX nhóm 1 + 2: `lib/fx.js`, `lib/boss.js` (`countdownTick`), `pages/boss.js` (`landHit`, `HIT_RATIO`), `pages/pomo.js`, `core/app.js` (`playFeedback`), `css/boss.css` (`--hit-delay`), `sw.js` v96, `package.json` (e2e). Test: `fx.test.js`, `e2e/sfx.js` (mới) | xong, đã push GitHub, chưa deploy |
-| Claude Opus 5.6 | 22/12/2026 | Vá lỗ hổng thưởng: `lib/{economy,crew,boss,progress}.js`, `core/app.js` (`finish`, `results`), `pages/{boss,pomo}.js`, `sw.js` v97, `package.json` (e2e). Test: `rewards.test.js`, `e2e/rewards.js` (mới), `e2e/crew.js` (Brook sai hết: 22 → 11) | xong, đã push GitHub, chưa deploy |
+| Claude Opus 5.6 | 22/12/2026 | SFX nhóm 1 + 2: `lib/fx.js`, `lib/boss.js` (`countdownTick`), `pages/boss.js` (`landHit`, `HIT_RATIO`), `pages/pomo.js`, `core/app.js` (`playFeedback`), `css/boss.css` (`--hit-delay`), `sw.js` v96, `package.json` (e2e). Test: `fx.test.js`, `e2e/sfx.js` (mới) | xong, đã push GitHub, đã deploy 22/12/2026 |
+| Claude Opus 5.6 | 22/12/2026 | Vá lỗ hổng thưởng: `lib/{economy,crew,boss,progress}.js`, `core/app.js` (`finish`, `results`), `pages/{boss,pomo}.js`, `sw.js` v97, `package.json` (e2e). Test: `rewards.test.js`, `e2e/rewards.js` (mới), `e2e/crew.js` (Brook sai hết: 22 → 11) | xong, đã push GitHub, đã deploy 22/12/2026 |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
 
-### Vá lỗ hổng thưởng Berry / EXP — 22/12/2026 (Claude Opus 5.6; chưa lên web, sw v97)
+### Vá lỗ hổng thưởng Berry / EXP — 22/12/2026 (Claude Opus 5.6; đã lên web 22/12/2026, sw v97)
 - Người dùng duyệt 22/12: bài ôn dưới 10 câu thưởng theo số câu; dưới 60% → 10 EXP; Boss cần ≥ 5 câu tự trả lời; **Pomodoro giữ nguyên, chưa cho Berry** (`calcPomoBerry` vẫn chưa nối).
 - **Jinbei giữ nguyên là tính năng** (người dùng chốt): câu bỏ qua khi làm bài tính là đúng, vẫn đạt được 3 sao. Đừng "sửa" lại; có test giữ hành vi này.
 - Thêm nguồn rơi mảnh thì gọi `N3Crew.itemOrBerry(bundle, crewId)`. Thêm kiểu bài tự gom câu thì thêm vào `SCALED_KINDS` trong `economy.js`.
@@ -103,7 +103,7 @@
 - Còn mở: người cày hết chỗ tiêu Berry sau khoảng 75 ngày.
 - Test trong bản sao trên cloud: 7 test mới và e2e rewards, sfx, boss, crew đạt; 12 test `npm test` cần ảnh / fixture không chạy được ở đó (giống trước khi sửa). Chạy lại `npm test` trên máy trước khi commit.
 
-### SFX + nhịp đòn đánh Boss — 22/12/2026 (Claude Opus 5.6; chưa lên web, sw v96)
+### SFX + nhịp đòn đánh Boss — 22/12/2026 (Claude Opus 5.6; đã lên web 22/12/2026, sw v97)
 - Tiếng, khung giật mình, thanh máu / tim đổi trong `landHit()` lúc 19% nhịp (`HIT_RATIO`); hiệu ứng CSS chờ cùng lúc qua `--hit-delay`. Đổi nhịp thì chỉ sửa `HIT_RATIO`.
 - Nhạc thắng / thua / chuông dùng chung `fanfareFree()` (0,9 giây). Thêm đoạn nhạc mới thì gọi hàm này để không chồng tiếng.
 - Đồng minh mới: thêm tiếng ở `BOOSTER_SOUND` trong `fx.js`.
