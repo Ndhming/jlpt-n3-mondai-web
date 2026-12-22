@@ -77,6 +77,12 @@
   <div class="row"><button class="btn" data-action="resume-no">Bỏ phiên này</button><button class="btn primary" data-action="resume-yes">▶ Làm tiếp</button></div>
 </dialog>
 
+<dialog id="leaveDialog" class="stroke-dialog resume-dialog" aria-labelledby="leaveTitle" aria-describedby="leaveText">
+  <h2 id="leaveTitle"><img src="img/sunny-boat.webp" alt="" class="gomu-ic" aria-hidden="true"> Thoát bài đang làm?</h2>
+  <p id="leaveText"></p>
+  <div class="row"><button class="btn" data-action="leave-go">Thoát</button><button class="btn primary" data-action="leave-stay" autofocus>Ở lại làm tiếp</button></div>
+</dialog>
+
 <dialog id="albumDialog" class="stroke-dialog album-dialog" aria-labelledby="albumDialogTitle">
   <div id="albumDialogBody" class="stack"></div>
 </dialog>
@@ -103,6 +109,7 @@
 <script src="js/lib/studytime.js"></script>
 <script src="js/lib/games.js"></script>
 <script src="js/lib/path.js"></script>
+<script src="js/lib/route.js"></script>
 <script src="js/lib/boss.js"></script>
 <script src="js/lib/leaderboard.js"></script>
 <script src="js/lib/admin.js"></script>
@@ -112,6 +119,7 @@
 <script src="js/core/store.js"></script>
 <script src="js/components/strokes.js"></script>
 <script src="js/core/app.js"></script>
+<script src="js/core/router.js"></script>
 <script src="js/components/album-picker.js"></script>
 <script src="js/pages/flash-dict.js"></script>
 <script src="js/pages/stats-settings.js"></script>

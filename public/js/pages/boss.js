@@ -1152,16 +1152,19 @@
     'boss-leave-go': () => {
       const target = state.leaveTarget;
       state.leaveTarget = null;
-      forfeitBattle().then(() => { if (target) App.navigate(target.page, target.param); });
+      forfeitBattle().then(() => {
+        if (target && target.entry != null && root.N3Router) root.N3Router.goTo(target.entry);
+        else if (target) App.navigate(target.page, target.param);
+      });
     },
     'boss-fab-open': () => { App.navigate('boss'); loadTabData('boss'); },
     'boss-fab-dismiss': () => { state.dismissedFab = true; refreshFab(); }
   });
 
-  /** Gọi từ App.navigate: đang có trận thì hỏi trước khi rời (không dùng confirm()) */
-  function guardLeave(next, param) {
+  /** Gọi từ App.navigate / router: đang có trận thì hỏi trước khi rời (không dùng confirm()). entry = bước lịch sử khi bấm Back */
+  function guardLeave(next, param, entry) {
     if (!state.battle || next === 'boss' || App.page !== 'boss') return true;
-    state.leaveTarget = { page: next, param };
+    state.leaveTarget = { page: next, param, entry };
     App.render();
     const b = document.querySelector('[data-action="boss-leave-stay"]');
     if (b) b.focus();
@@ -1215,6 +1218,7 @@
     startBattle,
     previewVictory,
     guardLeave,
+    asking: () => !!(state.battle && state.leaveTarget),
     /** Admin 1-chạm test trọn kịch bản Thắng (Banner VICTORY + THÀNH CÔNG!) hoặc Thua (Banner K.O. + THẤT BẠI!) */
     testWin: () => {
       const bt = state.battle;

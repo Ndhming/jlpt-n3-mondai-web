@@ -345,6 +345,17 @@
 
   // Đăng ký trang, hành động và sự kiện riêng
   Object.assign(App.pages, { flash: flashView, dict: dictionary });
+  // Địa chỉ màn phụ: setup/<album> (chọn từ) · cram (ôn gấp, chỉ có trong bộ nhớ)
+  App.routes.flash = {
+    get: () => (ui.setup ? ['setup', ui.setup] : ui.cram ? ['cram'] : []),
+    set: ([sub, id]) => {
+      ui.setup = sub === 'setup' && AL.get(albums(), id) ? id : null;
+      if (ui.setup) { Store.local.flashAlbum = id; Store.saveLocal(); }
+      if (sub !== 'cram') ui.cram = null;
+      ui.confirmAdd = 0;
+      return null;
+    }
+  };
   App._dictRender = dictionaryResults;
   // Sau mỗi lần vẽ trang Flashcard: điền phần động của màn chọn từ hoặc cuộn chip album đang chọn vào khung nhìn
   App._flashRender = () => {

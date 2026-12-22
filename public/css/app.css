@@ -565,7 +565,7 @@ code{font-size:12px;background:var(--paper);border:1px solid var(--line);border-
 .gate-dialog .crew button[aria-checked=true]{border-color:var(--pink);background:var(--pink-soft)}
 .goal-line{font-weight:700;margin:0}
 .resume-dialog .face{width:64px;height:64px;flex:none}
-.resume-dialog #resumeText{margin:12px 0 16px;line-height:1.7}
+.resume-dialog #resumeText,.resume-dialog #leaveText{margin:12px 0 16px;line-height:1.7}
 .runs{margin-top:6px}
 
 /* Ôn tập: câu sai / câu đánh dấu */

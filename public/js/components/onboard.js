@@ -377,7 +377,8 @@
     if (wired || !dialog()) return;
     wired = true;
     const dlg = dialog();
-    dlg.addEventListener('cancel', ev => ev.preventDefault());   // không đóng bằng Esc
+    // Cổng bắt buộc: không đóng bằng Esc / Back của máy. Popup thường dùng chung hộp này (mở khoá, chi tiết) thì đóng được
+    dlg.addEventListener('cancel', ev => { if (st.mode) ev.preventDefault(); });
     // Chrome chỉ cho chặn Esc khi trang đã có thao tác của người dùng → nếu vẫn bị đóng ngoài ý muốn thì mở lại ngay
     dlg.addEventListener('close', () => { if (st.mode && !dlg.open) dlg.showModal(); });
     dlg.addEventListener('click', ev => {

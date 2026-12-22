@@ -111,6 +111,7 @@
       const url = new URL(root.location.href);
       if (on && isLocalHost()) url.searchParams.set('admin', '1');
       else url.searchParams.delete('admin');
+      url.hash = '';   // chỉ khác phần # thì trình duyệt không tải lại trang
       root.location.href = url.toString();
     }
   }

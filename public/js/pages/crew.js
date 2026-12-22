@@ -167,13 +167,18 @@
     return newly;
   }
 
-  /** Kiểm tra quyền truy cập trước khi điều hướng vào crew/rank/boss */
-  function guardPage(page) {
+  /** Trang đã mở khoá chưa (không hiện gì) */
+  function canOpen(page) {
     if (!C || !['crew', 'rank', 'boss'].includes(page)) return true;
     if (isComingSoon(page)) return false;
-    const gates = C.featureGates(B());
-    const g = gates[page];
-    if (g && g.unlocked) return true;
+    const g = C.featureGates(B())[page];
+    return !!(g && g.unlocked);
+  }
+  /** Kiểm tra quyền truy cập trước khi điều hướng vào crew/rank/boss */
+  function guardPage(page) {
+    if (canOpen(page)) return true;
+    if (isComingSoon(page)) return false;
+    const g = C.featureGates(B())[page];
     const labels = {
       crew: { title: 'Băng Hải Tặc', icon: 'img/ui/jolly-roger.webp' },
       rank: { title: 'Bảng Xếp Hạng 3 Tab', icon: 'img/ui/wanted.webp' },
@@ -784,6 +789,6 @@
 
   root.N3CrewPage = {
     activeCrewId, activeCrewStage, activeNpcId, activeSkin, isComingSoon,
-    syncNavGates, checkFeatureUnlocks, guardPage, homeShortcutsHTML
+    syncNavGates, checkFeatureUnlocks, canOpen, guardPage, closeFreeNpcModal, homeShortcutsHTML
   };
 })(typeof window !== 'undefined' ? window : globalThis);

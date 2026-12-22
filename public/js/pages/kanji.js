@@ -339,6 +339,10 @@
   }
 
   App.pages.kanji = page;
+  App.routes.kanji = {
+    get: () => (App.param === 'match' || App.param === 'race' ? [App.param] : []),
+    set: ([kind]) => ({ param: game.st && game.kind === kind ? kind : null })   // ván không còn trong bộ nhớ → màn chọn
+  };
   Object.assign(App.handlers, {
     'kanji-go': () => App.navigate('kanji', null),
     'kt-src': el => { setSrc(el.dataset.src); App.render(); const b = $(`[data-action="kt-src"][data-src="${CSS.escape(el.dataset.src)}"]`); if (b) b.focus(); },

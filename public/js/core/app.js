@@ -21,7 +21,7 @@
     page: 'home', param: null,
     session: null,
     flashId: null, flipped: false, query: '', dictMondai: 0,
-    pages: {}, handlers: {}
+    pages: {}, handlers: {}, routes: {}   // routes: màn phụ có địa chỉ riêng (core/router.js)
   };
   let toastTimer = null, timer = null;
 
@@ -861,6 +861,22 @@
   // Điều hướng & vẽ (Flashcard/Từ điển ở pages/flash-dict.js, Nhật ký/Cài đặt ở pages/stats-settings.js)
   // ---------------------------------------------------------------------------
   Object.assign(ctx.pages, { home, practice, island, quiz, results });
+  // Địa chỉ của Đảo / Làm bài / Kết quả (core/router.js gọi set khi Back, Forward, tải lại)
+  Object.assign(ctx.routes, {
+    island: { get: () => [ctx.param], set: ([m]) => (/^[1-5]$/.test(m) ? { param: Number(m) } : { page: 'home' }) },
+    quiz: {
+      get: () => [],
+      set: () => {
+        const s = ctx.session, saved = B().session;
+        if (s) return { page: s.finished ? 'results' : 'quiz' };
+        // Tải lại giữa bài: mở lại đúng bài đã lưu (chưa đăng nhập thì để cổng đăng nhập xong mới hỏi "Làm tiếp?")
+        const allowed = !root.N3Cloud || !root.N3Cloud.configured() || Store.local.signedIn;
+        if (allowed && saved && !saved.done && restoreSession(saved)) return { page: 'quiz' };
+        return { page: 'practice' };
+      }
+    },
+    results: { get: () => [], set: () => ({ page: ctx.session && ctx.session.finished ? 'results' : 'practice' }) }
+  });
 
   function setTheme() {
     document.documentElement.dataset.theme = S().dark ? 'dark' : 'light';
@@ -890,14 +906,20 @@
     if (root.N3Pomo) root.N3Pomo.paint();
     if (root.N3CrewPage) root.N3CrewPage.syncNavGates();
     if (root.N3BossPage) root.N3BossPage.refreshFab();
+    if (root.N3Router) root.N3Router.sync();
   }
+  function closeMenus() { toggleMore(false); toggleHudMenu(false); }
   function navigate(next, param) {
     if (!ctx.pages[next]) return;
     if (root.N3CrewPage && !root.N3CrewPage.guardPage(next)) return;
     if (root.N3BossPage && root.N3BossPage.guardLeave && !root.N3BossPage.guardLeave(next, param)) return; // đang đánh Boss → hỏi trước
-    const moreMenu = $('#moreMenu'), moreBtn = $('#navMore');
-    if (moreMenu && !moreMenu.hidden) { moreMenu.hidden = true; if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false'); }
-    toggleHudMenu(false);
+    show(next, param);
+  }
+  /** Chuyển màn, không hỏi / không kiểm tra khoá (navigate và router đã kiểm tra trước) */
+  function show(next, param) {
+    closeMenus();
+    if ($('#leaveDialog').open) $('#leaveDialog').close();   // hết giờ thi thử trong lúc đang hỏi "Thoát bài?"
+    if (next !== 'crew' && root.N3CrewPage) root.N3CrewPage.closeFreeNpcModal();
     studyTick();
     commitStudy();
     ctx.page = next;
@@ -918,6 +940,7 @@
       if (ctx.page === 'quiz') ctx.page = 'practice';
     }
     if (ctx.page === 'dict' || ctx.page === 'quiz') { hud(); return; }
+    if (root.N3Router) root.N3Router.replaceNext();
     render();
     if (!ctx.session) offerResume();
   }
@@ -1083,7 +1106,7 @@
   });
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    if ($('#strokeDialog').open || $('#resumeDialog').open || event.target.matches('input,select,textarea,[contenteditable],a')) return;
+    if ($('#strokeDialog').open || $('#resumeDialog').open || $('#leaveDialog').open || event.target.matches('input,select,textarea,[contenteditable],a')) return;
     const s = ctx.session;
     if (ctx.page === 'quiz' && s && !s.finished) {
       const key = event.key.toLowerCase();
@@ -1139,7 +1162,9 @@
     }
     if (root.N3AdminUI) root.N3AdminUI.init();
     if (root.N3CrewPage) root.N3CrewPage.checkFeatureUnlocks(true);
+    if (root.N3Router) root.N3Router.start();
     render();
+    if ((ctx.page === 'boss' || ctx.page === 'rank') && root.N3BossPage) root.N3BossPage.loadTabData(ctx.page);
     if (Store.imported.length) toast('📦 Đã chuyển tiến độ từ bản cũ sang');
     // Bản 2.0: đăng nhập bắt buộc → thiết lập mục tiêu → (nếu có) hỏi "Làm tiếp?"
     if (root.N3Onboard) root.N3Onboard.start(offerResume); else offerResume();
@@ -1147,7 +1172,7 @@
   }
 
   root.N3App = Object.assign(ctx, {
-    start, render, navigate, toast, announce, gainExp, addDaily, level, crew, companion, face, button, progress, title, starHTML,
+    start, render, navigate, show, closeMenus, toast, announce, gainExp, addDaily, level, crew, companion, face, button, progress, title, starHTML,
     finish, recordAnswer, startSession, speak, totals, persistSession, offerResume, changed,
     _: {
       hud, dueIds, wordRuby, synonymHTML, ruby, kanaOf, hasKanji, jp, SRS_BADGE, DICT_LIMIT, flashFront, flashBack, flashCardHTML, flipCardDOM,

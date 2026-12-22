@@ -205,14 +205,19 @@
   // ---------------------------------------------------------------------------
   // ① Học từ của chặng (lật thẻ / danh sách)
   // ---------------------------------------------------------------------------
-  function openWords(stageId, list) {
+  function prepareWords(stageId, list) {
     const st = LP.findStage(path(), stageId);
-    if (!st) return;
+    if (!st) return null;
     // Từ của câu bạn từng trả lời sai (ở đảo, ôn tập…) lên trước
     const wrong = st.qids.filter(id => P.qStats(B(), id).wrong > 0).map(id => (App.db.questions.get(id) || {}).vocab).filter(Boolean);
     const queue = LP.wordQueue(st, wrong).filter(w => App.db.vocab.has(w.id));
     ui.stageId = stageId;
     ui.words = { stageId, queue, all: queue.slice(), total: queue.length, learned: 0, flipped: false, list: !!list };
+    return queue;
+  }
+  function openWords(stageId, list) {
+    const queue = prepareWords(stageId, list);
+    if (!queue) return;
     if (!queue.length) { markStep(stageId, { w: 1 }); App.navigate('path', 'stage'); return; }
     App.navigate('path', 'words');
     App.announce(list ? `Danh sách ${queue.length} từ của chặng.` : `Học ${queue.length} từ của chặng. Bấm thẻ để lật.`);
@@ -354,6 +359,23 @@
   }
 
   App.pages.path = page;
+  // Địa chỉ màn phụ: stage/<chặng> · words/<chặng> · next · review/<mondai>. Chặng sai hoặc còn khoá → bản đồ Lộ trình
+  App.routes.path = {
+    get: () => (App.param === 'stage' && ui.stageId ? ['stage', ui.stageId] : App.param === 'words' && ui.words ? ['words', ui.words.stageId]
+      : App.param === 'next' ? ['next'] : App.param === 'review' ? ['review', ui.reviewM] : []),
+    set: ([sub, id]) => {
+      if (sub === 'stage' || sub === 'words') {
+        if (!LP.findStage(path(), id) || !LP.isOpen(status(), id)) return null;
+        ui.stageId = id;
+        if (sub === 'stage') return { param: 'stage' };
+        const ready = ui.words && ui.words.stageId === id ? ui.words.queue : prepareWords(id, false);
+        return { param: ready.length ? 'words' : 'stage' };
+      }
+      if (sub === 'next') return { param: 'next' };
+      if (sub === 'review' && /^[1-5]$/.test(id)) { ui.reviewM = Number(id); return { param: 'review' }; }
+      return null;
+    }
+  };
   Object.assign(App.handlers, {
     'path-go': () => App.navigate('path', null),
     'path-stage': el => openStage(el.dataset.id),
