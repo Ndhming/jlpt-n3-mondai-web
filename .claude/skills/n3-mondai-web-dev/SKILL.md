@@ -30,6 +30,9 @@ Người dùng nói tiếng Việt và muốn câu trả lời bằng tiếng Vi
 - **Mọi thứ trong `public/` đều công khai.** Không để ghi chú riêng / file nháp ở đây.
 - Hosting miễn phí (Firebase Spark nếu dùng Firebase) — **không nâng gói trả phí**.
 - **Claude không tự deploy**: nhờ người dùng gõ `! npm run deploy`, sau đó kiểm tra trang thật.
+- **Deploy web thì push GitHub luôn (người dùng quyết định 22/12/2026):** khi người dùng bảo deploy / đẩy web thì trong cùng lần đó
+  commit phần của bản đang deploy và push `main` lên GitHub (`origin`, Ndhming/jlpt-n3-mondai-web), gồm cả commit nhật ký deploy; không hỏi lại.
+  Vẫn không force push; vẫn không tự deploy, commit hay push khi người dùng chưa bảo deploy hoặc push.
 - Firebase CLI login chạy trong cửa sổ PowerShell riêng:
   `Start-Process powershell -ArgumentList '-NoExit','-Command','npx firebase-tools@13 login'`.
 - Sửa file .xlsx: không dùng `ZipFile` của .NET (thư viện xlsx đọc lỗi "Bad compressed size"); dùng `XLSX.CFB`.
@@ -105,5 +108,5 @@ Mọi tính năng mới hoặc nâng cấp tính năng hiện có đều phải 
 1. Ghi `CHANGELOG.md` (mục mới lên đầu, có số phiên bản và ngày).
 2. Cập nhật `PHIEN_GAN_NHAT.md` (không xoá bản cũ): phiên bản mới lên đầu, trạng thái, việc còn mở, lưu ý.
    Số phụ +1 mỗi lần lên web; số chính +1 khi đổi cấu trúc / định dạng dữ liệu.
-3. Commit (kèm dòng Co-Authored-By). Không push khi chưa được yêu cầu.
+3. Commit (kèm dòng Co-Authored-By). Không push khi người dùng chưa bảo push hoặc deploy (deploy thì push luôn, xem "Quy tắc bắt buộc").
 4. Có thay đổi trong `public/` → nhắc người dùng `! npm run deploy`.
