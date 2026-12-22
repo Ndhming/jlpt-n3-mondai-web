@@ -56,13 +56,13 @@ test('font tiếng Việt dùng Linotte nội bộ (woff2), không còn Be Vietn
   assert.ok(!css.includes('Be Vietnam Pro'), 'app.css vẫn còn Be Vietnam Pro');
 });
 
-test('4 giống cây (sakura, orange, maple, apple) đủ 7 stage + planted trong art.js và sw.js', () => {
+test('4 giống cây (sakura, orange, maple, apple) đủ 7 stage + planted (ảnh có thật, chỉ tải khi mở vườn)', () => {
   const art = fs.readFileSync(path.join(PUB, 'js', 'core', 'art.js'), 'utf8');
   for (const id of ['sakura', 'orange', 'maple', 'apple']) {
     assert.match(art, new RegExp(`\\b${id}:\\s*\\{`), `art.js thiếu giống cây ${id}`);
-    assert.ok(shell.includes(`img/garden/${id}-planted.webp`), `sw.js thiếu ${id}-planted.webp`);
+    assert.ok(fs.existsSync(path.join(PUB, `img/garden/${id}-planted.webp`)), `thiếu ${id}-planted.webp`);
     for (let s = 1; s <= 7; s++) {
-      assert.ok(shell.includes(`img/garden/${id}-${s}.webp`), `sw.js thiếu ${id}-${s}.webp`);
+      assert.ok(fs.existsSync(path.join(PUB, `img/garden/${id}-${s}.webp`)), `thiếu ${id}-${s}.webp`);
     }
   }
 });
@@ -167,4 +167,11 @@ test('menu Thêm (#moreMenu) dùng lưới 3 cột kiểu App Launcher, tách 5 
     assert.ok(i > sepIdx, `mục Sắp ra mắt ${p} phải nằm phía dưới vạch ngăn`);
   }
   assert.ok(pathCss.includes('grid-template-columns:repeat(3,minmax(0,1fr))'), 'path.css thiếu lưới 3 cột cho .more-grid');
+});
+
+test('ảnh của màn phụ (Đấu Boss, Băng Hải Tặc, vườn) không tải sẵn lúc mở web lần đầu', () => {
+  const late = shell.filter(u => /^img\/(boss|npc|crew-pose|items|garden|food)\//.test(u) || /^img\/vfx\/(?!heart-)/.test(u));
+  assert.deepEqual(late, []);
+  // Ảnh dùng ở trang chủ, làm bài, menu vẫn phải có sẵn khi mất mạng
+  for (const u of ['img/crew/luffy.webp', 'img/islands/alabasta.webp', 'img/nav/hai-do.webp', 'img/ui/boss-clash.webp', 'img/vfx/heart-full.webp']) assert.ok(shell.includes(u), u);
 });

@@ -11,7 +11,15 @@
 - **Kế hoạch nâng cấp 2.0:** `docs/nang-cap-2.0/00-FLOW.md` (thiết kế) + `01-PROMPTS.md` (P1→P6, mỗi prompt = 1 phiên bản). P1 = bản 1.5, P2 = bản 1.6, P3 = bản 1.7 (đã deploy), P4 = bản 2.0 (đã deploy 25/11/2026), P5 = bản 2.1 trang "✍️ Luyện Kanji" + 2.1.1 tinh chỉnh của Gemini (đã deploy 25/11/2026), P6 = bản 2.2 "🧭 Lộ trình học" (đã deploy 25/11/2026); 2.3 đổi thứ tự chặng: học từ → mini game tự chọn → câu hỏi (đã deploy 25/11/2026). Kế hoạch 2.0 đã làm hết P1→P6.
 - **Firebase:** project `jlpt-n3-mondai` (Spark), tài khoản đăng nhập CLI của người dùng. Web app `1:652244583299:web:be55c200502beacec9acb6`.
   Cấu hình ở `public/js/firebase-config.js`. Rules đã deploy.
-- **Git:** nhánh `main`, chưa có remote.
+- **Git:** nhánh `main`, remote `origin` = github.com/minh173/jlpt-n3-mondai-web (riêng tư, tạo 22/12/2026). Code trong máy đang ở sw v95, **chưa deploy**.
+- **Test (22/12/2026, chạy trên Chrome):** `npm test` 214/214; e2e 13 bộ (thêm `back.js`, `lazy.js`): 10 bộ đạt hết; smoke / path đạt mọi mục nhưng báo lỗi vì `img/skills/luffy.webp` 404; admin trượt 2 mục "1-Hit K.O." và "BXH giả lập ≥ 5 đối thủ". Cả ba đều có từ trước.
+- **Lỗi có sẵn, chưa sửa (ghi 22/12/2026):**
+  - `pages/pomo.js:11` đôi khi báo "reading 'pomo'" của null khi trang tải chậm (đồng hồ chạy trước `Store.init`).
+  - `img/skills/*` và `img/crew-s2/*` chưa có file (404).
+  - Tải lại giữa bài làm Booster về lại 2 lượt.
+  - e2e không tắt hẳn Edge headless khi xong (`proc.kill()` không đủ) → Edge sót lại ngốn CPU và giữ cổng debug.
+  - `v2.js` mục "Ở trang chủ → không cộng giờ học" có lúc trượt khi máy bận (chạy lại thì đạt).
+- **Lưu ý khi chạy e2e:** `serve` thấy cổng bận sẽ tự nhảy sang cổng khác. Đọc cổng nó in ra và so `/sw.js` với file trên đĩa trước khi tin kết quả.
 - **Test (21/12/2026):** `npm test` 206/206; e2e 11 bộ — đạt hết trừ 2 lỗi có từ trước: `img/skills/luffy.webp` 404 (thư mục `img/skills/` chưa có → smoke/path báo lỗi console) và admin.js "BXH giả lập ≥ 5 đối thủ". (Ghi cũ: `npm test` 119/119; `npm run e2e` = smoke.js + viet.js + v2.js + kanji.js + path.js + album.js + album2.js; `npm run e2e` (cần `npm start` ở cửa sổ khác) đạt hết.
 - **Dữ liệu:** `npm run data` → phiên bản dữ liệu `f50abee030` (có q.vi cho 1.272 câu); progress bundle **schema 3** từ bản 2.4 (`n3mondai-progress`).
 - **P2 (bản 1.6) xong, đã deploy:** 25/11/2026 người dùng duyệt đủ 1.272/1.272 câu (sửa 119 câu) → `npm run dich:nhap` + `npm run data` (phiên bản dữ liệu `f50abee030`).
@@ -80,8 +88,16 @@
 | Claude Opus 5.5 | 18/12/2026 | Cân bằng EXP: Combo +2, Tuyệt chiêu Nộ +5 ở ×5/10/15, Luffy +1/+2 khi Combo ≥ 5, nội tại Zoro/Robin/Brook đúng mô tả, hệ số làm lại 100→70→40→25→15→10% theo số lần trả lời câu (không trần/ngày), nội tại Berry/Cây giảm theo, thẻ Lộ trình & mini game Kanji giảm dần: `lib/{economy,crew,progress}.js` (`REPLAY_DECAY`, `calcAnswerExp`, `attempts`, daily `kg`), `core/app.js`, `pages/{path,kanji,crew}.js`, `components/onboard.js`, `sw.js` v72, `tests/{economy,crew,progress}.test.js`, `tests/e2e/crew.js` | xong, `npm test` 182/183 (chỉ `calcDamage` có từ trước), e2e 11/11 — chưa commit, chưa deploy |
 | Claude Opus 5.5 | 18/12/2026 | Icon vẽ tay từ Drive "Chung": 19 PNG mới vào `tai-nguyen/ai-gen-onepiece/Item/Chung/` (+`drive-manifest.json`), `scripts/make-ui-icons.js` (mới, Edge headless → WebP 192px nền trong suốt), 16 ảnh `public/img/ui/` + 2 tim `img/vfx/`; `core/art.js` (`RICH_ICONS` +11, `heartIcon`, `npcIcon`, `uiIcon(id, cls)`), thay emoji ở `core/app.js`, `pages/{path,kanji,crew,boss,pomo,stats-settings,flash-dict}.js`, `components/{onboard,admin}.js`; CSS `app/crew/kanji/path.css`; sw **v73**; `tests/icons.test.js` (mới) + e2e kanji/path/crew/islands. Ghi chú: `lib/boss.js` gọi `img/boss/arena/…` và `vfx/booster-ace-fire` lệch tên với `scripts/import-assets.js` (`arena/…`, `booster-ace-flame`): lệch có sẵn, chưa sửa (21/12: arena đã khớp; `ace-flame`/`jinbei-wave` đã sửa trong đợt QA) | xong, chưa commit / deploy |
 | Claude Opus 5.5 | 18/12/2026 | Cân bằng EXP lần 2: 20 EXP / bài + mốc Combo 5/10/15 (+1/+2/+3), bỏ hệ số làm lại; mỗi nhân vật 1 tính năng (`lib/crew.js` `when`); Kanji 10 EXP × 5 ván/ngày, Flashcard lượt 10 EXP + 5 berry (×3/ngày, `daily.fr`), Học từ 10 EXP lần đầu, Pomodoro 20, tưới 5. Files: `lib/{crew,economy,progress}.js`, `core/app.js`, `pages/{path,kanji,flash-dict,pomo,boss,crew}.js`, `components/onboard.js`, `css/crew.css`, sw **v74**, tests + e2e crew/album | xong, chưa commit / deploy |
+| Claude Opus 5.6 | 22/12/2026 | Nút Back: `lib/route.js`, `core/router.js` (mới), `core/app.js`, `pages/{crew,boss,kanji,path,flash-dict}.js`, `components/onboard.js`, `core/store.js`, `index.html`. Tải ảnh khi mở màn: `sw.js` v95. Test: `route.test.js`, `pwa.test.js`, `e2e/back.js`, `e2e/lazy.js`, `e2e/path.js` | xong, đã push GitHub, chưa deploy |
 
 ## Nhật ký phiên bản (mới nhất ở trên)
+
+### Nút Back + chỉ tải ảnh khi mở màn — 22/12/2026 (Claude Opus 5.6; chưa lên web, sw v95)
+- `N3Router` suy địa chỉ từ `App.page/param` qua `App.routes[page].get/set`. Thêm màn mới có tham số thì khai báo thêm ở `App.routes`.
+- `e2e/path.js` đổi 1 mục: tải lại giữa chặng mở thẳng bài (hành vi người dùng duyệt), không còn hỏi "Làm tiếp?".
+- Không tách `js/css` của Boss / Băng Hải Tặc: menu, thanh trên cùng, cổng khoá và nút Boss nổi ở mọi trang đều dùng.
+- Không tách `data/*.json`: Hải đồ, sao đảo và Lộ trình cùng cần đủ dữ liệu.
+- Ảnh màn phụ không nằm trong `APP_SHELL`; đừng thêm lại (có test chặn trong `pwa.test.js`).
 
 ### 2.4.1 (đã lên web 26/11/2026) — 26/11/2026 · Album ở các trang khác (Claude Opus 5.5)
 - Bảng chọn album dùng chung `public/js/album-picker.js` (`N3AlbumPicker.open(ids, { name, title, from })`, `wordButton(id)`, `listButton(label, ids, name)`)

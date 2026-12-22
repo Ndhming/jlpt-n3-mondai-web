@@ -6,10 +6,13 @@
  *   Nét viết: chữ nào đã từng mở khi có mạng thì xem lại được khi mất mạng.
  * - Không đụng tới đăng nhập (/__/) và Firestore (tiến trình vẫn lưu localStorage, có mạng lại tự đồng bộ).
  *
+ * Ảnh của màn phụ (Đấu Boss, Băng Hải Tặc, vườn) KHÔNG nằm trong APP_SHELL: mở màn đó mới tải, xem rồi thì được lưu lại
+ * (networkFirst). Màn chưa mở lần nào sẽ thiếu ảnh khi mất mạng.
+ *
  * Danh sách APP_SHELL phải khớp các file trong index.html. Đổi danh sách → tăng VERSION.
  * Gỡ service worker: xoá file này rồi deploy, trình duyệt nhận 404 và tự gỡ.
  */
-const VERSION = 'v94';
+const VERSION = 'v95';
 const APP_CACHE = 'n3-app-' + VERSION;
 const CDN_CACHE = 'n3-cdn-' + VERSION;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -28,19 +31,9 @@ const APP_SHELL = [
   'img/ui/alliance.webp', 'img/ui/calendar.webp', 'img/ui/books.webp', 'img/ui/sprout.webp', 'img/ui/chart.webp', 'img/ui/admin.webp', 'img/ui/torii.webp', 'img/vfx/heart-full.webp', 'img/vfx/heart-broken.webp',
   'img/sunny-boat.webp', 'img/sun.webp', 'img/moon.webp', 'img/waves.webp',
   'img/nav/hai-do.webp', 'img/nav/lo-trinh.webp', 'img/nav/luyen-tap.webp', 'img/nav/flashcard.webp', 'img/nav/kanji.webp', 'img/nav/them.webp',
-  'img/garden/plot-island.webp', 'img/garden/sakura-planted.webp', 'img/garden/sakura-1.webp', 'img/garden/sakura-2.webp', 'img/garden/sakura-3.webp', 'img/garden/sakura-4.webp', 'img/garden/sakura-5.webp', 'img/garden/sakura-6.webp', 'img/garden/sakura-7.webp',
-  'img/garden/orange-planted.webp', 'img/garden/orange-1.webp', 'img/garden/orange-2.webp', 'img/garden/orange-3.webp', 'img/garden/orange-4.webp', 'img/garden/orange-5.webp', 'img/garden/orange-6.webp', 'img/garden/orange-7.webp',
-  'img/garden/maple-planted.webp', 'img/garden/maple-1.webp', 'img/garden/maple-2.webp', 'img/garden/maple-3.webp', 'img/garden/maple-4.webp', 'img/garden/maple-5.webp', 'img/garden/maple-6.webp', 'img/garden/maple-7.webp',
-  'img/garden/apple-planted.webp', 'img/garden/apple-1.webp', 'img/garden/apple-2.webp', 'img/garden/apple-3.webp', 'img/garden/apple-4.webp', 'img/garden/apple-5.webp', 'img/garden/apple-6.webp', 'img/garden/apple-7.webp',
   'img/islands/alabasta.webp', 'img/islands/skypiea.webp', 'img/islands/water7.webp', 'img/islands/fishman.webp', 'img/islands/wholecake.webp', 'img/islands/wano.webp',
   'img/crew/luffy.webp', 'img/crew/zoro.webp', 'img/crew/nami.webp', 'img/crew/usopp.webp', 'img/crew/sanji.webp',
   'img/crew/chopper.webp', 'img/crew/robin.webp', 'img/crew/franky.webp', 'img/crew/brook.webp', 'img/crew/jinbei.webp',
-  'img/items/luffy.webp', 'img/items/zoro.webp', 'img/items/nami.webp', 'img/items/usopp.webp', 'img/items/sanji.webp',
-  'img/items/chopper.webp', 'img/items/robin.webp', 'img/items/franky.webp', 'img/items/brook.webp',
-  'img/npc/law.webp', 'img/npc/ace.webp', 'img/npc/shirahoshi.webp', 'img/npc/boa.webp', 'img/npc/shanks.webp', 'img/npc/jinbei.webp',
-  'img/boss/booster/icon-booster-law.webp', 'img/boss/booster/icon-booster-ace.webp', 'img/boss/booster/icon-booster-shirahoshi.webp', 'img/boss/booster/icon-booster-boa.webp', 'img/boss/booster/icon-booster-shanks.webp', 'img/boss/booster/icon-booster-jinbei.webp',
-  'img/crew-pose/luffy-s1.webp', 'img/crew-pose/zoro-s1.webp', 'img/crew-pose/nami-s1.webp', 'img/crew-pose/usopp-s1.webp', 'img/crew-pose/sanji-s1.webp', 'img/crew-pose/chopper-s1.webp', 'img/crew-pose/robin-s1.webp', 'img/crew-pose/franky-s1.webp', 'img/crew-pose/brook-s1.webp',
-  'img/crew-pose/luffy-s2.webp', 'img/crew-pose/zoro-s2.webp', 'img/crew-pose/nami-s2.webp', 'img/crew-pose/usopp-s2.webp', 'img/crew-pose/sanji-s2.webp', 'img/crew-pose/chopper-s2.webp', 'img/crew-pose/robin-s2.webp', 'img/crew-pose/franky-s2.webp', 'img/crew-pose/brook-s2.webp',
   'img/streak/flame-0.webp', 'img/streak/flame-1.webp', 'img/streak/flame-2.webp', 'img/streak/flame-3.webp', 'img/streak/flame-4.webp', 'img/streak/flame-5.webp',
   'icons/favicon-64.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   'fonts/UDDigiKyokashoNK-R.woff2', 'fonts/UDDigiKyokashoNK-B.woff2',
@@ -56,10 +49,17 @@ const CDN_PRECACHE = [
 ];
 const CDN_HOSTS = ['cdn.jsdelivr.net'];
 
+/** Dữ liệu đề: dùng đúng địa chỉ có ?v= như core/data.js để trình duyệt không tải mỗi file 2 lần */
+async function shellUrls() {
+  let bust = '';
+  try { bust = '?v=' + encodeURIComponent((await (await fetch('data/index.json', { cache: 'no-cache' })).json()).version); } catch { /* không đọc được phiên bản: dùng địa chỉ gốc */ }
+  return APP_SHELL.map(url => (bust && url.startsWith('data/') && url !== 'data/index.json' ? url + bust : url));
+}
+
 self.addEventListener('install', event => {
   // Từng file riêng: thiếu một file không làm hỏng cả lần cài
   const app = caches.open(APP_CACHE)
-    .then(cache => Promise.allSettled(APP_SHELL.map(url => cache.add(new Request(url, { cache: 'no-cache' })))));
+    .then(async cache => Promise.allSettled((await shellUrls()).map(url => cache.add(new Request(url, { cache: 'no-cache' })))));
   const cdn = caches.open(CDN_CACHE)
     .then(cache => Promise.allSettled(CDN_PRECACHE.map(([url, mode]) => fetch(new Request(url, { mode }))
       .then(res => { if (res.ok || res.type === 'opaque') return cache.put(url, res); }))));

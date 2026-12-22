@@ -2,6 +2,18 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Nút Back + chỉ tải ảnh khi mở màn — 22/12/2026 (Claude Opus 5.6; chưa lên web, sw v95)
+- **Nút Back:** mỗi màn hình có địa chỉ riêng (`#/practice`, `#/island/2`…), vẫn là một trang. Back / Forward về đúng màn, tải lại giữ nguyên màn đang xem.
+  - Đang mở popup hoặc menu: Back đóng popup. Cổng đăng nhập / thiết lập không lách qua được bằng Back.
+  - Đang làm bài hoặc đánh Boss: Back hỏi lại trước khi thoát. Nút "← Về đảo" và menu vẫn rời ngay như cũ (bài tự lưu).
+  - **Đổi hành vi:** tải lại giữa bài mở thẳng bài đang làm, không hỏi "Làm tiếp?" nữa. Mở web từ đầu thì vẫn hỏi.
+  - Địa chỉ sai hoặc trang còn khoá → Hải đồ.
+- **Lần mở đầu nhẹ hơn:** 4.689 → 2.602 KB (chưa nén, không tính font).
+  - Ảnh Đấu Boss, NPC, Băng Hải Tặc, vật phẩm, vườn chỉ tải khi mở màn đó; xem rồi thì được lưu lại.
+  - Mỗi file dữ liệu đề chỉ tải 1 lần (trước đây service worker tải thêm lần nữa vì khác `?v=`).
+  - **Đánh đổi:** màn chưa mở lần nào sẽ thiếu ảnh khi mất mạng.
+  - Font giữ nguyên.
+
 ## QA Đấu Boss + NPC — 21/12/2026 (Claude Opus 5.5; chưa lên web, sw v79)
 Soát bản Antigravity "Đấu Boss giai đoạn 1" (21/12) và sửa:
 - **1 lượt/ngày thật sự:** ghi `lastDay` ngay khi vào trận (trước đây chỉ ghi lúc xong → F5 giữa trận là đánh lại được).
