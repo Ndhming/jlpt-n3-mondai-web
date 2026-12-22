@@ -177,9 +177,9 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await send('Page.reload'); await sleep(300);
   await waitFor(`!!(window.N3App && N3App.db && window.N3Onboard)`);
   await evalJs(`N3Cloud.simulate()`); await sleep(400);
-  check(await waitFor(`document.getElementById('resumeDialog').open && /Đã làm 7\\/20/.test(document.getElementById('resumeText').innerText)`, 5000), 'Tải lại giữa chặng → hỏi "Làm tiếp?" (đã làm 7/20)');
+  // Từ bản có địa chỉ từng màn: tải lại ở #/quiz mở thẳng bài đang làm, không hỏi (hộp thoại "Làm tiếp?" khi mở web từ đầu: xem smoke.js)
+  check(await waitFor(`location.hash === '#/quiz' && N3App.page === 'quiz' && N3App.session.answers.filter(Boolean).length === 7 && !document.getElementById('resumeDialog').open`, 5000), 'Tải lại giữa chặng → mở lại đúng bài đang làm (đã làm 7/20)');
   check(await evalJs(`N3PathPage._steps('p-m1-01').w === 1 && N3PathPage._steps('p-m1-01').g === 'race'`), 'Tải lại: vẫn nhớ đã học từ + đã chơi game');
-  await click('[data-action=resume-yes]'); await sleep(300);
   check(await evalJs(`N3App.page === 'quiz' && N3App.session.kind === 'path' && N3App.session.index === 6 && JSON.stringify(N3App.session.questions.map(q => q.id)) === ${JSON.stringify(order)}`), 'Làm tiếp: đúng câu 7, đúng thứ tự câu đã xáo');
   await nextQ(); await sleep(60);
   for (let i = 7; i < 20; i++) { await answer(false); await sleep(50); await nextQ(); await sleep(60); }
