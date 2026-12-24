@@ -2,7 +2,7 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
-## Widget giao diện mới: tab chạm + trang đầu manga — 24/12/2026 (sw v105, chưa lên web)
+## Widget giao diện mới: tab chạm + trang đầu manga — 24/12/2026 (sw v105, đã lên web 24/12/2026)
 - **Vẫn chỉ hiện ở Admin. Phải copy lại mã vào Scriptable.**
 - **Giao diện (Giang chọn, demo ở `docs/demo-widget/`):** thanh 3 tab của phương án A; tab Từ vựng là trang manga của phương án C, nền tia sáng vẽ bằng `DrawContext`, nhân vật toàn thân (`img/crew-pose`), nút ← →. Bố cục tính theo cỡ widget Lớn của từng đời iPhone.
 - **Câu hỏi ngẫu nhiên:** `pickQuizPool` lấy 30 câu vừa sai, 18 câu quá 7 ngày chưa gặp, 12 câu còn lại; widget bốc theo tỉ lệ 50/30/20, không lặp ngay câu vừa xem. Chọn đáp án rồi thì khoá, hiện bản dịch. Vẫn đọc từ `bundle.q`, chưa đổi schema; câu Đấu Boss chưa tính.
