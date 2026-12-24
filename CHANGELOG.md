@@ -2,6 +2,10 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Chọn trang widget bằng ô Script, không cần gõ Parameter — 24/12/2026 (sw v109, đã lên web 24/12/2026)
+- Nút ▶ trong Scriptable có thêm **Tạo 3 widget vuốt dọc**: tự sinh 3 script Từ vựng / Câu hỏi / Thẻ, mỗi widget chỉ cần chọn script. Cách gõ Parameter cũ vẫn chạy. Hướng dẫn cài sửa theo.
+- Sửa nút bấm trên widget: trạng thái chuyển sang thư mục Documents (thư mục đệm tách riêng giữa app và widget nên lần bấm có thể bị mất), lượt bấm nút không chờ mạng và không rơi vào hộp thoại. Thanh dọc bấm được. Nút ▶ cho biết lần bấm gần nhất. Chưa thử trên iPhone thật.
+
 ## Viết lại hướng dẫn cài widget — 24/12/2026 (sw v108, đã lên web 24/12/2026)
 - Hướng dẫn cho chọn kiểu ngay ở đầu: vuốt lên xuống (8 bước, mở sẵn) hoặc chạm tab (7 bước). Bỏ các câu còn nói theo kiểu cũ. Thêm cách nâng cấp từ bản cũ và 2 lỗi hay gặp của kiểu vuốt. Bản xem thử mở sẵn kiểu vuốt.
 - Nút ▶ trong Scriptable xem thử được cả kiểu vuốt dọc (trước chỉ có kiểu tab ngang). Từ đang xem không còn trong danh sách mới thì về "Từ hôm nay", không ghi "Từ khác".

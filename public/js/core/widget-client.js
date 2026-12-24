@@ -310,23 +310,23 @@
     ['Chuẩn bị dữ liệu trên web', 'Trên iPhone, mở web này bằng <b>Safari</b> và đăng nhập đúng tài khoản Google bạn đang học. Vào <b>Cài đặt → Widget iPhone</b>, bấm <b>Bật kết nối</b>, rồi chọn bộ Flashcard muốn hiện trên widget.'],
     ['Copy mã', 'Bấm <b>Bật &amp; Copy mã</b> ở cuối bảng này. Chờ dòng báo <b>Đã copy mã kèm dữ liệu của bạn</b>. Mã này có khoá riêng của bạn, đừng gửi cho người khác.'],
     ['Dán vào Scriptable', 'Mở Scriptable, bấm <b>+</b> ở góc trên bên phải. Chạm giữ vào vùng trống rồi chọn <b>Dán</b>. Chạm vào tên ở trên cùng, đổi thành <b>Hải Trình N3</b>.<br>Đã cài bản cũ: mở script <b>Hải Trình N3</b> đang có, xoá hết chữ rồi dán mã mới vào.'],
-    ['Chạy thử', 'Bấm <b>▶</b> trong Scriptable rồi chọn <b>{xem}</b>. Thấy từ vựng và nhân vật trên nền sóng biển là mã mới đã chạy đúng. Bấm <b>Đóng</b>, rồi <b>Done</b> để lưu.']
+    ['Chạy thử', 'Bấm <b>▶</b> trong Scriptable rồi chọn <b>Chạm tab (1 widget)</b>. Thấy từ vựng và nhân vật trên nền sóng biển là mã mới đã chạy đúng. Bấm <b>Đóng</b>, rồi <b>Done</b> để lưu.']
   ];
   const ADD_WIDGET = 'chạm giữ chỗ trống tới khi các icon rung. Bấm <b>Sửa</b> (hoặc <b>+</b>) ở góc trên → <b>Thêm tiện ích</b> → tìm <b>Scriptable</b> → vuốt tới cỡ <b>Lớn</b> → <b>Thêm tiện ích</b>.';
-  const common = xem => TUT_COMMON.map(([h, t]) => [h, t.replace('{xem}', xem)]);
   const TUT_STEPS = {
-    stack: [...common('Vuốt dọc: Từ vựng'),
+    stack: [...TUT_COMMON.slice(0, 4),
+      ['Chạy thử và tạo 3 trang', 'Bấm <b>▶</b> trong Scriptable rồi chọn <b>Vuốt dọc: Từ vựng</b>. Thấy thanh dọc bên trái là mã đã chạy đúng, bấm <b>✕</b> để đóng.<br>Bấm <b>▶</b> lần nữa, chọn <b>Tạo 3 widget vuốt dọc</b>. Scriptable tạo thêm 3 script: <b>Hải Trình 1 Từ vựng</b>, <b>Hải Trình 2 Câu hỏi</b>, <b>Hải Trình 3 Thẻ</b>. Chưa thấy trong danh sách thì đóng hẳn Scriptable rồi mở lại.'],
       ['Thêm 3 widget cỡ Lớn', 'Ra màn hình chính, ' + ADD_WIDGET + ' Làm như vậy <b>3 lần</b>. iPhone có thể đặt chúng ở các trang màn hình khác nhau, không sao.<br>Đang có sẵn 1 widget Hải Trình cỡ Lớn thì chỉ cần thêm 2.'],
-      ['⚠️ Chỉnh từng widget (đừng bỏ qua)', 'Chạm giữ widget → <b>Sửa tiện ích</b>. Cả 3 widget đều chọn:<br>• <b>Script</b>: <b>Hải Trình N3</b><br>• <b>When Interacting</b>: <b>Run Script</b><br>Riêng ô <b>Parameter</b> thì mỗi widget gõ một chữ:<br>• Widget 1, trang Từ vựng: <code>vocab</code><br>• Widget 2, trang Câu hỏi: <code>quiz</code><br>• Widget 3, trang Thẻ: <code>flash</code><br>Bấm ra ngoài để lưu.', true],
+      ['⚠️ Chọn trang cho từng widget (đừng bỏ qua)', 'Chạm giữ widget → <b>Sửa tiện ích</b> → chạm ô <b>Script</b>, mỗi widget chọn một script:<br>• Widget 1: <b>Hải Trình 1 Từ vựng</b><br>• Widget 2: <b>Hải Trình 2 Câu hỏi</b><br>• Widget 3: <b>Hải Trình 3 Thẻ</b><br>Cả 3 widget đều chọn <b>When Interacting</b>: <b>Run Script</b>. Các ô khác để nguyên. Bấm ra ngoài để lưu.', true],
       ['Chồng 3 widget lại', 'Chạm giữ widget 2, <b>kéo thả đè lên</b> widget 1. Làm tương tự với widget 3. Giờ vuốt lên xuống trên widget để đổi trang.<br>Muốn đổi thứ tự: chạm giữ widget → <b>Sửa ngăn xếp</b>. Ở đó cũng tắt được mục tự xoay, để iPhone không tự đổi trang.']
     ],
-    tabs: [...common('Chạm tab (1 widget)'),
+    tabs: [...TUT_COMMON,
       ['Thêm widget cỡ Lớn', 'Ra màn hình chính, ' + ADD_WIDGET],
       ['⚠️ Chỉnh widget (đừng bỏ qua)', 'Chạm giữ widget → <b>Sửa tiện ích</b>:<br>• <b>Script</b>: chọn <b>Hải Trình N3</b><br>• <b>When Interacting</b>: chọn <b>Run Script</b><br>• <b>Parameter</b>: để trống<br>Bấm ra ngoài để lưu.', true]
     ]
   };
   const TUT_USE = {
-    stack: ['<b>Đổi trang:</b> vuốt lên hoặc xuống trên widget. Thanh dọc bên trái cho biết bạn đang ở trang nào, không bấm được.'],
+    stack: ['<b>Đổi trang:</b> vuốt lên hoặc xuống trên widget, hoặc chạm thanh dọc bên trái. Chạm thanh dọc chỉ đổi nội dung của widget đang xem, để yên khoảng 10 phút thì về trang cũ.'],
     tabs: ['<b>Đổi tab:</b> chạm <b>Từ vựng</b>, <b>Câu hỏi</b> hoặc <b>Flashcard</b> ở đầu widget rồi chờ 1–2 giây.']
   };
   const TUT_USE_COMMON = [
@@ -343,10 +343,10 @@
   ];
   const TUT_UPDATE = [
     'Học thêm trên web: widget tự lấy dữ liệu mới sau khoảng 15–30 phút, tuỳ iPhone. Không cần copy lại mã.',
-    'Khi web có bản widget mới, hoặc bạn bấm <b>Đổi mã mới</b>: copy lại mã, mở script <b>Hải Trình N3</b> cũ, xoá hết chữ rồi dán mã mới vào. Thẻ tự viết và widget ngoài màn hình vẫn giữ nguyên.'
+    'Khi web có bản widget mới, hoặc bạn bấm <b>Đổi mã mới</b>: copy lại mã, mở script <b>Hải Trình N3</b> cũ, xoá hết chữ rồi dán mã mới vào. Dùng kiểu vuốt lên xuống thì bấm <b>▶</b> → <b>Tạo 3 widget vuốt dọc</b> thêm một lần. Thẻ tự viết và widget ngoài màn hình vẫn giữ nguyên.'
   ];
   const TUT_FIX = [
-    '<b>Chạm nút không ăn, hoặc mở app Scriptable:</b> kiểm tra lại <b>Run Script</b> ở bước 7, và cập nhật Scriptable lên bản mới nhất.',
+    '<b>Chạm nút không ăn, hoặc mở app Scriptable:</b> kiểm tra lại <b>Run Script</b> ở bước 7, và cập nhật Scriptable lên bản mới nhất. Sau đó mở Scriptable, bấm <b>▶</b>: dòng trên cùng ghi widget đã nhận lần bấm nào chưa.',
     '<b>Hiện "Dữ liệu mẫu, chưa đồng bộ":</b> trên web, đăng nhập Google, vào Cài đặt → Widget iPhone → <b>Đồng bộ ngay</b>. Vẫn vậy thì copy lại mã.',
     '<b>Widget vẫn là giao diện cũ:</b> đang chạy mã cũ. Copy và dán lại mã theo phần Cập nhật ở trên.',
     '<b>Báo phải thêm lại ở cỡ Lớn:</b> xoá widget rồi làm lại bước 6.',
@@ -354,7 +354,7 @@
   ];
 
   const TUT_FIX_STACK = [
-    '<b>Widget vẫn có thanh tab nằm ngang:</b> ô <b>Parameter</b> đang trống hoặc gõ sai. Gõ lại <code>vocab</code>, <code>quiz</code> hoặc <code>flash</code>.',
+    '<b>Widget vẫn có thanh tab nằm ngang:</b> ô <b>Script</b> đang chọn <b>Hải Trình N3</b>. Đổi sang một trong 3 script ở bước 5.',
     '<b>Kéo mà không chồng được:</b> cả 3 widget phải cùng cỡ <b>Lớn</b>.'
   ];
 
@@ -422,10 +422,10 @@
         ).join('')}
       </div>` : '';
 
-    // Kiểu vuốt: thanh dọc chỉ cho biết đang ở trang nào (trên iPhone không bấm được)
+    // Kiểu vuốt: chạm thanh dọc để đổi trang ngay trong widget
     const rail = isStack ? `
       <div class="wp-rail">
-        ${[['vocab', 'Từ vựng', 'book-open'], ['quiz', 'Câu hỏi', 'puzzle'], ['flash', 'Thẻ', 'album']].map(([id, lbl, ic]) => `<div class="${preview.tab === id ? 'on' : ''}"><img src="img/ui/${ic}.webp" alt="">${lbl}</div>`).join('')}
+        ${[['vocab', 'Từ vựng', 'book-open'], ['quiz', 'Câu hỏi', 'puzzle'], ['flash', 'Thẻ', 'album']].map(([id, lbl, ic]) => `<button type="button" class="${preview.tab === id ? 'on' : ''}" data-action="wp-tab" data-wtab="${id}" aria-pressed="${preview.tab === id}"><img src="img/ui/${ic}.webp" alt="">${lbl}</button>`).join('')}
       </div>` : '';
 
     // Giữ bố cục khớp với script trong lib/widget.js (renderTabVocab / renderTabQuiz / renderTabFlash)

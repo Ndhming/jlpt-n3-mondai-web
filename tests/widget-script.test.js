@@ -32,8 +32,8 @@ function phone() {
   const Color = function (hex, alpha) { this.hex = hex; this.alpha = alpha; }; Color.dynamic = (light, dark) => ({ light, dark }); Color.clear = () => ({});
   const Font = new Proxy({}, { get: () => () => ({}) });
   const FM = {
-    cacheDirectory: () => 'c', documentsDirectory: () => 'docs', joinPath: (a, b) => a + '/' + b, fileExists: p => p in files, createDirectory: p => { files[p] = 1; },
-    readString: p => files[p], writeString: (p, s) => { files[p] = s; }, readImage: () => null, write() {}
+    cacheDirectory: () => ph.proc || 'c', documentsDirectory: () => 'docs', joinPath: (a, b) => a + '/' + b, fileExists: p => p in files, createDirectory: p => { files[p] = 1; },
+    readString: p => files[p], writeString: (p, s) => { files[p] = s; }, readImage: () => null, write() {}, isFileStoredIniCloud: () => true
   };
   class Req {
     constructor(u) { this.u = u; }
@@ -59,11 +59,11 @@ function phone() {
     texts = []; actions = []; plain = []; urls = []; drawn = 0; colors = []; ph.asked = [];
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('script không chạy xong')), 2000);
-      new Function('config', 'args', 'Script', 'FileManager', 'Color', 'Font', 'Size', 'ListWidget', 'LinearGradient', 'Request', 'Image', 'Alert', 'Date', 'DrawContext', 'Path', 'Point', 'Rect', 'URLScheme', 'Device', code)(
-        { runsInWidget: !app }, { widgetParameter: param || '', widgetAction: action ? { id: action } : null, queryParameters: (app && app.query) || {} },
-        { setWidget() {}, complete() { clearTimeout(timer); resolve(); } }, { local: () => FM }, Color, Font, function () {},
+      new Function('config', 'args', 'Script', 'FileManager', 'Color', 'Font', 'Size', 'ListWidget', 'LinearGradient', 'Request', 'Image', 'Alert', 'Date', 'DrawContext', 'Path', 'Point', 'Rect', 'URLScheme', 'Device', 'module', code)(
+        { runsInWidget: !app && ph.proc !== 'c-nut' }, { widgetParameter: param || '', widgetAction: action ? { id: action } : null, queryParameters: (app && app.query) || {} },
+        { setWidget() {}, complete() { clearTimeout(timer); resolve(); } }, { local: () => FM, iCloud: () => { if (!ph.icloud) throw new Error('iCloud tắt'); return FM; } }, Color, Font, function () {},
         function () { return node('widget'); }, function () { return node('grad'); }, Req, { fromData: () => null }, alertClass((app && app.answers) || []), FakeDate,
-        Draw, FakePath, function () {}, function () {}, { forRunningScript: () => 'scriptable:///run/HaiTrinh' }, { screenSize: () => ({ width: 390, height: 844 }) });
+        Draw, FakePath, function () {}, function () {}, { forRunningScript: () => 'scriptable:///run/HaiTrinh' }, { screenSize: () => ({ width: 390, height: 844 }) }, { filename: 'docs/Hải Trình N3.js' });
     });
     return { texts, actions, plain, urls, drawn, colors, opaque: Draw.opaque };
   };
@@ -88,6 +88,38 @@ test('nút dùng setAction trên khung tự vẽ, không dùng nút mặc địn
     for (const id of ['tab_vocab', 'tab_quiz', 'tab_flash']) assert.ok(r.actions.includes(id), tab + ' thiếu ' + id);
     for (const t of ['Từ vựng', 'Câu hỏi', 'Flashcard']) assert.ok(r.texts.includes(t));
   }
+});
+
+// Trên iPhone, lượt chạy do bấm nút và lượt vẽ lại widget có thể ở hai tiến trình khác nhau.
+// Tài liệu Scriptable: cacheDirectory() không dùng chung giữa app và phần mở rộng.
+test('bấm nút ở tiến trình khác: lượt vẽ lại sau đó vẫn thấy kết quả (đáp án, lật thẻ, đổi từ)', async () => {
+  const ph = phone(); ph.net = online(base);
+  const press = async (id, param) => {
+    ph.proc = 'c-nut'; await ph.run(code, id, param);
+    assert.equal(ph.asked.length, 0, id + ': không được mở hộp thoại');
+    ph.proc = 'c'; return ph.run(code, null, param);
+  };
+  await ph.run(code, null, 'quiz');
+  assert.ok((await press('quiz_ans_2', 'quiz')).texts.some(t => t.startsWith('Đáp án')));
+  assert.ok((await press('fc_flip', 'flash')).texts.includes('Mặt sau'));
+  assert.ok((await press('word_next', 'vocab')).texts.includes('Từ khác'));
+  assert.ok((await press('tab_quiz', '')).actions.includes('quiz_ans_1'));
+});
+
+test('bấm nút khi dữ liệu đã cũ: dùng ngay bản đã lưu, không chờ mạng', async () => {
+  const ph = phone(); ph.net = online(base); await ph.run(code, null, 'flash');
+  ph.net = online({ ...base, decks: [{ id: 'a_1', name: 'Album mới', cards: words }] }); ph.tick(3600e3);
+  const r = await ph.run(code, 'fc_flip', 'flash');
+  assert.ok(r.texts.includes('Mặt sau')); assert.ok(!r.texts.some(t => t.includes('Album mới')));
+  assert.ok((await ph.run(code, null, 'flash')).texts.some(t => t.includes('Album mới')));
+});
+
+test('▶ cho biết widget đã nhận lần bấm nào chưa', async () => {
+  const ph = phone(); ph.net = online(base); await ph.run(code);
+  const msg = async () => { await ph.run(code, null, '', { answers: [{ pick: -1 }] }); return ph.asked[0].message; };
+  assert.match(await msg(), /chưa nhận lần bấm nút nào/);
+  await ph.run(code, 'fc_flip', 'flash');
+  assert.match(await msg(), /Lần bấm nút gần nhất: 0?9:00/);
 });
 
 test('"Từ hôm nay" đổi theo ngày, kể cả sau khi bấm Từ khác', async () => {
@@ -201,15 +233,20 @@ test('flashcard: chạm cả thẻ để lật, hai mặt có nền sóng, thẻ
   assert.ok((await ph.run(code, 'fc_next')).texts.includes('Chạm để lật'));
 });
 
-test('kiểu vuốt dọc (Parameter vocab / quiz / flash): thanh dọc chỉ để xem, đúng trang, nút trong trang vẫn bấm được', async () => {
+test('kiểu vuốt dọc (Parameter vocab / quiz / flash): chạm thanh dọc đổi trang tại chỗ, để lâu thì về trang của mình', async () => {
   const ph = phone(); ph.net = online(base);
   const need = { vocab: ['word_prev', 'word_next'], quiz: ['quiz_ans_1', 'quiz_ans_4', 'quiz_next'], flash: ['fc_flip', 'fc_next', 'fc_deck'] };
   for (const [tab, ids] of Object.entries(need)) {
     const r = await ph.run(code, null, tab);
-    assert.deepEqual(r.actions.filter(a => a.startsWith('tab_')), [], tab + ': thanh dọc không được có nút');
+    assert.deepEqual(r.actions.filter(a => a.startsWith('tab_')), ['tab_vocab', 'tab_quiz', 'tab_flash'], tab + ': thanh dọc phải bấm được');
     for (const t of ['Từ vựng', 'Câu hỏi', 'Thẻ']) assert.ok(r.texts.includes(t), tab + ' thiếu mục ' + t);
     for (const id of ids) assert.ok(r.actions.includes(id), tab + ' thiếu nút ' + id);
   }
+  const isQuiz = r => r.actions.includes('quiz_ans_1') || r.texts.some(t => /^Đáp án|^Chuẩn/.test(t));
+  assert.ok(isQuiz(await ph.run(code, 'tab_quiz', 'vocab')));
+  ph.tick(6 * 60e3); assert.ok(isQuiz(await ph.run(code, 'quiz_ans_2', 'vocab')));
+  ph.tick(6 * 60e3); assert.ok(isQuiz(await ph.run(code, null, 'vocab')), 'đang dùng thì giữ trang');
+  ph.tick(11 * 60e3); assert.ok(wordOf(await ph.run(code, null, 'vocab')), 'để lâu phải về trang Từ vựng');
   // 3 widget trong ngăn xếp độc lập: lật thẻ ở widget này không đổi widget kia
   assert.ok((await ph.run(code, 'fc_flip', 'flash')).texts.includes('Mặt sau'));
   assert.ok(wordOf(await ph.run(code, null, 'vocab')));
@@ -217,11 +254,36 @@ test('kiểu vuốt dọc (Parameter vocab / quiz / flash): thanh dọc chỉ đ
   assert.ok((await ph.run(code)).actions.includes('tab_quiz'));
 });
 
+test('▶ → Tạo 3 widget vuốt dọc: sinh 3 script riêng, mỗi script tự biết trang, không cần gõ Parameter', async () => {
+  for (const icloud of [true, false]) {
+    const ph = phone(); ph.net = online(base); ph.icloud = icloud; ph.files['docs/Hải Trình N3.js'] = code;
+    await ph.run(code, null, '', { answers: [{ pick: 'Tạo 3 widget' }] });
+    const made = Object.keys(ph.files).filter(k => /^docs\/Hải Trình \d .*\.js$/.test(k)).sort();
+    assert.deepEqual(made, ['docs/Hải Trình 1 Từ vựng.js', 'docs/Hải Trình 2 Câu hỏi.js', 'docs/Hải Trình 3 Thẻ.js']);
+    const want = ['word_next', 'quiz_ans_1', 'fc_flip'];
+    for (let i = 0; i < 3; i++) {
+      const src = ph.files[made[i]]; assert.ok(src.includes(token));
+      const r = await ph.run(src);
+      assert.ok(r.actions.includes(want[i]), made[i]); assert.ok(r.texts.includes('Thẻ'), made[i] + ' phải là kiểu dọc');
+    }
+    assert.ok((await ph.run(ph.files['docs/Hải Trình N3.js'])).actions.includes('tab_quiz'), 'script gốc giữ nguyên');
+    // chạy lại từ một script con vẫn tạo đúng cả 3
+    await ph.run(ph.files[made[1]], null, '', { answers: [{ pick: 'Tạo 3 widget' }] });
+    assert.ok((await ph.run(ph.files[made[0]])).actions.includes('word_next'));
+  }
+});
+
+test('▶ → Tạo 3 widget: không đọc được file thì báo cách làm tay, không im lặng', async () => {
+  const ph = phone(); ph.net = online(base);
+  await ph.run(code, null, '', { answers: [{ pick: 'Tạo 3 widget' }] });
+  assert.match(ph.asked[ph.asked.length - 1].message, /vocab/);
+});
+
 test('bấm ▶ trong Scriptable: xem thử được cả kiểu vuốt dọc lẫn kiểu chạm tab', async () => {
   const ph = phone(); ph.net = online(base);
   for (const [pick, want] of [['Vuốt dọc: Từ vựng', 'word_next'], ['Vuốt dọc: Câu hỏi', 'quiz_ans_1'], ['Vuốt dọc: Thẻ', 'fc_flip']]) {
     const r = await ph.run(code, null, '', { answers: [{ pick }] });
-    assert.ok(r.actions.includes(want), pick); assert.ok(!r.actions.includes('tab_quiz') && r.texts.includes('Thẻ'), pick + ' phải có thanh dọc');
+    assert.ok(r.actions.includes(want), pick); assert.ok(r.texts.includes('Thẻ'), pick + ' phải có thanh dọc');
   }
   assert.ok((await ph.run(code, null, '', { answers: [{ pick: 'Chạm tab' }] })).actions.includes('tab_quiz'));
 });
@@ -269,7 +331,7 @@ test('tạo thẻ: thiếu từ hoặc nghĩa thì hỏi lại và giữ chữ �
   const ph = phone(); ph.net = online(base);
   await ph.run(code, null, '', { query: { new: '1' }, answers: [{ pick: 0, fields: ['例えば', '', ''] }, { pick: -1 }] });
   assert.equal(ph.asked[1].defaults[0], '例えば');
-  assert.ok(!Object.keys(ph.files).some(k => k.startsWith('docs/')));
+  assert.ok(!Object.keys(ph.files).some(k => k.includes('the-cua-toi')));
 });
 
 test('xoá thẻ đã viết trong Scriptable; hết thẻ thì bộ "Thẻ của tôi" biến mất, widget không lỗi', async () => {

@@ -814,8 +814,8 @@ body.no-furi .head rt{display:ruby-text}
 .wp-shell.is-side{flex-direction:row}
 .wp-page{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
 .wp-rail{flex:0 0 60px;display:flex;flex-direction:column;padding:3px;border:1.3px solid var(--wp-line);border-radius:18px;background:var(--wp-btn)}
-.wp-rail div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:15px;font-size:11px;font-weight:700}
-.wp-rail div.on{background:var(--wp-acc);color:var(--wp-acc-t)}
+.wp-rail button{border:0;padding:0;background:none;color:inherit;font-family:inherit;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:15px;font-size:11px;font-weight:700}
+.wp-rail button.on{background:var(--wp-acc);color:var(--wp-acc-t)}
 .wp-rail img{width:30px;height:30px;object-fit:contain}
 .is-side .wp-two{flex-direction:column}
 .is-side .wp-panel.wp-mean{flex:0 0 auto;min-height:40px}

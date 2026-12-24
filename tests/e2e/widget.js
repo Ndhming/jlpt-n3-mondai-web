@@ -47,7 +47,7 @@ const check = (ok, label) => { const pass = ok === true; console.log((pass ? 'OK
       return out;
     })()`);
     const every = (t, list) => list.every(x => t.includes(x));
-    check(tut.stack.on === 'stack' && tut.stack.n === 8 && tut.stack.warn === 1 && tut.stack.fit && every(tut.stack.steps, ['3 widget', 'vocab', 'quiz', 'flash', 'Run Script', 'Chồng']), 'Hướng dẫn mở sẵn kiểu vuốt dọc: 8 bước, đủ Parameter và cách chồng 3 widget');
+    check(tut.stack.on === 'stack' && tut.stack.n === 8 && tut.stack.warn === 1 && tut.stack.fit && every(tut.stack.steps, ['Tạo 3 widget vuốt dọc', 'Hải Trình 1 Từ vựng', 'Hải Trình 2 Câu hỏi', 'Hải Trình 3 Thẻ', 'Run Script', 'Chồng']) && !tut.stack.steps.includes('vocab'), 'Hướng dẫn mở sẵn kiểu vuốt dọc: 8 bước, chọn trang bằng ô Script, không cần gõ Parameter');
     check(!/chạm tab|đổi tab|tab 3|khung truyện/i.test(tut.stack.all), 'Hướng dẫn kiểu vuốt không còn lời chỉ dẫn của kiểu tab cũ');
     check(tut.tabs.on === 'tabs' && tut.tabs.n === 7 && tut.tabs.warn === 1 && tut.tabs.fit && every(tut.tabs.steps, ['để trống', 'Run Script']) && !tut.tabs.steps.includes('vocab'), 'Đổi sang kiểu chạm tab: 7 bước, Parameter để trống');
     check([tut.stack.all, tut.tabs.all].every(t => every(t, ['Chạy thử', 'Tạo thẻ', 'Cập nhật', 'Thẻ của tôi'])) && tut.stack.steps.includes('Vuốt dọc: Từ vựng') && tut.tabs.steps.includes('chọn Chạm tab'), 'Cả hai kiểu đều có chạy thử, tạo thẻ, cập nhật mã');
@@ -73,7 +73,7 @@ const check = (ok, label) => { const pass = ok === true; console.log((pass ? 'OK
     check(await evalJs('document.querySelector(".wp-fc.is-back") !== null'), 'Xem thử Widget Tab 3 bấm lật Flashcard tại chỗ');
     await click('[data-action="wp-mode"][data-wmode="stack"]');
     await sleep(80);
-    check(await evalJs('(() => { const r = document.querySelector(".wp-rail"); return !document.querySelector(".wp-tabbar") && !!r && !r.querySelector("button") && r.children.length === 3 && r.querySelector(".on").innerText.includes("Thẻ"); })()'), 'Xem thử kiểu vuốt dọc: thanh dọc 3 mục, chỉ để xem, tô đúng mục');
+    check(await evalJs('(() => { const r = document.querySelector(".wp-rail"); return !document.querySelector(".wp-tabbar") && !!r && r.querySelectorAll("button").length === 3 && r.querySelector(".on").innerText.includes("Thẻ"); })()'), 'Xem thử kiểu vuốt dọc: thanh dọc 3 mục bấm được, tô đúng mục');
     await click('[data-action="wp-tab"][data-wtab="quiz"]'); await sleep(80);
     check(await evalJs('(() => { const x = [...document.querySelectorAll(".wp-choice")].map(b => Math.round(b.getBoundingClientRect().left)); return x.length === 4 && new Set(x).size === 1; })()'), 'Xem thử kiểu vuốt dọc: 4 đáp án xếp một cột');
     check(await evalJs('(() => { const s = document.querySelector(".wp-shell"); return s.scrollHeight <= s.clientHeight + 1 && s.scrollWidth <= s.clientWidth + 1; })()'), 'Xem thử kiểu vuốt dọc: không tràn khung');

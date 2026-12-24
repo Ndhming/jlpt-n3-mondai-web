@@ -451,13 +451,14 @@
  * HAI CÁCH DÙNG (ô Parameter khi giữ widget -> Sửa tiện ích):
  * - Để trống → 1 widget cỡ Lớn có 3 tab: Từ vựng, Câu hỏi, Flashcard. CHẠM vào tên tab để đổi (iOS không cho vuốt bên trong widget).
  * - Bấm ▶ trong Scriptable: xem thử cả hai kiểu, tạo thẻ mới, xoá thẻ đã tạo.
- * - Muốn VUỐT: đặt 3 widget cỡ Lớn chồng lên nhau (ngăn xếp), điền lần lượt "vocab", "quiz", "flash".
+ * - Muốn VUỐT: bấm ▶ → "Tạo 3 widget vuốt dọc", đặt 3 widget cỡ Lớn, mỗi widget chọn một script vừa tạo, rồi chồng lên nhau.
  *
  * BẮT BUỘC ĐỂ CHẠM ĐƯỢC NÚT (iOS 17+ / Scriptable 1.8+):
  * Nhấn giữ Widget → Sửa tiện ích → Khi tương tác (When Interacting) → chọn "Run Script".
  */
 
 const CONFIG = {
+  page: '', // trang cố định của kiểu vuốt dọc: 'vocab' | 'quiz' | 'flash' (▶ → Tạo 3 widget tự điền)
   appUrl: ${JSON.stringify(appUrl)},
   projectId: ${JSON.stringify(projectId)},
   token: ${JSON.stringify(token)},
@@ -525,7 +526,8 @@ const THEME = {
 };
 
 const FM = FileManager.local();
-const DIR = FM.joinPath(FM.cacheDirectory(), 'haitrinh-n3-widget');
+// Không dùng cacheDirectory(): thư mục đó tách riêng giữa app và phần mở rộng, lượt bấm nút ghi mà lượt vẽ lại không thấy.
+const DIR = FM.joinPath(FM.documentsDirectory(), 'haitrinh-n3-widget');
 if (!FM.fileExists(DIR)) FM.createDirectory(DIR, true);
 
 function readJSON(name, fallback) {
@@ -563,12 +565,13 @@ function dayOfYear() {
   return Math.floor((now - start) / 86400000);
 }
 
-async function fetchRemoteSnapshot(force) {
+async function fetchRemoteSnapshot(force, cacheOnly) {
   const cache = readJSON('snapshot-cache.json', null);
   const ttlMs = (CONFIG.cacheMinutes || 15) * 60000;
   const sameToken = cache && cache.token === CONFIG.token;
   const mine = sameToken && !cache.pub; // dữ liệu của chính bạn (không phải dữ liệu mẫu)
   let removed = false;
+  if (cacheOnly && sameToken && cache.data) return cache.data; // vừa bấm nút: trả lời ngay, lượt sau mới tải
   if (!force && (mine || (sameToken && !CONFIG.token)) && cache.data && (Date.now() - (cache.fetchedAt || 0) < ttlMs)) {
     return cache.data;
   }
@@ -835,8 +838,8 @@ function addTopTabBar(w, activeTab) {
   });
 }
 
-// ---------- Thanh dọc của kiểu vuốt: chỉ cho biết đang ở trang nào ----------
-// iOS không cho nút trong widget lật ngăn xếp, nên ở đây không gắn nút.
+// ---------- Thanh dọc của kiểu vuốt: chạm để đổi trang ngay trong widget ----------
+// iOS không cho nút lật ngăn xếp, nên nút chỉ thay nội dung của chính widget đang xem.
 function addSideRail(row, activeTab, icons, height) {
   const rail = row.addStack();
   rail.layoutVertically();
@@ -854,6 +857,7 @@ function addSideRail(row, activeTab, icons, height) {
     cell.size = new Size(cw, ch);
     cell.cornerRadius = 15;
     if (on) cell.backgroundColor = THEME.accent;
+    if (typeof cell.setAction === 'function') cell.setAction(label, { id: 'tab_' + id });
     cell.addSpacer();
     if (icons[i]) {
       const r = cell.addStack();
@@ -1091,6 +1095,27 @@ function newCardUrl() {
   const u = URLScheme.forRunningScript();
   return u + (u.includes('?') ? '&' : '?') + 'new=1';
 }
+// ---------- Kiểu vuốt dọc: 3 script con, mỗi script một trang (chỉ cần chọn ở ô Script của widget) ----------
+const PAGE_SCRIPTS = [['vocab', 'Hải Trình 1 Từ vựng'], ['quiz', 'Hải Trình 2 Câu hỏi'], ['flash', 'Hải Trình 3 Thẻ']];
+async function createPageScripts() {
+  try {
+    const self = module.filename;
+    let fm = FM;
+    try {
+      const cloud = FileManager.iCloud();
+      if (cloud.isFileStoredIniCloud(self)) fm = cloud;
+    } catch {} // không bật iCloud
+    const src = fm.readString(self);
+    const dir = self.slice(0, self.lastIndexOf('/'));
+    const made = PAGE_SCRIPTS.map(([id, name]) => [name, src.replace(/page: '[a-z]*'/, "page: '" + id + "'"), "page: '" + id + "'"]);
+    if (made.some(([, text, mark]) => !text.includes(mark))) throw new Error('không đọc được mã');
+    made.forEach(([name, text]) => fm.writeString(fm.joinPath(dir, name + '.js'), text));
+  } catch (e) {
+    await say('Chưa tạo được', 'Lỗi: ' + (e && e.message ? e.message : e) + '. Làm tay: Sửa tiện ích, ô Parameter gõ vocab, quiz hoặc flash cho từng widget.');
+    return;
+  }
+  await say('Đã tạo 3 script', PAGE_SCRIPTS.map(p => p[1]).join(', ') + '. Ra màn hình chính, thêm 3 widget cỡ Lớn, mỗi widget chọn một script này ở ô Script.');
+}
 async function say(title, message, button) {
   const a = new Alert();
   a.title = title;
@@ -1158,11 +1183,12 @@ function randomQuiz(quizzes, skipId) {
 
 async function runWidget(preview) {
   const pv = preview || {};
-  const lockedTab = pv.lockedTab !== undefined ? pv.lockedTab : resolveLockedTab(args.widgetParameter);
+  const lockedTab = pv.lockedTab !== undefined ? pv.lockedTab : (resolveLockedTab(args.widgetParameter) || resolveLockedTab(CONFIG.page));
   const stateKey = 'state-' + (lockedTab || 'tabs') + '.json';
   const action = (args.widgetAction && args.widgetAction.id) || '';
+  if (action) writeJSON('last-tap.json', { id: action, at: Date.now() });
 
-  const loaded = await fetchRemoteSnapshot(false);
+  const loaded = await fetchRemoteSnapshot(false, !!action);
   const streak = liveStreak(loaded);
   const snap = Object.assign({}, loaded, { streak, flameTier: streak ? loaded.flameTier : 0 });
   const words = (snap.wordPool && snap.wordPool.length) ? snap.wordPool : DEMO_FALLBACK.wordPool;
@@ -1174,7 +1200,7 @@ async function runWidget(preview) {
   const mine = readMyCards();
   if (mine.length) decks = decks.concat([{ id: 'mine', name: 'Thẻ của tôi', cards: mine }]);
 
-  const state = Object.assign({ tab: 'vocab', quizPick: 0, deckId: defDeck, cardIdx: 0, flipped: false }, readJSON(stateKey, {}));
+  const state = Object.assign({ tab: lockedTab || 'vocab', quizPick: 0, deckId: defDeck, cardIdx: 0, flipped: false }, readJSON(stateKey, {}));
 
   // Sang ngày mới → từ mới, câu mới, chưa chọn đáp án
   const day = todayKey();
@@ -1211,7 +1237,11 @@ async function runWidget(preview) {
   else if (action === 'fc_flip') state.flipped = !state.flipped;
   else if (action === 'fc_next') Object.assign(state, { cardIdx: state.cardIdx + 1, flipped: false });
   else if (action === 'fc_deck') Object.assign(state, { deckIdx: (state.deckIdx + 1) % decks.length, cardIdx: 0, flipped: false });
-  if (lockedTab) state.tab = lockedTab;
+  if (lockedTab) {
+    // Chạm thanh dọc: xem trang khác ngay tại chỗ; để yên 10 phút thì về trang của widget này
+    if (action) state.tabAt = Date.now();
+    if (!state.tabAt || Date.now() - state.tabAt > 10 * 60000) state.tab = lockedTab;
+  }
 
   state.cardIdx = state.cardIdx % decks[state.deckIdx].cards.length;
   state.wordId = words[state.wordIdx].id;
@@ -1275,7 +1305,7 @@ async function runWidget(preview) {
 }
 
 (async () => {
-  if (config.runsInWidget) {
+  if (config.runsInWidget || args.widgetAction) { // lượt bấm nút không được rơi xuống hộp thoại bên dưới
     let widget;
     try { widget = await runWidget(); } catch (e) {
       widget = new ListWidget();
@@ -1289,6 +1319,11 @@ async function runWidget(preview) {
     const a = new Alert();
     a.title = 'Hải Trình N3';
     a.message = CONFIG.token ? 'Đã gắn mã kết nối của bạn.' : 'Chưa gắn mã kết nối nên đang dùng dữ liệu mẫu.';
+    const tap = readJSON('last-tap.json', null);
+    const two = n => String(n).padStart(2, '0');
+    const when = tap && new Date(tap.at);
+    a.message += when ? ' Lần bấm nút gần nhất: ' + two(when.getHours()) + ':' + two(when.getMinutes()) + ' (' + tap.id + ').' : ' Widget chưa nhận lần bấm nút nào.';
+    a.addAction('Tạo 3 widget vuốt dọc');
     a.addAction('Vuốt dọc: Từ vựng');
     a.addAction('Vuốt dọc: Câu hỏi');
     a.addAction('Vuốt dọc: Thẻ');
@@ -1297,9 +1332,10 @@ async function runWidget(preview) {
     a.addAction('Xoá thẻ đã tạo');
     a.addCancelAction('Đóng');
     const pick = await a.presentSheet();
-    if (pick >= 0 && pick < 4) await (await runWidget({ lockedTab: ['vocab', 'quiz', 'flash', ''][pick] })).presentLarge();
-    else if (pick === 4) await createCard();
-    else if (pick === 5) await removeCard();
+    if (pick === 0) await createPageScripts();
+    else if (pick > 0 && pick < 5) await (await runWidget({ lockedTab: ['vocab', 'quiz', 'flash', ''][pick - 1] })).presentLarge();
+    else if (pick === 5) await createCard();
+    else if (pick === 6) await removeCard();
   }
   Script.complete();
 })();
