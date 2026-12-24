@@ -1,0 +1,16 @@
+name = "n3-mondai-push"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+# Chạy đúng mỗi 15 phút (:00, :15, :30, :45) — khớp khung giờ chọn của user, 19:30 Boss và 21:30 Cứu Streak
+crons = ["*/15 * * * *"]
+
+[vars]
+ALLOWED_ORIGIN = "https://jlpt-n3-mondai.web.app"
+VAPID_SUBJECT = "mailto:admin@jlpt-n3-mondai.web.app"
+
+# Bước cài đặt: chạy `npx wrangler kv namespace create SUBS` rồi điền id trả về vào đây:
+[[kv_namespaces]]
+binding = "SUBS"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

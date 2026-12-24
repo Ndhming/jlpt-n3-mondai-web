@@ -1,0 +1,16 @@
+{
+  "name": "n3-mondai-push-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen-vapid": "node scripts/gen-vapid.js",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
+  },
+  "dependencies": {
+    "@block65/webcrypto-web-push": "^1.0.2"
+  },
+  "devDependencies": {
+    "wrangler": "^3.100.0"
+  }
+}
