@@ -796,6 +796,7 @@
       gb.wins = (gb.wins || 0) + 1;
       if (isFirstKill) gb.defeatedIds.push(bt.boss.id);
     }
+    App.markStudyDone({ kind: 'boss', completed: true });
     if (rw.berry > 0) App.addDaily('berry', rw.berry);
     if (rw.exp > 0) App.gainExp(rw.exp);
     if (rw.items > 0 && P.addCrewItem) P.addCrewItem(b, Store.dev, bt.crewId, rw.items);

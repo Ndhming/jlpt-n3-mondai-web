@@ -277,7 +277,8 @@
     const b = P.normalize(bundle || P.empty());
     const today = U.dayKey(now);
     const day = P.dayTotals(b, today);
-    const streak = U.streak(P.activeDays(b), new Date(now));
+    const active = P.activeDays(b);
+    const streak = U.streak(active, new Date(now));
     const crew = activeCrewOf(b);
     const studiedAll = extractStudiedQuestions(b, db, MAX_QUIZ);
     const studiedCount = Object.keys(b.q || {}).filter(id => {
@@ -300,6 +301,7 @@
       cheer: CREW_CHEERS[crew] || CREW_CHEERS.luffy,
       streak,
       flameTier: flameTier(streak),
+      lastDay: [...active].filter(d => d <= today).sort().pop() || '', // widget tự đưa chuỗi về 0 khi bỏ học
       todayDone: day.a || 0,
       todayGoal: (b.settings && b.settings.goal) || 20,
       studiedCount,
@@ -430,13 +432,11 @@
 /**
  * Chiikawa Hải Trình N3 — iOS Interactive Widget (Scriptable 1.8+ · iOS 17+)
  *
- * CHẾ ĐỘ HIỂN THỊ (ô Parameter khi giữ widget -> Sửa tiện ích):
- * - Để trống         → OPTION 1: 1 Widget Large (4×4) có thanh 3 Tab bấm tại chỗ
- * - Điền "vocab"     → OPTION 3 (Smart Stack): Mặt Từ vựng hôm nay & nhân vật (ẩn thanh Tab)
- * - Điền "quiz"      → OPTION 3 (Smart Stack): Mặt Câu hỏi ôn đã học (ẩn thanh Tab)
- * - Điền "flash"     → OPTION 3 (Smart Stack): Mặt Flashcard lật mặt (ẩn thanh Tab)
+ * HAI CÁCH DÙNG (ô Parameter khi giữ widget -> Sửa tiện ích):
+ * - Để trống → 1 widget cỡ Lớn có 3 tab. CHẠM vào tên tab để đổi (iOS không cho vuốt bên trong widget).
+ * - Muốn VUỐT: đặt 3 widget cỡ Lớn chồng lên nhau (ngăn xếp), điền lần lượt "vocab", "quiz", "flash".
  *
- * LƯU Ý BẮT BUỘC ĐỂ BẤM NÚT TẠI CHỖ KHÔNG MỞ APP (iOS 17+ / Scriptable 1.8+):
+ * BẮT BUỘC ĐỂ CHẠM ĐƯỢC NÚT (iOS 17+ / Scriptable 1.8+):
  * Nhấn giữ Widget → Sửa tiện ích → Khi tương tác (When Interacting) → chọn "Run Script".
  */
 
@@ -450,6 +450,7 @@ const CONFIG = {
 
 const DEMO_FALLBACK = {
   v: 1,
+  isDemo: true,
   name: 'Thuyền trưởng',
   crew: 'luffy',
   cheer: 'Cố lên nhé! ♪',
@@ -532,6 +533,18 @@ function resolveLockedTab(param) {
   return '';
 }
 
+const pad2 = n => String(n).padStart(2, '0');
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+// Bỏ học từ 2 ngày trở lên → chuỗi về 0 dù app chưa mở lại để đồng bộ
+function liveStreak(snap) {
+  if (!snap.lastDay) return snap.streak || 0;
+  const gap = Math.round((new Date(todayKey() + 'T00:00:00Z') - new Date(snap.lastDay + 'T00:00:00Z')) / 86400000);
+  return gap >= 2 ? 0 : snap.streak || 0;
+}
+
 function dayOfYear() {
   const now = new Date();
   const start = new Date(now.getFullYear(), 0, 0);
@@ -542,7 +555,9 @@ async function fetchRemoteSnapshot(force) {
   const cache = readJSON('snapshot-cache.json', null);
   const ttlMs = (CONFIG.cacheMinutes || 15) * 60000;
   const sameToken = cache && cache.token === CONFIG.token;
-  if (!force && sameToken && cache.data && (Date.now() - (cache.fetchedAt || 0) < ttlMs)) {
+  const mine = sameToken && !cache.pub; // dữ liệu của chính bạn (không phải dữ liệu mẫu)
+  let removed = false;
+  if (!force && (mine || (sameToken && !CONFIG.token)) && cache.data && (Date.now() - (cache.fetchedAt || 0) < ttlMs)) {
     return cache.data;
   }
 
@@ -562,8 +577,12 @@ async function fetchRemoteSnapshot(force) {
           return parsed;
         }
       }
+      removed = !!(doc && doc.error && doc.error.code === 404); // đã tắt kết nối / đổi mã trên web
     } catch {}
+    // Mất mạng hoặc máy chủ lỗi → giữ dữ liệu cá nhân đã lưu, không thay bằng dữ liệu mẫu
+    if (mine && cache.data && !removed) return cache.data;
   }
+  if (sameToken && cache.pub && cache.data && (Date.now() - (cache.fetchedAt || 0) < ttlMs)) return cache.data;
 
   // 2) Fallback đọc dữ liệu công khai từ web app (hữu ích khi test nội bộ chưa nối token)
   if (CONFIG.appUrl) {
@@ -586,17 +605,18 @@ async function fetchRemoteSnapshot(force) {
       }));
       if (words.length && qs.length) {
         const pubSnap = Object.assign({}, DEMO_FALLBACK, {
+          isDemo: true,
           wordPool: words,
           quizPool: qs,
           decks: [{ id: 'default', name: 'Bộ N3 cốt lõi', isDefault: true, cards: words.slice(0, 20) }]
         });
-        writeJSON('snapshot-cache.json', { token: CONFIG.token, fetchedAt: Date.now(), data: pubSnap });
+        writeJSON('snapshot-cache.json', { token: CONFIG.token, pub: true, fetchedAt: Date.now(), data: pubSnap });
         return pubSnap;
       }
     } catch {}
   }
 
-  return (sameToken && cache && cache.data) ? cache.data : DEMO_FALLBACK;
+  return (sameToken && cache.data && !removed) ? cache.data : DEMO_FALLBACK;
 }
 
 async function loadCachedImage(key, relPath) {
@@ -627,6 +647,7 @@ function highlightTarget(prompt, target) {
   return p.replace(t, '【' + t + '】');
 }
 
+// Nút = khung tự vẽ + setAction. Không dùng addButton: iOS vẽ nút xanh mặc định, chữ bị bẻ dọc khi hẹp.
 function addPillButton(parent, label, actionObj, opts) {
   const o = opts || {};
   const box = parent.addStack();
@@ -638,33 +659,21 @@ function addPillButton(parent, label, actionObj, opts) {
     box.borderWidth = o.borderWidth || 1.2;
     box.borderColor = o.border;
   }
-  if (o.width) box.size = new Size(o.width, o.height || 0);
-  box.setPadding(o.py != null ? o.py : 6, o.px != null ? o.px : 10, o.py != null ? o.py : 6, o.px != null ? o.px : 10);
-  if (o.url) {
-    box.url = o.url;
-    const t = box.addText(label);
-    t.font = o.bold ? Font.boldSystemFont(o.size || 12) : Font.semiboldSystemFont(o.size || 12);
-    t.textColor = o.fg || THEME.ink;
-    t.lineLimit = 1;
-    t.minimumScaleFactor = 0.78;
-    return box;
-  }
-  if (actionObj && typeof box.addButton === 'function') {
-    const btn = box.addButton(label, actionObj);
-    try {
-      if (btn) {
-        if ('font' in btn) btn.font = o.bold ? Font.boldSystemFont(o.size || 12) : Font.semiboldSystemFont(o.size || 12);
-        if ('textColor' in btn) btn.textColor = o.fg || THEME.ink;
-        if ('lineLimit' in btn) btn.lineLimit = 1;
-      }
-    } catch {}
-    return box;
+  const py = o.height ? 0 : (o.py != null ? o.py : 6);
+  const px = o.px != null ? o.px : 10;
+  box.setPadding(py, px, py, px);
+  if (o.width) {
+    box.size = new Size(o.width, o.height || 0);
+    if (o.align !== 'left') box.addSpacer();
   }
   const t = box.addText(label);
   t.font = o.bold ? Font.boldSystemFont(o.size || 12) : Font.semiboldSystemFont(o.size || 12);
   t.textColor = o.fg || THEME.ink;
   t.lineLimit = 1;
-  t.minimumScaleFactor = 0.78;
+  t.minimumScaleFactor = 0.7;
+  if (o.width) box.addSpacer();
+  if (o.url) box.url = o.url;
+  else if (actionObj && typeof box.setAction === 'function') box.setAction(label, actionObj);
   return box;
 }
 
@@ -675,25 +684,22 @@ function addTopTabBar(w, activeTab) {
   bar.backgroundColor = THEME.tabBar;
   bar.cornerRadius = 14;
   bar.setPadding(3, 4, 3, 4);
-  bar.spacing = 4;
 
-  addPillButton(bar, '◀', { id: 'tab_prev' }, { bg: Color.clear(), fg: THEME.muted, px: 5, py: 4, size: 11 });
+  // 3 ô rộng bằng nhau, đủ to để chạm bằng ngón tay (vừa cả iPhone 12 lẫn iPhone SE)
   const tabs = [
     ['vocab', 'Từ vựng'],
     ['quiz', 'Câu hỏi'],
     ['flash', 'Flashcard']
   ];
-  for (const [id, lbl] of tabs) {
+  tabs.forEach(([id, lbl], i) => {
     const on = id === activeTab;
-    bar.addSpacer(2);
+    if (i) bar.addSpacer();
     addPillButton(bar, lbl, { id: 'tab_' + id }, {
-      bg: on ? THEME.accent : Color.clear(),
+      bg: on ? THEME.accent : THEME.tabBar,
       fg: on ? THEME.accentText : THEME.muted,
-      px: 9, py: 5, radius: 11, size: 11.5, bold: on
+      width: 92, height: 32, px: 4, radius: 11, size: 13, bold: on
     });
-  }
-  bar.addSpacer();
-  addPillButton(bar, '▶', { id: 'tab_next' }, { bg: Color.clear(), fg: THEME.muted, px: 5, py: 4, size: 11 });
+  });
 }
 
 function renderTabVocab(w, snap, state, imgs, isStack) {
@@ -768,7 +774,7 @@ function renderTabVocab(w, snap, state, imgs, isStack) {
     st.font = Font.boldSystemFont(15);
     st.textColor = THEME.ink;
   }
-  const ch = bubble.addText(snap.cheer || 'Cố lên nhé! ♪');
+  const ch = bubble.addText(snap.isDemo ? 'Dữ liệu mẫu. Mở web → Cài đặt → Widget → Đồng bộ ngay' : (snap.cheer || 'Cố lên nhé! ♪'));
   ch.font = Font.mediumSystemFont(isStack ? 12.5 : 11);
   ch.textColor = THEME.muted;
   ch.lineLimit = 2;
@@ -915,8 +921,8 @@ function renderTabQuiz(w, snap, state, imgs, isStack) {
       const cell = r.addStack();
       cell.layoutHorizontally();
       addPillButton(cell, prefix + txt, { id: 'quiz_ans_' + idx }, {
-        bg, fg, border, borderWidth: (pick > 0 && (isRight || isPicked)) ? 1.5 : 1,
-        width: 144,
+        align: 'left', bg, fg, border, borderWidth: (pick > 0 && (isRight || isPicked)) ? 1.5 : 1,
+        width: 142, height: isStack ? 38 : 34,
         px: 9, py: isStack ? 9 : 7, radius: 11, size: 12, bold: pick > 0 && isRight
       });
       if (col === 0) r.addSpacer(2);
@@ -1091,9 +1097,11 @@ async function runWidget(previewOverride) {
   const stateKey = 'state-' + (lockedTab || 'tabs') + '.json';
   const action = (args.widgetAction && args.widgetAction.id) || '';
 
-  const snap = await fetchRemoteSnapshot(action === 'sync_now');
+  const loaded = await fetchRemoteSnapshot(false);
+  const streak = liveStreak(loaded);
+  const snap = Object.assign({}, loaded, { streak, flameTier: streak ? loaded.flameTier : 0 });
   const decks = (snap.decks && snap.decks.length) ? snap.decks : DEMO_FALLBACK.decks;
-  const defDeckIdx = Math.max(0, decks.findIndex(d => d.id === (CONFIG.defaultAlbum || snap.defaultAlbum)));
+  const defDeckIdx = Math.max(0, decks.findIndex(d => d.id === (snap.isDemo ? CONFIG.defaultAlbum : snap.defaultAlbum)));
 
   const state = Object.assign({
     tab: lockedTab || 'vocab',
@@ -1105,24 +1113,36 @@ async function runWidget(previewOverride) {
     flipped: false
   }, readJSON(stateKey, {}));
 
+  // Sang ngày mới → từ mới, câu mới, chưa chọn đáp án
+  const day = todayKey();
+  if (state.day !== day) Object.assign(state, { day, wordIdx: dayOfYear(), quizIdx: dayOfYear(), quizPick: 0, wordId: '', quizId: '' });
+  // Đổi bộ thẻ mặc định trên web → chuyển sang bộ đó
+  if (state.defAlbum !== decks[defDeckIdx].id) Object.assign(state, { defAlbum: decks[defDeckIdx].id, deckIdx: defDeckIdx, cardIdx: 0, flipped: false });
+  // Danh sách vừa đồng bộ lại có thể đổi thứ tự → bám theo mã từ / mã câu đang xem
+  const words = (snap.wordPool && snap.wordPool.length) ? snap.wordPool : DEMO_FALLBACK.wordPool;
+  const quizzes = (snap.quizPool && snap.quizPool.length) ? snap.quizPool : DEMO_FALLBACK.quizPool;
+  const wAt = words.findIndex(x => x.id === state.wordId);
+  if (wAt >= 0) state.wordIdx = wAt;
+  const qAt = quizzes.findIndex(x => x.id === state.quizId);
+  if (qAt >= 0) state.quizIdx = qAt; else state.quizPick = 0;
+
   if (lockedTab) state.tab = lockedTab;
   if (previewOverride && previewOverride.tab) state.tab = previewOverride.tab;
   if (previewOverride && previewOverride.flipped != null) state.flipped = previewOverride.flipped;
   if (previewOverride && previewOverride.quizPick != null) state.quizPick = previewOverride.quizPick;
 
-  const order = ['vocab', 'quiz', 'flash'];
   if (action === 'tab_vocab') state.tab = 'vocab';
   else if (action === 'tab_quiz') state.tab = 'quiz';
   else if (action === 'tab_flash') state.tab = 'flash';
-  else if (action === 'tab_prev') state.tab = order[(order.indexOf(state.tab) + 2) % 3];
-  else if (action === 'tab_next') state.tab = order[(order.indexOf(state.tab) + 1) % 3];
-  else if (action === 'word_next') state.wordIdx = (state.wordIdx + 1) % Math.max(1, (snap.wordPool || []).length);
+  else if (action === 'word_next') state.wordIdx = (state.wordIdx + 1) % words.length;
   else if (/^quiz_ans_[1-4]$/.test(action)) state.quizPick = Number(action.slice(-1));
-  else if (action === 'quiz_next') { state.quizIdx = (state.quizIdx + 1) % Math.max(1, (snap.quizPool || []).length); state.quizPick = 0; }
+  else if (action === 'quiz_next') { state.quizIdx = (state.quizIdx + 1) % quizzes.length; state.quizPick = 0; }
   else if (action === 'fc_flip') state.flipped = !state.flipped;
   else if (action === 'fc_next') { state.cardIdx = state.cardIdx + 1; state.flipped = false; }
   else if (action === 'fc_deck') { state.deckIdx = (state.deckIdx + 1) % Math.max(1, decks.length); state.cardIdx = 0; state.flipped = false; }
 
+  state.wordId = words[state.wordIdx % words.length].id;
+  state.quizId = quizzes[state.quizIdx % quizzes.length].id;
   writeJSON(stateKey, state);
 
   const crewId = snap.crew || 'luffy';
@@ -1145,6 +1165,14 @@ async function runWidget(previewOverride) {
     addTopTabBar(w, state.tab);
     w.addSpacer(9);
   }
+  const canTap = typeof new ListWidget().addStack().setAction === 'function';
+
+  if (!canTap) {
+    const old = w.addText('Cập nhật Scriptable lên bản 1.8 để bấm được nút');
+    old.font = Font.semiboldSystemFont(10.5);
+    old.textColor = THEME.badText;
+    w.addSpacer(4);
+  }
 
   const imgs = { crew: crewImg, flame: flameImg };
   if (state.tab === 'quiz') renderTabQuiz(w, snap, state, imgs, isStack);
@@ -1164,10 +1192,10 @@ async function runWidget(previewOverride) {
     const a = new Alert();
     a.title = 'Hải Trình N3 — Xem trước Widget';
     a.message = CONFIG.token ? 'Đã gắn mã đồng bộ cá nhân ✓' : 'Chưa gắn mã → đang dùng dữ liệu mẫu / công khai';
-    a.addAction('Option 1 · Tab 1 (Từ hôm nay)');
-    a.addAction('Option 1 · Tab 2 (Câu hỏi ôn)');
-    a.addAction('Option 1 · Tab 3 (Flashcard)');
-    a.addAction('Option 3 · Smart Stack (Ẩn thanh Tab)');
+    a.addAction('Widget 3 tab: Từ vựng');
+    a.addAction('Widget 3 tab: Câu hỏi');
+    a.addAction('Widget 3 tab: Flashcard');
+    a.addAction('Ngăn xếp để vuốt (không có tab)');
     a.addCancelAction('Đóng');
     const pick = await a.presentSheet();
     if (pick === 0) (await runWidget({ lockedTab: '', tab: 'vocab' })).presentLarge();

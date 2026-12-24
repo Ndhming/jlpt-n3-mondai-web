@@ -82,7 +82,7 @@
     const gb = (b.game && b.game.boss) || {};
     const bossDay = gb.lastDay || gb.day || '';
     const bossPlaysCount = bossDay === dayKey ? Number(gb.dayPlays || (gb.dayRewardedPart ? 1 : 0)) : 0;
-    const bossObj = root.N3Boss && root.N3Boss.scheduledBossForDay ? root.N3Boss.scheduledBossForDay(new Date()) : null;
+    const bossObj = root.N3Boss && root.N3Boss.bossForDay ? root.N3Boss.bossForDay(new Date()) : null;
     return {
       deviceId: Store.dev || 'local',
       enabled: !!p.enabled,
@@ -136,7 +136,7 @@
     if (!p.enabled && !forceSubscribe) return { ok: false, skipped: true };
     try {
       const sub = await ensurePushSubscription();
-      if (!sub) return { ok: false, error: 'no_subscription' };
+      if (!sub) throw new Error('trình duyệt chưa cấp đăng ký Push');
       const snap = currentSnapshot();
       const headers = await authHeaders();
       const res = await fetch(cfg().workerUrl.replace(/\/+$/, '') + '/api/subscribe', {
@@ -179,12 +179,16 @@
       p.enabled = true;
       p.paused = false;
       p.promptDismissed = true;
-      p.subscribedDay = p.subscribedDay || U.dayKey();
+      p.subscribedDay = U.dayKey();
       p.tzOffsetMin = -new Date().getTimezoneOffset();
       savePrefs();
-      if (workerReady() && !Store.adminMode) await syncWithWorker(true);
-      if (App()) App().toast('🔔 Đã bật nhắc học hằng ngày lúc ' + padTime(p.hour, p.minute) + '!');
-      return true;
+      const live = workerReady() && !Store.adminMode;
+      const res = live ? await syncWithWorker(true) : { ok: false };
+      if (App()) App().toast(res.ok
+        ? '🔔 Đã bật nhắc học hằng ngày lúc ' + padTime(p.hour, p.minute) + '!'
+        : live ? '⚠️ Chưa đăng ký được với máy chủ nhắc học. Kiểm tra mạng rồi tắt, bật lại nhé.'
+          : '🔔 Đã lưu giờ nhắc. Hiện chỉ xem thử, chưa có thông báo tự động.');
+      return res.ok || !live;
     } finally {
       client.busy = false;
       paint();
@@ -248,7 +252,7 @@
     savePrefs();
     if (p.enabled && workerReady() && !Store.adminMode) syncWithWorker(false);
     // Gợi ý mềm 1 lần sau bài học hoàn thành đầu tiên (chỉ khi Worker đã sẵn sàng, chưa bật & chưa bấm "Để sau")
-    if (workerReady() && !p.enabled && !p.promptDismissed && !Store.adminMode) {
+    if (Store.canPreview() && workerReady() && !p.enabled && !p.promptDismissed && !Store.adminMode) {
       setTimeout(() => openSoftPrompt(false), 650);
     }
     return true;
@@ -272,7 +276,7 @@
     }
     const snap = currentSnapshot();
     const msg = N.buildNotification(scenarioId || 'NOTI_01', Object.assign({
-      crewId: snap.crewId,
+      crewId: N.pickCrew(scenarioId || 'NOTI_01', U.dayKey()),
       streak: Math.max(1, snap.streak || 5),
       bossName: snap.bossName || 'Buggy'
     }, overrides || {}));
@@ -299,7 +303,7 @@
   }
 
   /** Admin test: gọi Cloudflare Worker hẹn bắn Web Push thật sau 15 giây (để kịp tắt trình duyệt & khóa màn hình) */
-  async function sendDelayedWorkerTest(scenarioId, delaySec) {
+  async function sendDelayedWorkerTest(scenarioId, delaySec, crewId) {
     if (!workerReady()) {
       if (App()) App().toast('⚠️ Chưa điền workerUrl & vapidPublicKey trong public/js/core/notify-config.js.');
       return { ok: false, reason: 'worker_not_configured' };
@@ -315,7 +319,7 @@
       if (!sub) throw new Error('Không tạo được PushSubscription (cần HTTPS hoặc localhost có SW).');
       const snap = currentSnapshot();
       const msg = N.buildNotification(scenarioId || 'NOTI_01', {
-        crewId: snap.crewId,
+        crewId: crewId || N.pickCrew(scenarioId || 'NOTI_01', U.dayKey()),
         streak: Math.max(1, snap.streak || 5),
         bossName: snap.bossName || 'Buggy'
       });
@@ -347,6 +351,7 @@
       dlg.id = 'notifyPromptDialog';
       dlg.className = 'stroke-dialog resume-dialog notify-prompt-dialog';
       dlg.setAttribute('aria-labelledby', 'notifyPromptTitle');
+      dlg.addEventListener('cancel', () => closeSoftPrompt(true)); // Esc / Back = "Để sau"
       document.body.appendChild(dlg);
     }
     const snap = currentSnapshot();
@@ -384,14 +389,16 @@
   }
 
   function sectionHTML() {
-    // Chưa cấu hình Cloudflare Worker → tạm ẩn với User thường (chỉ mở trong Admin Sandbox để test)
-    if (!workerReady() && !Store.adminMode) return '';
+    // Đang thử: chỉ Admin (và máy đã từng mở Admin) thấy
+    if (!Store.canPreview()) return '';
     const p = prefs();
     const st = supportState();
     const curTime = padTime(p.hour != null ? p.hour : 20, p.minute != null ? p.minute : 0);
     const slots = N.timeSlots();
     const statusBadge = st === 'denied'
       ? '<span class="chip notify-badge is-bad">🚫 Đang bị chặn</span>'
+      : p.enabled && (client.lastError || !workerReady())
+        ? `<span class="chip notify-badge">🟡 ${client.lastError ? 'Chưa đăng ký được' : 'Chỉ xem thử'} · ${curTime}</span>`
       : p.enabled
         ? `<span class="chip notify-badge is-ok">🟢 Đang bật · ${curTime}</span>`
         : '<span class="chip notify-badge">⚪ Đang tắt</span>';

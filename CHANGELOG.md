@@ -2,6 +2,16 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Sửa Widget + Nhắc học theo góp ý, luật "đã học" mới — 24/12/2026 (sw v104, chưa lên web)
+- **Chỉ hiện ở Admin:** Widget iPhone và Nhắc học ẩn với user thường (`Store.canPreview()`). Máy đã từng mở Admin vẫn thấy ở chế độ thường để test bằng dữ liệu thật; `?admin=0` để tắt.
+- **Luật "đã học":** chuỗi ngày, nhắc học, BXH, widget chỉ tính ngày có xong 1 bài Lộ trình / 1 test đủ câu / 1 phiên Boss / 1 Pomodoro (`daily.done`, `game.doneFrom`). Ngày cũ giữ luật cũ nên không ai mất chuỗi; người đang học đổi luật từ hôm sau ngày cập nhật.
+- **Widget (phải copy lại mã vào Scriptable):** nút tự vẽ bằng `setAction` thay nút xanh mặc định của iOS, 3 tab rộng bằng nhau; từ và câu hỏi đổi mỗi ngày; đổi album trên web có tác dụng ngay; bỏ học 2 ngày thì chuỗi về 0; mất mạng giữ dữ liệu cá nhân; ghi rõ khi là dữ liệu mẫu. Tắt / đổi mã báo đúng khi chưa xoá được dữ liệu trên máy chủ. Hướng dẫn cài viết lại 5 bước + cách dùng + cách sửa lỗi.
+- **Nhắc học:** 9 nhân vật thay phiên theo kịch bản và theo ngày, tiêu đề là tên nhân vật, icon là mặt nhân vật (iPhone luôn hiện icon app). Viết lại 45 câu thoại, đồng bộ `docs/kich-ban-thong-bao.xlsx` (có test so khớp). Tối đa 3 tin/ngày. Nghỉ lâu rồi bật lại không còn bị "tạm biệt" ngay; Worker lấy đúng tên Boss từ `lib/boss.js`; đăng ký lỗi thì báo lỗi.
+- **Pomodoro:** hết lỗi JS khi trang tải chậm (đồng hồ chạy trước khi nạp dữ liệu).
+- **Bỏ banner "Tuyệt chiêu nộ" khi làm bài** (người dùng quyết định 24/12): mốc Combo ×5/×10/×15 chỉ còn thông báo thưởng EXP + tiếng. Bỏ luôn `skillImage`, CSS và ảnh `img/skills/*` (hết lỗi 404); chữ ở Băng Hải Tặc, màn chào mừng sửa theo. Đấu Boss giữ nguyên.
+- **Sửa test `e2e/admin.js`:** 2 mục trượt từ 22/12 là do test (đọc trận đã kết thúc; đồng hồ giả 18/12 lệch ngày BXH giả lập), app chạy đúng.
+- **Test mới:** `tests/study-rule.test.js`, `tests/widget-script.test.js` (chạy thật script Scriptable trong môi trường giả lập).
+
 ## Widget iPhone (Scriptable 1.8+) + Hệ thống Web Push Noti — 24/12/2026 (Antigravity; sw v103)
 - **Widget iPhone (Scriptable 1.8+ · Option 1 có 3 Tab + Option 3 Smart Stack · Sáng/Tối tự động):**
   - Thêm `public/js/lib/widget.js`, `public/js/core/widget-client.js`, đồng bộ `bundle.game.widget` (`token`, `album`) qua `progress.js` & `cloud.js` (kèm tự cập nhật sau `startUserSync` / `onSnapshot`), lưu snapshot siêu nhẹ (< 180 KB, không PII) trên Firestore Spark miễn phí `widget_snapshots/{token}` (chỉ `get` bằng mã bí mật 32 hex, cấm `list`, ghi/xóa bởi chính chủ trong `firestore.rules`).

@@ -146,7 +146,7 @@
     const n = Math.max(0, Math.min(365, Math.floor(Number(streakDays) || 0)));
     const base = toDate(now);
     // Xóa dấu hoạt động cũ để chuỗi ngày khớp đúng con số mong muốn
-    ['a', 'c', 'v', 'sec', 'w'].forEach(f => clearDailyField(b, f));
+    ['a', 'c', 'v', 'sec', 'w', 'done'].forEach(f => clearDailyField(b, f));
     for (let i = 0; i < n; i++) {
       const dk = shiftDayKey(base, -i);
       const qCount = 8 + ((i * 3) % 10);
@@ -154,6 +154,7 @@
       P.addDaily(b, dev, dk, 'c', Math.max(1, qCount - 1));
       P.addDaily(b, dev, dk, 'v', 4 + (i % 6));
       P.addDaily(b, dev, dk, 'sec', 300 + (i % 5) * 180);
+      P.addDaily(b, dev, dk, 'done', 1);
     }
     return b;
   }
@@ -246,6 +247,7 @@
       P.addDaily(b, dev, dk, 'c', c);
       P.addDaily(b, dev, dk, 'v', 6 + (i % 8));
       P.addDaily(b, dev, dk, 'sec', 600 + (i % 4) * 300);
+      P.addDaily(b, dev, dk, 'done', 1);
       if (i % 2 === 0) {
         P.addDaily(b, dev, dk, 'pc', 1);
         P.addDaily(b, dev, dk, 'pm', 25);

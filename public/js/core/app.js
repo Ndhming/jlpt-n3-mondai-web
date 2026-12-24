@@ -167,6 +167,7 @@
   // ---------------------------------------------------------------------------
   // Số liệu suy ra từ bundle
   // ---------------------------------------------------------------------------
+  const STREAK_RULE = 'Xong 1 bài hoặc 1 Pomodoro là giữ được chuỗi';
   const streakDays = () => U.streak(P.activeDays(B()));
   const todayCount = () => P.activity(B(), today());
   const dueIds = () => SRS.dueIds(B().srs).filter(id => ctx.db.vocab.has(id));
@@ -232,7 +233,7 @@
             ${due ? '<i class="hud-due-dot" aria-hidden="true"></i>' : ''}
           </span>
           <span class="hud-stat hud-berry" title="Berry hiện có">${A.uiIcon('berry-coin')} <b>${t.berry}</b></span>
-          <span class="hud-stat hud-streak" title="Chuỗi ${st} ngày học liên tiếp · ${esc(A.flameLabel(A.flameTier(st)))}">${A.flame(st)} <b>${st}</b></span>
+          <span class="hud-stat hud-streak" title="Chuỗi ${st} ngày học liên tiếp · ${esc(A.flameLabel(A.flameTier(st)))} · ${STREAK_RULE}">${A.flame(st)} <b>${st}</b></span>
         </button>
         <div id="hudMenu" class="hud-menu" ${wasOpen ? '' : 'hidden'} role="region" aria-label="Tóm tắt tiến độ người dùng">
           <div class="hud-menu-head">
@@ -306,7 +307,7 @@
     const n = todayCount(), acc = accuracy();
     return `<div class="metrics">
       <div class="panel metric metric-today"><span class="small muted">${A.uiIcon('timer')} Hôm nay</span>${todayRing()}<small class="muted">${P.dayTotals(B(), today()).path}/${S().pathPerDay} chặng · ${n} lượt · ${P.dayTotals(B(), today()).w} chữ viết</small></div>
-      <div class="panel metric"><span class="small muted">${A.flame(streakDays())} Chuỗi học</span><strong>${streakDays()}</strong><small class="muted">ngày liên tiếp · ${esc(A.flameLabel(A.flameTier(streakDays())))}</small></div>
+      <div class="panel metric"><span class="small muted">${A.flame(streakDays())} Chuỗi học</span><strong>${streakDays()}</strong><small class="muted">ngày liên tiếp · ${esc(A.flameLabel(A.flameTier(streakDays())))}<br>${STREAK_RULE}</small></div>
       <div class="panel metric"><span class="small muted">${A.uiIcon('target')} Độ chính xác</span><strong>${acc ? acc.pct + '%' : '—'}</strong><small class="muted">trắc nghiệm</small></div>
       <div class="panel metric"><span class="small muted">${A.uiIcon('chest')} Thẻ đến hạn</span><strong>${dueIds().length}</strong><small class="muted">${Object.keys(B().srs).length} thẻ trong rương</small></div>
     </div>`;
@@ -589,12 +590,6 @@
       <small class="muted">Chưa có Đồng minh — trang bị để dùng Booster</small>
       <button class="btn ghost small" data-page="crew">Chọn Đồng minh →</button>
     </div>` : '';
-    const actCrewId = root.N3CrewPage ? root.N3CrewPage.activeCrewId() : companion();
-    const actCrew = root.N3Crew ? root.N3Crew.crewById(actCrewId) : null;
-    const ultBanner = answered && answered.combo && actCrew ? `<div class="quiz-ult-banner">
-      <img src="${esc(root.N3Crew.skillImage(actCrew.id))}" alt="" decoding="async" onerror="this.onerror=null;this.src='img/crew/${actCrew.id}.webp'">
-      <div><strong>⚡ TUYỆT CHIÊU NỘ: ${esc(actCrew.skillName)}!</strong><div class="small muted">Combo ×${run} · +${answered.combo} EXP khi nộp bài</div></div>
-    </div>` : '';
     const adminBar = root.N3AdminUI ? root.N3AdminUI.miniBarHTML('quiz') : '';
     const xrayOn = !!(Store.adminMode && root.N3AdminUI && root.N3AdminUI.flags.xray);
     const bonusExp = (s.combo || 0) + (s.aceExp || 0);
@@ -608,7 +603,6 @@
         <h1 id="quizPrompt" class="prompt jp m${q.mondai}" lang="ja" tabindex="-1">${promptHTML(q, !!answered)}</h1>
         ${bs.shanksHint && !answered ? `<div class="quiz-shanks-hint">👑 Haki Bá Vương: ${esc(bs.shanksHint)}</div>` : ''}
         ${answered && s.kind !== 'mock' ? viHTML(q) : ''}
-        ${ultBanner}
         <div class="answers ${q.mondai === 5 ? 'sentences' : ''}">
         ${q.choices.map((choice, i) => {
           const n = i + 1;
@@ -694,6 +688,9 @@
     }
   }
 
+  /** Xong 1 mốc học (bài Lộ trình / test đủ câu / phiên Boss / Pomodoro) → hôm nay được tính vào chuỗi ngày */
+  function markStudyDone(ev) { if (root.N3Notify.isValidStudyCompletion(ev)) addDaily('done', 1); }
+
   function finish(expired = false) {
     const s = ctx.session;
     clearInterval(timer);
@@ -757,6 +754,7 @@
       s.exp = ex.total; s.expBreak = ex;
       if (ex.total > 0) gainExp(ex.total);
     }
+    markStudyDone({ kind: root.N3PathPage && root.N3PathPage.owns(s) ? 'path' : 'quiz', completed: true, incomplete: !!(s.expBreak && s.expBreak.incomplete) });
     if (s.loot > 0) addDaily('berry', s.loot);
     if (stars === 3 && s.newStars) { addDaily('fert', 1); s.fertBonus = 1; }
 
@@ -1191,7 +1189,7 @@
   }
 
   root.N3App = Object.assign(ctx, {
-    start, render, navigate, show, closeMenus, toast, announce, gainExp, addDaily, level, crew, companion, face, button, progress, title, starHTML,
+    start, render, navigate, show, closeMenus, toast, announce, gainExp, addDaily, markStudyDone, level, crew, companion, face, button, progress, title, starHTML,
     finish, recordAnswer, startSession, speak, totals, persistSession, offerResume, changed,
     _: {
       hud, dueIds, wordRuby, synonymHTML, ruby, kanaOf, hasKanji, jp, SRS_BADGE, DICT_LIMIT, flashFront, flashBack, flashCardHTML, flipCardDOM,

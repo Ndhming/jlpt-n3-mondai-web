@@ -205,7 +205,7 @@ test('generateScriptableCode: sinh file JS hợp lệ, hỗ trợ Option 1 & Opt
   // Option 1 (3 Tab bấm tại chỗ) + Option 3 (Smart Stack via widgetParameter)
   assert.ok(code.includes('widgetParameter'), 'phải đọc args.widgetParameter để hỗ trợ Option 3 Smart Stack');
   assert.ok(code.includes("'vocab'") && code.includes("'quiz'") && code.includes("'flash'"), 'hỗ trợ đủ 3 mặt vocab/quiz/flash');
-  assert.ok(code.includes('addButton') && code.includes('widgetAction'), 'hỗ trợ nút tương tác Scriptable 1.8+');
+  assert.ok(code.includes('box.setAction(') && !code.includes('box.addButton(') && code.includes('widgetAction'), 'hỗ trợ nút tương tác Scriptable 1.8+');
   assert.ok(code.includes('#/flash'), 'nút + Tạo thẻ phải trỏ về trang Flashcard #/flash');
 });
 

@@ -6,17 +6,7 @@
  */
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import N3Notify from '../../public/js/lib/notify.js';
-
-// Lịch tên Boss T2 (1) → CN (0) đồng bộ với public/js/lib/boss.js
-const BOSS_NAMES_BY_DOW = {
-  1: 'Buggy',
-  2: 'Crocodile',
-  3: 'Enel',
-  4: 'Caesar',
-  5: 'Doflamingo',
-  6: 'Big Mom',
-  0: 'Kaido'
-};
+import N3Boss from '../../public/js/lib/boss.js'; // lịch Boss dùng chung với web (Boss chưa đủ ảnh → Buggy)
 
 function corsHeaders(req, env) {
   const origin = req.headers.get('Origin') || '';
@@ -52,8 +42,7 @@ function localTimeParts(nowMs, tzOffsetMin) {
   return {
     dayKey: `${yyyy}-${mm}-${dd}`,
     hour: d.getUTCHours(),
-    minute: d.getUTCMinutes(),
-    dayOfWeek: d.getUTCDay()
+    minute: d.getUTCMinutes()
   };
 }
 
@@ -135,7 +124,7 @@ export default {
         if (!rec || !rec.subscription || !rec.state) continue;
 
         const nowParts = localTimeParts(nowMs, rec.state.tzOffsetMin);
-        const bossName = BOSS_NAMES_BY_DOW[nowParts.dayOfWeek] || 'Buggy';
+        const bossName = N3Boss.bossForDay(nowParts.dayKey).name;
         const decision = N3Notify.evaluateSchedule(rec.state, {
           dayKey: nowParts.dayKey,
           hour: nowParts.hour,

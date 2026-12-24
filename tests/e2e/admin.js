@@ -135,7 +135,9 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   // Chọn đáp án đúng -> 1-Hit K.O. Boss (HP về 0 ngay!)
   await click('.boss-choice.admin-xray');
   await sleep(120);
-  check(await evalJs('N3BossPage._state().battle && N3BossPage._state().battle.hp === 0'), '1-Hit K.O. hạ HP Boss về 0 ngay sau 1 câu đúng');
+  // Bước chuyển trong test chỉ 20ms nên trận đã kết thúc lúc này → xem kết quả trận, không xem trận đang đánh
+  check(await evalJs('(r => !!r && r.defeated === true && r.correct === 1 && r.totalDamage === 99999)(N3BossPage._state().lastResult)'), '1-Hit K.O. hạ Boss ngay sau 1 câu đúng');
+  await evalJs('N3BossPage._setClock(null)'); // trả đồng hồ về hôm nay: BXH giả lập tạo theo ngày thật
 
   // 5) Showcase: Chuẩn bị Tiến hóa Stage 2 & BXH giả lập 3 Tab
   await click('#adminFab');

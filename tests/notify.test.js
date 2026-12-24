@@ -44,7 +44,7 @@ test('đủ 9 thành viên Băng Mũ Rơm × 5 kịch bản = 45 câu thoại h�
   assert.ok(bossMsg.title.includes('Kaido') || bossMsg.body.includes('Kaido'));
   assert.equal(bossMsg.url, '#/boss');
   const streakMsg = N.buildNotification('NOTI_02', { crewId: 'chopper', streak: 12 });
-  assert.ok(streakMsg.title.includes('12') && streakMsg.body.includes('12'));
+  assert.ok(streakMsg.body.includes('12'));
   assert.equal(streakMsg.url, '#/path');
   const idleMsg = N.buildNotification('NOTI_04', { crewId: 'luffy' });
   assert.equal(idleMsg.url, '#/');
@@ -175,7 +175,7 @@ test('Cài đặt thông báo: tạm ẩn với User thường khi chưa gắn W
     }
     const win = {
       N3Notify: N,
-      N3Store: { local: {}, bundle: b, dev: 'ios', adminMode: !!opts.adminMode, saveLocal: () => {}, subscribe: () => {} },
+      N3Store: { local: {}, bundle: b, dev: 'ios', adminMode: !!opts.adminMode, canPreview: () => !!(opts.adminMode || opts.tester), saveLocal: () => {}, subscribe: () => {} },
       N3Util: U,
       N3Progress: P,
       N3CrewPage: { isComingSoon: k => k === 'boss' && !!opts.bossSoon, activeCrewId: () => 'luffy' },
@@ -190,11 +190,11 @@ test('Cài đặt thông báo: tạm ẩn với User thường khi chưa gắn W
   }
 
   // 1) User thường khi Worker chưa cấu hình → tạm ẩn thẻ Nhắc học (trả chuỗi rỗng)
-  const userNoWorker = makeEnv({ adminMode: false, workerReady: false, bossSoon: true });
-  assert.equal(userNoWorker.sectionHTML(), '', 'User thường không thấy thẻ Nhắc học khi chưa cấu hình Worker');
+  const userNoWorker = makeEnv({ adminMode: false, workerReady: true, bossSoon: true });
+  assert.equal(userNoWorker.sectionHTML(), '', 'Tính năng đang thử ở Admin: user thường không thấy, kể cả khi đã gắn Worker');
 
   // 2) User thường khi Worker đã sẵn sàng nhưng Boss đang COMING_SOON → hiện thẻ Nhắc học nhưng ẩn mục Đấu Boss
-  const userWithWorker = makeEnv({ adminMode: false, workerReady: true, bossSoon: true, streak: 6 });
+  const userWithWorker = makeEnv({ adminMode: false, tester: true, workerReady: true, bossSoon: true, streak: 6 });
   const userHtml = userWithWorker.sectionHTML();
   assert.ok(userHtml.includes('Nhắc học hằng ngày'));
   assert.ok(!userHtml.includes('bossRemind'), 'User thường không được thấy công tắc bossRemind khi Boss chưa public');
@@ -210,4 +210,62 @@ test('Cài đặt thông báo: tạm ẩn với User thường khi chưa gắn W
   const adminHtml = adminClient.sectionHTML();
   assert.ok(adminHtml.includes('bossRemind'), 'Admin Sandbox phải vẫn thấy công tắc bossRemind để test');
   assert.ok(adminHtml.includes('Đấu Boss'), 'Admin Sandbox phải vẫn thấy mô tả Đấu Boss');
+});
+
+test('mỗi thông báo do 1 nhân vật khác nhau gửi: tên ở tiêu đề, mặt nhân vật ở icon, đổi theo ngày', () => {
+  const seen = new Set();
+  for (let d = 1; d <= 9; d++) {
+    const dayKey = '2026-12-0' + d;
+    const today = SCENARIOS.map(sc => N.pickCrew(sc, dayKey));
+    assert.equal(new Set(today).size, SCENARIOS.length, 'trong 1 ngày không trùng nhân vật');
+    seen.add(N.pickCrew('NOTI_01', dayKey));
+  }
+  assert.equal(seen.size, 9, '9 ngày đủ 9 nhân vật cho cùng 1 kịch bản');
+  const m = N.buildNotification('NOTI_01', { crewId: 'zoro' });
+  assert.ok(m.title.startsWith('Zoro'));
+  assert.equal(m.icon, 'img/crew/zoro.webp');
+  assert.ok(require('fs').existsSync(require('path').join(__dirname, '../public', m.icon)));
+});
+
+test('cả ngày chưa học và có Boss: đúng 3 thông báo, 3 nhân vật, không phụ thuộc nhân vật đang chọn', () => {
+  const st = baseState({ crewId: 'luffy' }), got = [];
+  for (let i = 0; i < 96; i++) {
+    const r = N.evaluateSchedule(st, { dayKey: '2026-12-24', hour: i >> 2, minute: (i % 4) * 15, bossName: 'Buggy' });
+    if (r.fire) { st.sent[r.scenario] = r.sentMark; got.push(r); }
+  }
+  assert.deepEqual(got.map(r => r.scenario), ['NOTI_03', 'NOTI_01', 'NOTI_02']);
+  assert.equal(new Set(got.map(r => r.notification.icon)).size, 3);
+});
+
+test('nghỉ lâu rồi mới bật nhắc học: tính ngày nghỉ từ hôm bật, không bị tạm biệt ngay', () => {
+  for (const last of ['2026-12-14', '2026-12-19']) {
+    const r = N.evaluateSchedule(baseState({ lastStudiedDay: last, subscribedDay: '2026-12-24', streak: 0 }), { dayKey: '2026-12-24', hour: 20, minute: 0 });
+    assert.equal(r.scenario, 'NOTI_01', last);
+  }
+});
+
+test('Worker nhắc đúng Boss thật sự ra trận (Boss chưa đủ ảnh → Buggy)', async () => {
+  const fs = require('fs'), path = require('path'), os = require('os'), { pathToFileURL } = require('url');
+  const lib = n => pathToFileURL(path.join(__dirname, '../public/js/lib', n)).href;
+  const src = fs.readFileSync(path.join(__dirname, '../worker/src/index.js'), 'utf8')
+    .replace(/import \{ buildPushPayload \}.*/, 'const buildPushPayload = async m => ({ body: m.data });')
+    .replace(/'\.\.\/\.\.\/public\/js\/lib\/([\w-]+\.js)'/g, (_, n) => JSON.stringify(lib(n)));
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'n3-worker-')), 'w.mjs');
+  fs.writeFileSync(file, src);
+  const worker = (await import(pathToFileURL(file).href)).default;
+  const rec = { subscription: { endpoint: 'https://push.example/1' }, state: baseState({ tzOffsetMin: 420 }) };
+  const env = { SUBS: { list: async () => ({ list_complete: true, keys: [{ name: 'sub:1' }] }), get: async () => JSON.stringify(rec), put: async () => {}, delete: async () => {} } };
+  const old = global.fetch, sent = [];
+  global.fetch = async (_, o) => { sent.push(JSON.parse(o.body)); return new Response(null, { status: 201 }); };
+  try { await worker.scheduled({ scheduledTime: Date.UTC(2026, 11, 24, 12, 30) }, env); } finally { global.fetch = old; }
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].scenario, 'NOTI_03');
+  assert.ok(sent[0].body.includes('Buggy') && !sent[0].body.includes('Caesar'), sent[0].body);
+});
+
+test('docs/kich-ban-thong-bao.xlsx khớp lời thoại trong code', () => {
+  const X = require('xlsx'), path = require('path');
+  const wb = X.readFile(path.join(__dirname, '../docs/kich-ban-thong-bao.xlsx'));
+  const rows = X.utils.sheet_to_json(wb.Sheets.Thoai_9_Nhan_Vat, { header: 1 });
+  for (const r of rows.slice(1)) SCENARIOS.forEach((sc, i) => assert.equal(r[3 + i], N.CREW_LINES[r[1]][sc], r[1] + '/' + sc));
 });

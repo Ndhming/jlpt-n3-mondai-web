@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * Script nạp & kiểm tra bộ ảnh WebP mới (Stage 2, Item Level Up, Skill, NPC, Boss Hurt/KO, VFX, Arena, Banner Wano).
+ * Script nạp & kiểm tra bộ ảnh WebP mới (Stage 2, Item Level Up, NPC, Boss Hurt/KO, VFX, Arena, Banner Wano).
  * Cách dùng:
  *   1. Thả các file ảnh (.png / .webp) vào đúng thư mục con trong `tai-nguyen/ai-gen-onepiece/pack-v3/`
- *      (crew-s2/, items/, skills/, npc/, boss/, vfx/, arena/, skins/wano/)
+ *      (crew-s2/, items/, npc/, boss/, vfx/, arena/, skins/wano/)
  *   2. Chạy: `node scripts/import-assets.js`
  * Script sẽ tự nén PNG → WebP (nếu máy có `sharp`) hoặc copy `.webp` thẳng sang `public/img/...` và báo cáo ảnh còn thiếu.
  */
@@ -22,7 +22,6 @@ const BOSSES = ['buggy', 'crocodile', 'enel', 'caesar', 'doflamingo', 'bigmom', 
 const EXPECTED = [
   ...CREW.map(id => `crew-s2/${id}.webp`),
   ...CREW.map(id => `items/${id}.webp`),
-  ...CREW.map(id => `skills/${id}.webp`),
   ...CREW.map(id => `vfx/atk-${id}.webp`),
   ...CREW.map(id => `skins/wano/${id}.webp`),
   ...NPCS.map(id => `npc/${id}.webp`),

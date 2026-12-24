@@ -56,7 +56,7 @@
     if (p.endAt) return Math.max(0, Math.round((p.endAt - Date.now()) / 1000));
     return p.left != null ? p.left : pomoLen(p.mode);
   }
-  const running = () => !!pomo().endAt;
+  const running = () => !!(Store.local && pomo().endAt); // trang tải chậm: đồng hồ có thể chạy trước Store.init
   const pomoToday = () => P.dayTotals(B(), U.dayKey()).pc;
   const clockText = s => U.pad2(Math.floor(s / 60)) + ':' + U.pad2(s % 60);
 
@@ -96,6 +96,7 @@
     chime();
     if (wasFocus) {
       App.addDaily('pc', 1);
+      App.markStudyDone({ kind: 'pomo', completed: true });
       App.addDaily('pm', s.settings.focusMin);
       App.addDaily('fert', E.POMO_FERT_GAIN);
       // Cân bằng EXP lần 2: 1 phiên = 20 EXP; nội tại Sanji cộng điểm Cây của phiên

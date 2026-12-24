@@ -24,14 +24,19 @@ const check = (ok, label) => { const pass = ok === true; console.log((pass ? 'OK
     await evalJs('N3App.navigate("settings")');
     await sleep(140);
 
+    check(await evalJs('!document.getElementById("widgetSection") && !document.getElementById("notifySection")'), 'User thường: không thấy Widget và Nhắc học (đang thử ở Admin)');
+    await evalJs('N3Progress.addDaily(N3Store.bundle, N3Store.dev, N3Util.dayKey(), "sec", 1900); N3Store.local.widgetPromptSeen = false;');
+    check(await evalJs('N3WidgetClient.checkMilestonePrompt() === false'), 'User thường: đạt mốc 30 phút cũng không hiện lời mời Widget');
+    await evalJs('N3Store.local.tester = true; N3App.render()'); // máy đã từng mở Admin
+    await sleep(120);
     check(await evalJs('!!document.getElementById("widgetSection") && document.getElementById("widgetSection").innerText.includes("Widget iPhone")'), 'Trang Cài đặt hiển thị mục 📱 Widget iPhone');
-    check(await evalJs('!document.getElementById("notifySection")'), 'User thường: tạm ẩn mục Nhắc học khi chưa cấu hình Worker');
+    check(await evalJs('!!document.getElementById("notifySection")'), 'Máy thử: thấy mục Nhắc học');
     check(await evalJs('document.getElementById("widgetSection").innerText.includes("Chưa kết nối")'), 'Trạng thái ban đầu là Chưa kết nối');
 
     // Test Tutorial 4 bước + Xem thử Widget sống (từ trang Cài đặt)
     await click('[data-action="widget-tut-open"]');
     await sleep(120);
-    check(await evalJs('document.getElementById("widgetTutDialog").open === true && document.getElementById("widgetTutDialog").innerText.includes("Run Script")'), 'Popup Tutorial 4 bước mở đúng kèm cảnh báo Run Script');
+    check(await evalJs('document.getElementById("widgetTutDialog").open === true && document.getElementById("widgetTutDialog").innerText.includes("Run Script")'), 'Hướng dẫn cài mở đúng kèm cảnh báo Run Script');
     await click('[data-action="widget-preview-open"]');
     await sleep(120);
     check(await evalJs('document.getElementById("widgetPreviewDialog").open === true && !!document.querySelector(".wp-shell")'), 'Popup Xem thử Widget sống mở thành công');
@@ -47,7 +52,7 @@ const check = (ok, label) => { const pass = ok === true; console.log((pass ? 'OK
     check(await evalJs('document.querySelector(".wp-fc.is-back") !== null'), 'Xem thử Widget Tab 3 bấm lật Flashcard tại chỗ');
     await click('[data-action="wp-mode"][data-wmode="stack"]');
     await sleep(80);
-    check(await evalJs('!document.querySelector(".wp-tabbar") && !!document.querySelector(".wp-stack-dots")'), 'Xem thử Widget chuyển sang Option 3 Smart Stack ẩn thanh Tab');
+    check(await evalJs('!document.querySelector(".wp-tabbar") && !!document.querySelector(".wp-stack-dots")'), 'Xem thử Widget chuyển sang ngăn xếp ẩn thanh Tab');
     await click('[data-action="widget-preview-close"]');
     await sleep(80);
 
@@ -91,10 +96,10 @@ const check = (ok, label) => { const pass = ok === true; console.log((pass ? 'OK
         hasToken: code.includes(${JSON.stringify(tok1)}),
         hasDynamic: code.includes("Color.dynamic"),
         hasParam: code.includes("widgetParameter"),
-        hasBtn: code.includes("addButton")
+        hasBtn: code.includes("box.setAction(") && !code.includes("box.addButton(")
       };
     })()`);
-    check(scriptCheck.syntaxOk && scriptCheck.hasToken && scriptCheck.hasDynamic && scriptCheck.hasParam && scriptCheck.hasBtn, 'File Scriptable sinh ra đúng cú pháp, có token, Sáng/Tối, Option 1 & 3');
+    check(scriptCheck.syntaxOk && scriptCheck.hasToken && scriptCheck.hasDynamic && scriptCheck.hasParam && scriptCheck.hasBtn, 'File Scriptable sinh ra đúng cú pháp, có token, Sáng/Tối, 3 tab & ngăn xếp');
 
     // Đổi mã mới -> token thay đổi
     await click('[data-action="widget-regen"]');
@@ -152,7 +157,7 @@ const check = (ok, label) => { const pass = ok === true; console.log((pass ? 'OK
     const blocked = await evalJs('N3Cloud.syncWidgetSnapshot(N3Widget.generateToken(), { v: 1 })');
     check(blocked && blocked.ok === false && blocked.skipped === true, 'Admin Sandbox chặn tuyệt đối ghi Firestore widget_snapshots thật');
 
-    const badLogs = logs.filter(l => !l.includes('skills/luffy.webp'));
+    const badLogs = logs;
     check(badLogs.length === 0, 'Không có lỗi JS console (' + badLogs.length + ')');
     if (badLogs.length) console.log(badLogs.join('\n'));
   } finally {

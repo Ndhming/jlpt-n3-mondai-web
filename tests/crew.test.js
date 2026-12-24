@@ -30,7 +30,7 @@ test('Hệ thống 2 Stage: Stage 1 (+0%) → Stage 2 (+10%), yêu cầu 60 câu
   assert.equal(C.crewImage('luffy', 1), 'img/crew/luffy.webp');
   assert.equal(C.crewImage('luffy', 2), 'img/crew-s2/luffy.webp');
   assert.equal(C.crewImage('luffy', 2, 'wano_luffy'), 'img/skins/wano/luffy.webp');
-  assert.equal(C.skillImage('zoro'), 'img/skills/zoro.webp');
+  assert.equal(C.skillImage, undefined, 'đã bỏ banner tuyệt chiêu khi làm bài (24/12/2026)');
   assert.equal(C.itemImage('nami'), 'img/items/nami.webp');
 });
 

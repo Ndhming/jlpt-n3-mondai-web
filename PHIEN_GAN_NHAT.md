@@ -4,7 +4,7 @@
 > "Nhật ký phiên bản" (giữ bản cũ), cập nhật "Việc còn mở". Chi tiết: `CHANGELOG.md`, `git log`.
 
 ## Trạng thái hiện tại
-- **Bản trên web:** sw **v103**, deploy 24/12/2026 (`npm test` 246/246 đạt; gồm Web Push Noti đã vá 4 lỗi logic + tạm ẩn với user thường tới khi gắn Cloudflare Worker, và tính năng Widget iPhone Scriptable 1.8+ kèm Popup mời mốc 30p/20 câu, Tutorial 4 bước, Xem thử sống & `firestore.rules` `widget_snapshots`). Đấu Boss / Xếp hạng vẫn khoá với người dùng thường.
+- **Bản trên web:** sw **v104**, deploy 24/12/2026 (`npm test` 263/263 đạt): Widget + Nhắc học chỉ hiện ở Admin, sửa widget, luật "đã học" 4 mốc, 9 nhân vật thay phiên nhắc. Chi tiết `CHANGELOG.md`. Nhắc học chưa chạy thật: chưa tạo Cloudflare Worker (KV id và `notify-config.js` còn trống). Đấu Boss / Xếp hạng vẫn khoá với người dùng thường.
 - **Bản trên web cũ (2.5.4+, sw v25, schema 3):** bộ ảnh One Piece × Chiikawa, SFX/FX GPU-only, Avatar Mũ Rơm, 6 hòn đảo nổi tràn viền, Sunny trên nhãn vị trí, Gomu Gomu đậm cho Pomodoro, Mũ Rơm Lv≥3, tối ưu PC/Android/iOS/iPadOS.
 - **Kho ảnh Google Drive (BẮT BUỘC scan trước khi hỏi/gen element — đã rà soát 22/12/2026, toàn bộ HTTP 200 OK):**
   - Kho tổng **`AI Gen (Onepiece APP)`** = `https://drive.google.com/drive/folders/1yQzkRsYruDQgQ8roZuICrC5-9TGYzxQd` (4 nhánh gốc):
@@ -20,8 +20,7 @@
 - **Test (22/12/2026, chạy trên Chrome):** `npm test` 214/214; e2e 13 bộ (thêm `back.js`, `lazy.js`): 10 bộ đạt hết; smoke / path đạt mọi mục nhưng báo lỗi vì `img/skills/luffy.webp` 404; admin trượt 2 mục "1-Hit K.O." và "BXH giả lập ≥ 5 đối thủ". Cả ba đều có từ trước.
 - **Test sau khi dọn dự án (22/12/2026, Edge headless):** `npm test` 228/228; e2e 15 bộ: 12 bộ đạt hết; smoke / path đạt mọi mục nhưng báo lỗi vì `img/skills/luffy.webp` 404; admin trượt 2 mục như trên. Không có lỗi mới.
 - **Lỗi có sẵn, chưa sửa (ghi 22/12/2026):**
-  - `pages/pomo.js:11` đôi khi báo "reading 'pomo'" của null khi trang tải chậm (đồng hồ chạy trước `Store.init`).
-  - `img/skills/*` và `img/crew-s2/*` chưa có file (404).
+  - `img/crew-s2/*` chưa có file (404). (`img/skills/*` không cần nữa: đã bỏ banner tuyệt chiêu khi làm bài 24/12/2026.)
   - Tải lại giữa bài làm Booster về lại 2 lượt.
   - e2e không tắt hẳn Edge headless khi xong (`proc.kill()` không đủ) → Edge sót lại ngốn CPU và giữ cổng debug.
   - `v2.js` mục "Ở trang chủ → không cộng giờ học" có lúc trượt khi máy bận (chạy lại thì đạt).
@@ -33,6 +32,7 @@
 ## Đang sửa dở (chat nào sửa phần nào)
 | Chat | Ngày | File / phần | Trạng thái |
 |---|---|---|---|
+| Claude Opus 5.6 | 24/12/2026 | Sửa Widget + Nhắc học theo góp ý (v104): `lib/widget.js`, `core/widget-client.js`, `lib/notify.js`, `core/notify.js`, `lib/progress.js` (`done`, `doneFrom`), `store.js` (`canPreview`), `worker/`, Excel kịch bản, skill | xong, chưa commit, chờ deploy |
 | Gemini 4 Neon | 25/11/2026 | `public/css/app.css` (giao diện điện thoại: header ≤490px, ô nhập 16px, hero, nút Pomodoro nổi, vùng bấm checkbox, ẩn `.kbd-hint` trên cảm ứng), `public/js/app.js` (bọc dòng phím tắt trong `.kbd-hint`) | xong (bản 1.6.2), Claude commit hộ, đã deploy |
 | Claude Opus 5.5 | 25/11/2026 | P3 (bản 1.7): `public/js/lib/stroke-match.js`, `public/js/strokes.js` (viết lại), `public/css/app.css` (khối "Tự viết Kanji"), `public/index.html` (hộp thoại 2 tab), `public/js/app.js` (lối vào ✍️, nền hộp thoại), `public/js/store.js` (writeHint), `public/js/lib/progress.js` (daily.w), `public/sw.js` v7, `tests/`, `scripts/tai-kanjivg-fixture.js`, `package.json` (e2e) | xong, đã deploy 25/11/2026 |
 | Claude Opus 5.5 | 25/11/2026 | 1.7.1: `public/css/app.css` (khối Tự viết), `public/js/strokes.js`, `public/sw.js` v8, `tests/e2e/viet.js` | xong, đã deploy 25/11/2026 |

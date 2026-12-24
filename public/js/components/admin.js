@@ -298,6 +298,10 @@
           <select id="admNotiScenario" class="admin-select">
             ${(root.N3Notify ? root.N3Notify.SCENARIOS : []).map(s => `<option value="${s.id}">${s.id} — ${esc(s.name)}</option>`).join('')}
           </select>
+          <select id="admNotiCrew" class="admin-select" aria-label="Nhân vật gửi">
+            <option value="">Nhân vật: xoay vòng theo ngày</option>
+            ${Object.entries(root.N3Notify ? root.N3Notify.CREW_TITLES : {}).map(([id, t]) => `<option value="${id}">${esc(t)}</option>`).join('')}
+          </select>
           <button class="btn primary" data-action="admin-noti-local">🔔 Bắn thử 0s</button>
         </div>
         <div class="admin-grid">
@@ -412,6 +416,8 @@
         </div>
       </div>`;
   }
+
+  const notiCrew = () => { const el = document.getElementById('admNotiCrew'); return el ? el.value : ''; };
 
   function openPanel(tab) {
     if (!Store.adminMode) { openPasscodeModal(); return; }
@@ -740,12 +746,12 @@
     'admin-noti-local': () => {
       const sel = document.getElementById('admNotiScenario');
       const sc = sel ? sel.value : 'NOTI_01';
-      if (root.N3NotifyClient) root.N3NotifyClient.sendLocalTest(sc);
+      if (root.N3NotifyClient) root.N3NotifyClient.sendLocalTest(sc, notiCrew() ? { crewId: notiCrew() } : {});
     },
     'admin-noti-worker': () => {
       const sel = document.getElementById('admNotiScenario');
       const sc = sel ? sel.value : 'NOTI_01';
-      if (root.N3NotifyClient) root.N3NotifyClient.sendDelayedWorkerTest(sc, 15);
+      if (root.N3NotifyClient) root.N3NotifyClient.sendDelayedWorkerTest(sc, 15, notiCrew());
     },
     'admin-noti-cron': () => {
       if (!root.N3Notify || !root.N3NotifyClient) return;
@@ -757,7 +763,7 @@
       const minute = (sc === 'NOTI_03' || sc === 'NOTI_02') ? 30 : simState.minute;
       const res = root.N3Notify.evaluateSchedule(simState, { dayKey: today(), hour, minute, bossName: snap.bossName });
       App.toast(res.fire
-        ? `✅ CRON BẮN ${res.scenario}: "${res.notification.title}"`
+        ? `✅ CRON BẮN ${res.scenario} · ${res.notification.title}: ${res.notification.body}`
         : `⏭️ CRON BỎ QUA (${res.reason}) · lastStudied=${snap.lastStudiedDay || 'chưa có'}`);
     },
     'admin-noti-prompt': () => {

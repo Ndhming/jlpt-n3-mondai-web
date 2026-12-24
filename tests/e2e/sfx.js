@@ -49,7 +49,8 @@ const check = (ok, label, detail) => {
     await click('#next');
     const mile = await evalJs('[2,3,4,5,6,7,8,9,10].find(n => N3Crew.comboMilestone(n) > 0)');
     await evalJs(`N3App.session.run = ${mile} - 1; "ok"`); await reset(); await answer(true);
-    check(JSON.stringify(await names()) === '["bossUlt"]', 'Mốc Combo: chỉ có tiếng tuyệt chiêu', await names());
+    check(JSON.stringify(await names()) === '["bossUlt"]', 'Mốc Combo: chỉ có tiếng thưởng', await names());
+    check(await evalJs('!document.querySelector(".quiz-ult-banner") && !document.body.innerText.includes("TUYỆT CHIÊU") && document.body.innerText.includes("EXP khi nộp bài")'), 'Mốc Combo: không có banner tuyệt chiêu, vẫn báo thưởng EXP');
 
     // ── Pomodoro ──
     await evalJs('N3App.navigate("home"); "ok"'); await reset();

@@ -56,6 +56,7 @@
       flashAlbum: typeof local.flashAlbum === 'string' ? local.flashAlbum : '',    // album đang xem ở Rương flashcard, '' = Tất cả (bản 2.4)
       pathSteps: local.pathSteps && typeof local.pathSteps === 'object' && !Array.isArray(local.pathSteps) ? local.pathSteps : {}, // bước đã xong của chặng (2.3)
       notify: local.notify && typeof local.notify === 'object' && !Array.isArray(local.notify) ? local.notify : null, // cấu hình & trạng thái nhắc học Web Push
+      tester: !!local.tester, // máy từng mở được Admin → thấy tính năng đang thử cả ở chế độ thường (dữ liệu thật)
       widgetPromptSeen: !!local.widgetPromptSeen // đã hiện lời mời khám phá Widget iPhone 1 lần chưa
     };
     // Bản 1.6–1.7: 2 cài đặt này nằm ở n3mondai-local → giữ nguyên trong file, chỉ đọc để chuyển
@@ -64,6 +65,8 @@
     if (oldPrefs.writeHint !== undefined) store.local.writeHint = oldPrefs.writeHint;
     store.dev = store.local.dev;
     store.adminMode = detectAdminMode();
+    if (store.adminMode) store.local.tester = true;
+    else if (/[?&]admin=0(&|$)/.test(root.location ? root.location.search : '')) store.local.tester = false; // ?admin=0: xem lại như user thường
 
     const raw = read(activeKey());
     store.adminFresh = store.adminMode && !raw;
@@ -94,6 +97,7 @@
         if (JSON.stringify(bundle) !== before) store.imported.push(key);
       } catch { /* bỏ qua dữ liệu cũ hỏng */ }
     }
+    if (!store.readOnly) P.ensureDoneRule(bundle, U.dayKey());
     store.bundle = bundle;
     saveNow();
     saveLocal();
@@ -129,6 +133,7 @@
   /** Thay toàn bộ bundle (sau khi gộp với đám mây / file sao lưu) */
   function replace(bundle, source) {
     store.bundle = P.normalize(bundle);
+    P.ensureDoneRule(store.bundle, U.dayKey());
     saveSoon.flush();
     listeners.forEach(fn => fn(source || 'external'));
   }
@@ -140,6 +145,8 @@
 
   root.N3Store = Object.assign(store, {
     KEY, LOCAL_KEY, LEGACY, init, changed, replace, saveNow, saveLocal, flush, setAdminMode,
+    /** Tính năng mới đang thử: chỉ Admin (hoặc máy đã từng mở Admin) mới thấy */
+    canPreview: () => store.adminMode || !!(store.local && store.local.tester),
     subscribe: fn => listeners.push(fn)
   });
 })(typeof window !== 'undefined' ? window : globalThis);

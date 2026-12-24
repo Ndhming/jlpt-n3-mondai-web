@@ -335,7 +335,7 @@
           <span class="kicker">SLOT 1 · NHÂN VẬT CHÍNH</span>
           <h2>${esc(act.name)} <small class="muted">· ${esc(act.title)}</small></h2>
           <p class="small"><b>Nội tại:</b> ${esc(act.passiveDesc)} (<b>${esc(C.passiveText(act, actStage))}</b>) · <b>Sát thương nền:</b> +${actStage >= 2 ? 10 : 0}%</p>
-          <p class="small muted"><b>Tuyệt chiêu Nộ:</b> ${esc(act.skillName)} — Làm bài: Combo ×5 / ×10 / ×15 (+1 / +2 / +3 EXP khi nộp bài) · Đấu Boss: ×3…×15 (+35% sát thương)</p>
+          <p class="small muted"><b>Thưởng Combo khi làm bài:</b> đúng liên tiếp ×5 / ×10 / ×15 (+1 / +2 / +3 EXP khi nộp bài) · <b>Đấu Boss:</b> ${esc(act.skillName)}, Combo ×3…×15 (+35% sát thương)</p>
           ${evo.maxed ? `<div class="crew-maxed">✨ Đã đạt cấp Tiến hóa tối đa (Stage 2 · Sau Timeskip)</div>` : `<div class="crew-evo-box">
             <div class="crew-evo-reqs">
               <span class="${evo.hasQuestions ? 'ok' : ''}">${A.uiIcon('quill')} ${evo.questions}/${evo.needQuestions} câu</span>
@@ -712,7 +712,7 @@
         </div>
         <div class="crew-det-grid">
           <div class="crew-det-cell"><small class="muted">Nội tại vai trò</small><b>${C.passiveLabel(c, 1)} → ${C.passiveLabel(c, 2)}</b><span>${esc(c.passiveDesc)}. Chỉ có tác dụng ở <b>${esc(C.FEATURE_LABEL[c.when] || '')}</b>.</span></div>
-          <div class="crew-det-cell"><small class="muted">Tuyệt chiêu Nộ</small><b>⚡ ${esc(c.skillName)}</b><span>Làm bài: Combo ×5 / ×10 / ×15 (+1 / +2 / +3 EXP khi nộp bài) · Đấu Boss: ×3…×15 (+35% sát thương).</span></div>
+          <div class="crew-det-cell"><small class="muted">Tuyệt chiêu Đấu Boss</small><b>⚡ ${esc(c.skillName)}</b><span>Đấu Boss: Combo ×3…×15 (+35% sát thương). Làm bài: thưởng Combo ×5 / ×10 / ×15 (+1 / +2 / +3 EXP khi nộp bài).</span></div>
           <div class="crew-det-cell"><small class="muted">Tiến hóa Stage 2 (+10%)</small><b>${imgTag(C.itemImage(c.id), `img/crew/${c.id}.webp`, c.itemName, 'gomu-ic')} ${items}/6 ${esc(c.itemName)}</b><span>Đã luyện ${used}/60 câu · Phí 500 Berry.</span></div>
           <div class="crew-det-cell"><small class="muted">Trạng thái</small><b>${owned ? (isAct ? '⭐ Đang dẫn đội' : '✅ Đã chiêu mộ') : A.uiIcon('lock') + ' Chưa mở khóa'}</b><span>${owned ? 'Sẵn sàng ra khơi!' : `Cần ${c.cost} Berry để chiêu mộ.`}</span></div>
         </div>

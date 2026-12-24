@@ -16,6 +16,7 @@ Chi tiết trong skill `n3-mondai-web-dev`, mục "Test trước, code sau".
 
 ## Quy tắc đồng bộ hàng loạt (bắt buộc)
 Khi thay đổi icon, nhãn, thành phần giao diện hoặc quy ước dùng chung, **phải quét toàn bộ dự án** (`public/index.html`, `public/js/**/*.js`, `public/css/*.css`, `public/sw.js`) và cập nhật đồng bộ ở **mọi màn hình liên quan** (Trang chủ, Làm bài, Kết quả, Hộp thoại làm tiếp, Lộ trình, Luyện tập, Kanji, Flashcard, Pomodoro, Nhật ký, Cài đặt) để tránh thiếu sót.
+- **Tính năng mới phải ở Admin trước:** mọi tính năng mới đẩy lên chỉ hiện ở **Admin** để người dùng test, user thường không thấy (mục, nút, popup mời, chấm báo). Bọc bằng `Store.canPreview()`. Chỉ mở cho mọi người khi người dùng nói rõ. Đang ở giai đoạn này: **Widget iPhone**, **Nhắc học (Web Push)**.
 - **Đồng bộ Thông báo (Web Push):** Khi thêm/bớt/sửa **Nhân vật Băng Mũ Rơm** (danh sách, giọng thoại) hoặc **Đấu Boss** (tên Boss, lịch T2→CN, khung giờ vàng, điều kiện mở khóa) → bắt buộc cập nhật đồng bộ trong `docs/kich-ban-thong-bao.xlsx` (và cấu hình/thoại Web Push khi đã triển khai).
 
 ## Chủ đề & Thẩm mỹ dự án: Chiikawa × One Piece (bắt buộc)

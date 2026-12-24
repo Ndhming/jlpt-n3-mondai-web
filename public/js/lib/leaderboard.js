@@ -52,11 +52,13 @@
   function computeStreak(bundle, date) {
     const daily = (bundle && bundle.daily) || {};
     const active = new Set();
+    const doneFrom = (bundle && bundle.game && bundle.game.doneFrom) || ''; // cùng luật với N3Progress.activeDays
     Object.keys(daily).forEach(day => {
       const devs = daily[day] || {};
       let ok = false;
       Object.values(devs).forEach(r => {
-        if ((r.a || 0) > 0 || (r.v || 0) > 0 || (r.w || 0) > 0 || (r.pc || 0) > 0 || (r.sec || 0) >= 60) ok = true;
+        if (doneFrom && day >= doneFrom) { if ((r.done || 0) > 0) ok = true; }
+        else if ((r.a || 0) > 0 || (r.v || 0) > 0 || (r.w || 0) > 0 || (r.pc || 0) > 0 || (r.sec || 0) >= 60) ok = true;
       });
       if (ok) active.add(day);
     });

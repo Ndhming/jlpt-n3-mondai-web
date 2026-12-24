@@ -90,6 +90,14 @@ Mọi lần **viết prompt gen ảnh (nhân vật, Boss, NPC, VFX, bối cảnh
 5. Tắt server nền: `Get-NetTCPConnection -LocalPort 3123 -State Listen` rồi `Stop-Process`.
 
 ## Quy tắc song hành User & Admin Sandbox (bắt buộc — người dùng quyết định 18/12/2026)
+**Ra mắt ở Admin trước (bắt buộc — người dùng quyết định 24/12/2026):** tất cả tính năng mới đẩy lên phải chỉ hiện ở Admin để test trước.
+- User thường không thấy gì: không mục, nút, popup mời hay thông báo. Bọc mọi lối vào bằng `Store.canPreview()` (đúng khi đang ở Admin Sandbox, hoặc máy đã từng mở Admin bằng mật khẩu → test được với dữ liệu thật ở chế độ thường; mở `?admin=0` để xem lại như user thường).
+- Gắn nhãn "🧪 Đang thử · chỉ Admin thấy". Có e2e chứng minh user thường không thấy.
+- Chỉ mở cho mọi người khi người dùng nói rõ. Đang ở giai đoạn này: Widget iPhone, Nhắc học (Web Push).
+- Sửa lỗi hoặc chỉnh tính năng đã mở cho mọi người thì không cần bọc.
+
+**Luật "đã học" (24/12/2026):** một ngày chỉ tính là đã học khi xong 1 bài Lộ trình, 1 bài test đủ câu, 1 phiên Boss hoặc 1 Pomodoro. Màn mới có mốc hoàn thành thì gọi `App.markStudyDone()`; chuỗi ngày, nhắc học, BXH và widget đều đọc từ `P.activeDays`. Trả lời / lật thẻ trên widget không tính.
+
 Mọi tính năng mới hoặc nâng cấp tính năng hiện có đều phải thiết kế và triển khai **song song cho cả User lẫn Admin Sandbox**:
 1. **Khi hỏi / làm rõ yêu cầu (`/grill-me`, lên kế hoạch, thiết kế):**
    - Bắt buộc hỏi rõ cả 2 góc nhìn:

@@ -45,7 +45,7 @@
   const FERT_START = 2;
   // w: số chữ Kanji tự viết xong (bản 1.7); sec: giây học thực, path: số chặng lộ trình xong (bản 2.0); sb: berry đã tiêu;
   // rb: berry kiếm từ làm lại trong ngày (soft cap 250); rc: số lần làm lại đề được thưởng; rw: số lần thi lại Wano được thưởng; idrop: số mảnh Item rơi từ bài thường
-  const DAILY_FIELDS = ['a', 'c', 'v', 'pc', 'pm', 'exp', 'berry', 'sb', 'rb', 'rc', 'rw', 'idrop', 'tree', 'fert', 'fu', 'w', 'sec', 'path', 'kg', 'fr'];
+  const DAILY_FIELDS = ['a', 'c', 'v', 'pc', 'pm', 'exp', 'berry', 'sb', 'rb', 'rc', 'rw', 'idrop', 'tree', 'fert', 'fu', 'w', 'sec', 'path', 'kg', 'fr', 'done']; // done = số mốc học đã xong (bài Lộ trình / bài test đủ câu / phiên Boss / Pomodoro)
   const WRITE_HINTS = ['mau', 'net', 'khong'];
   const DEFAULT_SETTINGS = {
     dark: false, furigana: true, voice: '', sound: true, auto: false, vibrate: false, goal: 20, focusMin: 25, breakMin: 5, autoNext: false,
@@ -82,7 +82,7 @@
   function empty() {
     return {
       schema: SCHEMA, epoch: 0, q: {}, srs: {}, sets: {}, session: null, daily: {},
-      game: { companion: ['chiikawa', 0], treeType: ['sakura', 0], trees: [], unlocks: ['sakura'], seasons: false, boss: normBoss(), rankings: normRankings(), crew: normCrew(), firstClear: normFirstClear(), widget: normWidget() },
+      game: { companion: ['chiikawa', 0], treeType: ['sakura', 0], trees: [], unlocks: ['sakura'], seasons: false, boss: normBoss(), rankings: normRankings(), crew: normCrew(), firstClear: normFirstClear(), widget: normWidget(), doneFrom: '' },
       settings: Object.assign({}, DEFAULT_SETTINGS),
       profile: { onboarded: [false, 0] }, path: {}, review: {}, games: { race: {}, match: {} }, writing: {},
       albums: {}
@@ -310,6 +310,7 @@
     new Set([...Object.keys(x.sets), ...Object.keys(y.sets)]).forEach(k => { sets[k] = Math.max(x.sets[k] || 0, y.sets[k] || 0); });
     return normFirstClear({ sets, paths: [...x.paths, ...y.paths], mondais: [...x.mondais, ...y.mondais], wano: Math.max(x.wano, y.wano) });
   }
+  const normDay = x => (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : '');
   const WIDGET_TOKEN_RE = /^w_[a-f0-9]{24,48}$/;
   const WIDGET_ALBUM_RE = /^a_[a-z0-9_]{1,40}$/;
   function normWidget(w) {
@@ -408,7 +409,7 @@
       q, srs, sets,
       session: normSession(b.session),
       daily: normDaily(b.daily),
-      game: { companion: lww(g.companion, 'chiikawa'), treeType: lww(g.treeType, 'sakura'), trees: normTrees(g.trees), unlocks: normUnlocks(g.unlocks), seasons: !!g.seasons, boss: normBoss(g.boss), rankings: normRankings(g.rankings), crew: normCrew(g.crew), firstClear: normFirstClear(g.firstClear), widget: normWidget(g.widget) },
+      game: { companion: lww(g.companion, 'chiikawa'), treeType: lww(g.treeType, 'sakura'), trees: normTrees(g.trees), unlocks: normUnlocks(g.unlocks), seasons: !!g.seasons, boss: normBoss(g.boss), rankings: normRankings(g.rankings), crew: normCrew(g.crew), firstClear: normFirstClear(g.firstClear), widget: normWidget(g.widget), doneFrom: normDay(g.doneFrom) },
       settings: U.sortedObject(settings),
       profile: normProfile(b.profile),
       path: normPath(b.path),
@@ -505,7 +506,8 @@
         rankings: mergeRankings(L.game.rankings, R.game.rankings),
         crew: mergeCrew(L.game.crew, R.game.crew),
         firstClear: mergeFirstClear(L.game.firstClear, R.game.firstClear),
-        widget: mergeWidget(L.game.widget, R.game.widget)
+        widget: mergeWidget(L.game.widget, R.game.widget),
+        doneFrom: [L.game.doneFrom, R.game.doneFrom].filter(Boolean).sort()[0] || ''
       },
       profile: normProfile({
         onboarded: mergeLww(L.profile.onboarded, R.profile.onboarded),
@@ -668,8 +670,25 @@
 
   /** Số lượt học trong ngày (câu trả lời + thẻ ôn) */
   const activity = (b, day) => { const d = dayTotals(b, day); return d.a + d.v; };
-  /** Ngày có học: có lượt (câu / thẻ), hoặc học thực ≥ 1 phút, hoặc tự viết xong chữ (bản 2.0) */
-  const activeDays = b => new Set(Object.keys(b.daily).filter(day => { const d = dayTotals(b, day); return d.a + d.v > 0 || d.sec >= 60 || d.w > 0; }));
+  /**
+   * Ngày có học (tính chuỗi ngày + nhắc học).
+   * Từ game.doneFrom trở đi: phải xong ít nhất 1 mốc (daily.done). Trước đó giữ luật cũ để không làm mất chuỗi đang có:
+   * có lượt (câu / thẻ), hoặc học thực ≥ 1 phút, hoặc tự viết xong chữ.
+   */
+  const activeDays = b => {
+    const from = normDay(b.game && b.game.doneFrom);
+    return new Set(Object.keys(b.daily).filter(day => {
+      const d = dayTotals(b, day);
+      return from && day >= from ? d.done > 0 : d.a + d.v > 0 || d.sec >= 60 || d.w > 0;
+    }));
+  };
+  /** Bật luật "xong 1 mốc mới tính" (chỉ đặt 1 lần): đã có dữ liệu → từ ngày mai, chưa có → ngay hôm nay */
+  function ensureDoneRule(b, today) {
+    if (normDay(b.game.doneFrom)) return false;
+    const [y, m, d] = today.split('-').map(Number);
+    b.game.doneFrom = Object.keys(b.daily).length ? U.dayKey(new Date(y, m - 1, d + 1).getTime()) : today;
+    return true;
+  }
 
   function qStats(b, qid) {
     const e = b.q[qid];
@@ -789,7 +808,7 @@
     SCHEMA, MIGRATIONS, TREE_GOAL, FERT_START, DEFAULT_SETTINGS, DAILY_FIELDS, WRITE_HINTS,
     empty, normalize, migrate, merge, addDaily, recordAnswer, setFlag, recordRun, setSetting, setPref, setWidgetPref, widgetPrefs, setOnboarded, onboarded, setProfileName, profileName, recordWriting, recordGame, recordPath, recordReview, REVIEW_ROUNDS,
     addCrewUsedQ, crewUsedQ, addCrewItem, spendCrewItem, crewItemsLeft,
-    totals, dayTotals, attempts, activity, activeDays, qStats, best, fromLegacy, fitSize
+    totals, dayTotals, attempts, activity, activeDays, ensureDoneRule, qStats, best, fromLegacy, fitSize
   };
   root.N3Progress = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

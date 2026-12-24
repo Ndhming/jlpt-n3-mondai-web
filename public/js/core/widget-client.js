@@ -2,7 +2,7 @@
  * Giao diện & điều phối iOS Widget (Scriptable 1.8+) phía trình duyệt — window.N3WidgetClient.
  * - Mục "📱 Widget iPhone" trong Cài đặt cho User: bật/tạo mã bí mật, chọn Album mặc định, tải/copy script.
  * - Popup mời khám phá Widget 1 lần khi user đạt mốc (≥ 30 phút học thực hoặc ≥ 20 câu đã làm).
- * - Popup Tutorial 4 bước trực quan (cảnh báo nổi bật bước Run Script + Option 1 vs Option 3).
+ * - Popup hướng dẫn cài từng bước (chạm để đổi tab, ngăn xếp để vuốt).
  * - Popup Xem thử Widget sống ngay trên web (3 Tab tương tác thật bằng dữ liệu user, thử Sáng/Tối & Stack).
  * - Khung Preview & 3 Preset test trong Admin Sandbox (luôn chặn ghi Firestore thật).
  */
@@ -112,17 +112,22 @@
     paint();
     if (Store.adminMode) {
       if (!silent && App()) App().toast('🔒 Admin Sandbox: đã tạo mã thử cục bộ (chặn ghi Firestore thật).');
-      return;
+      return { ok: false, skipped: true };
     }
-    await syncIfEnabled(!silent);
+    return syncIfEnabled(!silent);
+  }
+
+  /** Xoá bản đồng bộ trên máy chủ. true = không còn gì trên đó (hoặc đang ở chế độ thử, chưa từng ghi) */
+  async function dropSnapshot(tok) {
+    const c = Cloud();
+    if (Store.adminMode || !tok || !c || typeof c.deleteWidgetSnapshot !== 'function') return true;
+    if (c._state && c._state().simulated) return true;
+    return c.deleteWidgetSnapshot(tok);
   }
 
   async function regenerate() {
     const oldTok = prefs().token;
-    const c = Cloud();
-    if (!Store.adminMode && oldTok && c && typeof c.deleteWidgetSnapshot === 'function') {
-      c.deleteWidgetSnapshot(oldTok).catch(() => {});
-    }
+    const gone = await dropSnapshot(oldTok);
     const tok = W.generateToken();
     P.setWidgetPref(Store.bundle, 'token', tok, Date.now());
     if (App()) App().changed();
@@ -131,15 +136,17 @@
       if (App()) App().toast('🔒 Admin Sandbox: đã đổi mã thử cục bộ.');
       return;
     }
-    await syncIfEnabled(false);
-    if (App()) App().toast('🔑 Đã tạo mã Widget mới! Hãy cập nhật lại script trên iPhone nhé.');
+    const res = await syncIfEnabled(false);
+    if (App()) App().toast(!res.ok ? '⚠️ Đã đổi mã nhưng chưa đồng bộ được. Hãy bấm Đồng bộ ngay.'
+      : gone ? '🔑 Đã tạo mã mới! Hãy copy lại script vào Scriptable trên iPhone nhé.'
+        : '🔑 Đã tạo mã mới, nhưng chưa xoá được dữ liệu của mã cũ trên máy chủ.');
   }
 
   async function disable() {
-    const oldTok = prefs().token;
-    const c = Cloud();
-    if (!Store.adminMode && oldTok && c && typeof c.deleteWidgetSnapshot === 'function') {
-      c.deleteWidgetSnapshot(oldTok).catch(() => {});
+    const gone = await dropSnapshot(prefs().token);
+    if (!gone) {
+      if (App()) App().toast('⚠️ Chưa xoá được dữ liệu widget trên máy chủ. Kiểm tra mạng / đăng nhập rồi bấm Tắt lại nhé.');
+      return;
     }
     P.setWidgetPref(Store.bundle, 'token', '', Date.now());
     client.lastSyncAt = 0;
@@ -170,7 +177,7 @@
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(text);
-        if (App()) App().toast(okMsg);
+        if (okMsg && App()) App().toast(okMsg);
         return true;
       }
     } catch { /* fallback textarea */ }
@@ -183,12 +190,25 @@
       ta.select();
       document.execCommand('copy');
       ta.remove();
-      if (App()) App().toast(okMsg);
+      if (okMsg && App()) App().toast(okMsg);
       return true;
     } catch {
       if (App()) App().toast('⚠️ Không sao chép được tự động, hãy tải file .js nhé.');
       return false;
     }
+  }
+
+  function copiedMsg(res) {
+    if (Store.adminMode) return '📋 Đã copy mã THỬ (dữ liệu mẫu). Muốn dữ liệu thật: thoát Admin rồi copy lại.';
+    if (res && res.ok) return '📋 Đã copy mã kèm dữ liệu của bạn! Dán vào Scriptable trên iPhone nhé.';
+    return '⚠️ Đã copy mã nhưng dữ liệu chưa lên máy chủ. Hãy đăng nhập Google rồi bấm Đồng bộ ngay.';
+  }
+
+  /** Copy ngay lúc bấm (Safari chặn copy nếu chờ mạng trước), rồi mới báo kết quả đồng bộ */
+  async function copyThenSync(syncing) {
+    const ok = await copyText(scriptText(), '');
+    const res = await syncing;
+    if (ok && App()) App().toast(copiedMsg(res));
   }
 
   function downloadScript() {
@@ -261,7 +281,7 @@
         </div>
         <div class="wm-actions">
           <button class="btn ghost" type="button" data-action="widget-invite-later">Để sau nhé</button>
-          <button class="btn primary" type="button" data-action="widget-invite-open-tut">✨ Xem cách cài (4 bước)</button>
+          <button class="btn primary" type="button" data-action="widget-invite-open-tut">✨ Xem cách cài</button>
         </div>
       </div>`;
     if (!force) markInviteSeen();
@@ -270,7 +290,7 @@
   }
 
   function checkMilestonePrompt() {
-    if (Store.adminMode) return false;
+    if (Store.adminMode || !Store.canPreview()) return false; // đang thử: chưa mời user thường
     const info = W.shouldTriggerWidgetPrompt(Store.bundle, Store.local);
     if (!info.show) return false;
     setTimeout(() => {
@@ -283,41 +303,40 @@
   // ---------------------------------------------------------------------------
   // Popup 2: Tutorial 4 bước cài Widget trực quan (cảnh báo Run Script)
   // ---------------------------------------------------------------------------
+  const TUT_STEPS = [
+    ['Cài Scriptable', 'Mở App Store, tải <b>Scriptable</b> (miễn phí). Cần bản <b>1.8 trở lên</b> và iPhone chạy <b>iOS 17 trở lên</b>. Đã cài từ trước thì bấm Cập nhật.'],
+    ['Copy mã', 'Trên iPhone, mở web này bằng Safari, đăng nhập Google rồi bấm nút <b>Bật &amp; Copy mã</b> ở cuối bảng này.'],
+    ['Dán mã vào Scriptable', 'Mở Scriptable, bấm <b>+</b> ở góc trên bên phải, chạm giữ vào vùng trống rồi chọn <b>Dán</b>. Chạm tên ở trên cùng, đổi thành <b>Hải Trình N3</b>, bấm <b>Done</b>. Nếu đã cài bản cũ: mở đúng script cũ, xoá hết chữ rồi dán mã mới vào.'],
+    ['Thêm widget cỡ Lớn', 'Ra màn hình chính, chạm giữ chỗ trống tới khi các icon rung. Bấm <b>Sửa</b> (hoặc <b>+</b>) ở góc trên → <b>Thêm tiện ích</b> → tìm <b>Scriptable</b> → vuốt tới cỡ <b>Lớn</b> → <b>Thêm tiện ích</b>.'],
+    ['⚠️ Chỉnh widget (đừng bỏ qua)', 'Chạm giữ widget → <b>Sửa tiện ích</b>:<br>• <b>Script</b>: chọn <b>Hải Trình N3</b><br>• <b>When Interacting</b>: chọn <b>Run Script</b><br>• <b>Parameter</b>: để trống<br>Bấm ra ngoài để lưu. Thiếu Run Script thì chạm vào widget sẽ mở app Scriptable thay vì đổi tab.']
+  ];
+  const TUT_USE = [
+    '<b>Đổi tab:</b> chạm vào chữ <b>Từ vựng</b>, <b>Câu hỏi</b> hoặc <b>Flashcard</b> ở đầu widget, rồi chờ 1–2 giây. iPhone không cho vuốt bên trong một widget.',
+    '<b>Muốn vuốt:</b> thêm 3 widget Scriptable cỡ Lớn, kéo chúng chồng lên nhau thành ngăn xếp. Chỉnh từng cái như bước 5, riêng ô Parameter điền lần lượt <code>vocab</code>, <code>quiz</code>, <code>flash</code>. Sau đó vuốt lên / xuống để đổi mặt.',
+    'Trả lời hay lật thẻ trên widget chỉ để tự ôn, không cộng vào tiến độ hay chuỗi ngày.'
+  ];
+  const TUT_FIX = [
+    '<b>Nút xanh to, chữ tab bị vỡ:</b> đang chạy mã cũ. Làm lại bước 2 và 3.',
+    '<b>Chạm là mở app Scriptable:</b> chưa chọn Run Script ở bước 5.',
+    '<b>Hiện "Dữ liệu mẫu":</b> đăng nhập Google trên web, vào Cài đặt → Widget iPhone → <b>Đồng bộ ngay</b>, rồi copy lại mã nếu mã đã đổi.'
+  ];
+
   function openTutorialPopup() {
     closeDialog('widgetInviteDialog');
     markInviteSeen();
     const dlg = ensureDialog('widgetTutDialog', 'stroke-dialog widget-modal widget-tut-dialog', 'widgetTutTitle');
     dlg.innerHTML = `
       <div class="row" style="align-items:center;gap:8px">
-        <h2 id="widgetTutTitle" style="margin:0;font-size:19px">📱 Cài Widget iPhone (4 bước gọn)</h2>
+        <h2 id="widgetTutTitle" style="margin:0;font-size:19px">📱 Cài Widget iPhone</h2>
         <button class="mode-icon" type="button" data-action="widget-tut-close" aria-label="Đóng">✕</button>
       </div>
-      <div class="wt-dots" aria-hidden="true"><span class="on">1</span><i>·</i><span>2</span><i>·</i><span>3</span><i>·</i><span>4</span></div>
       <div class="wt-steps">
-        <div class="wt-step">
-          <span class="wt-num">1</span>
-          <div><b>Tải Scriptable (miễn phí)</b><p class="small muted">Cài bản <b>1.8+</b> trên App Store (hỗ trợ iOS 17+ bấm nút ngay ngoài màn hình).</p></div>
-        </div>
-        <div class="wt-step">
-          <span class="wt-num">2</span>
-          <div><b>Bật kết nối &amp; Copy mã</b><p class="small muted">Bấm nút cam bên dưới → mở Scriptable → bấm <b>+</b> → dán toàn bộ mã và đặt tên <b>Hải Trình N3</b>.</p></div>
-        </div>
-        <div class="wt-step">
-          <span class="wt-num">3</span>
-          <div><b>Thêm Widget cỡ Lớn (4×4)</b><p class="small muted">Nhấn giữ màn hình chính iPhone → bấm <b>+</b> → chọn <b>Scriptable</b> → chọn cỡ <b>Lớn (Large)</b>.</p></div>
-        </div>
-        <div class="wt-step is-warn">
-          <span class="wt-num">4</span>
-          <div>
-            <b>⚠️ Bật Run Script (quan trọng!)</b>
-            <p class="small">Nhấn giữ widget → <b>Sửa tiện ích</b> → chọn Script <b>Hải Trình N3</b> → đặt <b>When Interacting</b> thành <b>Run Script</b> để chấm đáp án &amp; lật thẻ tại chỗ!</p>
-            <div class="wt-mode-pills">
-              <span><b>Option 1:</b> Để trống Parameter (3 Tab)</span>
-              <span><b>Option 3:</b> Điền <code>vocab</code> / <code>quiz</code> / <code>flash</code> (Stack)</span>
-            </div>
-          </div>
-        </div>
+        ${TUT_STEPS.map(([h, t], i) => `<div class="wt-step${i === 4 ? ' is-warn' : ''}"><span class="wt-num">${i + 1}</span><div><b>${h}</b><p class="small${i === 4 ? '' : ' muted'}">${t}</p></div></div>`).join('')}
       </div>
+      <h3 class="wt-sub">Dùng thế nào?</h3>
+      <ul class="wt-list small">${TUT_USE.map(t => `<li>${t}</li>`).join('')}</ul>
+      <h3 class="wt-sub">Bị lỗi?</h3>
+      <ul class="wt-list small">${TUT_FIX.map(t => `<li>${t}</li>`).join('')}</ul>
       <div class="wm-actions">
         <button class="btn" type="button" data-action="widget-preview-open">👁️ Xem thử Widget</button>
         <button class="btn primary" type="button" data-action="widget-enable-copy">🚀 Bật &amp; Copy mã ngay</button>
@@ -442,7 +461,7 @@
     const snap = buildCurrentSnapshot();
     const decks = (snap.decks && snap.decks.length) ? snap.decks : [];
     const prefIdx = decks.findIndex(d => d.id === snap.defaultAlbum);
-    if (prefIdx >= 0 && preview.deckIdx >= decks.length) preview.deckIdx = prefIdx;
+    if (prefIdx >= 0 && preview.defAlbum !== snap.defaultAlbum) Object.assign(preview, { defAlbum: snap.defaultAlbum, deckIdx: prefIdx, cardIdx: 0, flipped: false });
     const dlg = ensureDialog('widgetPreviewDialog', 'stroke-dialog widget-modal widget-preview-dialog', 'widgetPreviewTitle');
     const isStack = preview.mode === 'stack';
     const tMode = resolvePreviewTheme();
@@ -453,15 +472,15 @@
       </div>
       <div class="wp-toolbar">
         <div class="wp-seg">
-          <button type="button" class="${!isStack ? 'on' : ''}" data-action="wp-mode" data-wmode="tabs">Option 1 · 3 Tab</button>
-          <button type="button" class="${isStack ? 'on' : ''}" data-action="wp-mode" data-wmode="stack">Option 3 · Smart Stack</button>
+          <button type="button" class="${!isStack ? 'on' : ''}" data-action="wp-mode" data-wmode="tabs">1 widget · 3 tab (chạm)</button>
+          <button type="button" class="${isStack ? 'on' : ''}" data-action="wp-mode" data-wmode="stack">Ngăn xếp (vuốt)</button>
         </div>
         <button type="button" class="btn ghost" data-action="wp-theme-toggle" style="padding:5px 10px;font-size:12.5px">${tMode === 'dark' ? '🌙 Tối' : '☀️ Sáng'}</button>
       </div>
-      ${isStack ? `<div class="wp-stack-bar"><span class="small muted">↕ Mô phỏng vuốt Smart Stack:</span>${[['vocab', 'Mặt 1'], ['quiz', 'Mặt 2'], ['flash', 'Mặt 3']].map(([id, l]) => `<button type="button" class="chip-btn" data-action="wp-tab" data-wtab="${id}" aria-pressed="${preview.tab === id}">${l}</button>`).join('')}</div>` : ''}
+      ${isStack ? `<div class="wp-stack-bar"><span class="small muted">↕ Mô phỏng vuốt ngăn xếp:</span>${[['vocab', 'Mặt 1'], ['quiz', 'Mặt 2'], ['flash', 'Mặt 3']].map(([id, l]) => `<button type="button" class="chip-btn" data-action="wp-tab" data-wtab="${id}" aria-pressed="${preview.tab === id}">${l}</button>`).join('')}</div>` : ''}
       <div class="wp-stage">${renderPreviewCardHTML(snap)}</div>
       <div class="wm-actions">
-        <button class="btn" type="button" data-action="widget-tut-open">📖 Hướng dẫn 4 bước</button>
+        <button class="btn" type="button" data-action="widget-tut-open">📖 Hướng dẫn cài</button>
         <button class="btn primary" type="button" data-action="widget-enable-copy">🚀 Bật &amp; Copy mã ngay</button>
       </div>`;
     if (!dlg.open && typeof dlg.showModal === 'function') dlg.showModal();
@@ -491,6 +510,7 @@
   // Giao diện mục "📱 Widget iPhone" trong Cài đặt (User)
   // ---------------------------------------------------------------------------
   function sectionHTML() {
+    if (!Store.canPreview()) return ''; // đang thử: chỉ Admin (và máy đã từng mở Admin) thấy
     const p = prefs();
     const on = W.isValidToken(p.token);
     const snap = buildCurrentSnapshot();
@@ -516,14 +536,14 @@
     const controls = !on
       ? `<div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">
           <button class="btn primary" type="button" data-action="widget-enable">📱 Bật kết nối Widget iPhone</button>
-          <button class="btn" type="button" data-action="widget-tut-open">📖 Hướng dẫn 4 bước</button>
+          <button class="btn" type="button" data-action="widget-tut-open">📖 Hướng dẫn cài</button>
           <button class="btn ghost" type="button" data-action="widget-preview-open">👁️ Xem thử Widget</button>
         </div>`
       : `<div class="widget-token-box">
           <span class="small muted">Mã kết nối bí mật (chỉ dùng cho iPhone của bạn):</span>
           <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">
             <code id="widgetTokenCode" class="widget-code">${esc(p.token)}</code>
-            <button class="btn" type="button" data-action="widget-copy-token">📋 Copy mã</button>
+            <button class="btn" type="button" data-action="widget-copy-token">📋 Copy mã kết nối</button>
           </div>
         </div>
         <label class="row setting">
@@ -536,7 +556,7 @@
         <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">
           <button class="btn primary" type="button" data-action="widget-download">⬇️ Tải HaiTrinhN3-Widget.js</button>
           <button class="btn" type="button" data-action="widget-copy-script">📋 Copy mã Scriptable</button>
-          <button class="btn" type="button" data-action="widget-tut-open">📖 Hướng dẫn 4 bước</button>
+          <button class="btn" type="button" data-action="widget-tut-open">📖 Hướng dẫn cài</button>
           <button class="btn ghost" type="button" data-action="widget-preview-open">👁️ Xem thử Widget</button>
           <button class="btn ghost" type="button" data-action="widget-sync" ${client.syncing ? 'disabled' : ''}>${client.syncing ? '⏳ Đang đồng bộ…' : '🔄 Đồng bộ ngay'}</button>
           <button class="btn ghost" type="button" data-action="widget-regen">🔑 Đổi mã mới</button>
@@ -546,20 +566,13 @@
     return `
       <div class="row" style="align-items:center">
         <h2>📱 Widget iPhone (Scriptable)</h2>
+        <span class="chip">🧪 Đang thử · chỉ Admin thấy</span>
         ${badge}
       </div>
       <p class="muted small">Đưa <b>Từ vựng hôm nay + Nhân vật</b>, <b>Câu hỏi ôn từ lịch sử đã học</b> và <b>Flashcard lật mặt</b> ra màn hình chính iPhone (tự đổi Sáng/Tối · chạy miễn phí trên Firebase Spark).</p>
       ${syncNote}
       ${controls}
-      <details class="widget-guide small">
-        <summary>📖 Tóm tắt nhanh 4 bước cài (Option 1 &amp; Smart Stack Option 3)</summary>
-        <ol>
-          <li>Tải <b>Scriptable 1.8+</b> (miễn phí, iOS 17+) trên App Store.</li>
-          <li>Bấm <b>Copy mã Scriptable</b> (hoặc tải <code>HaiTrinhN3-Widget.js</code>) → mở Scriptable → bấm <b>+</b> → dán &amp; đặt tên <b>Hải Trình N3</b>.</li>
-          <li>Ra màn hình chính iPhone → giữ nền → <b>+</b> → chọn <b>Scriptable (Lớn 4×4)</b>.</li>
-          <li>Giữ widget → <b>Sửa tiện ích</b> → đặt <b>When Interacting = Run Script</b> (Option 1 để trống <code>Parameter</code>; Option 3 Smart Stack điền <code>vocab</code> / <code>quiz</code> / <code>flash</code>).</li>
-        </ol>
-      </details>`;
+      <p class="small muted">Đổi tab bằng cách <b>chạm</b> tên tab. iPhone không cho vuốt bên trong một widget; muốn vuốt thì xếp 3 widget thành ngăn xếp, xem phần cuối của <b>Hướng dẫn cài</b>.</p>`;
   }
 
   // ---------------------------------------------------------------------------
@@ -582,7 +595,7 @@
         </div>
         <div class="admin-grid-3" style="margin-top:8px">
           <button class="btn" data-action="admin-widget-invite">💬 Test Popup mời</button>
-          <button class="btn" data-action="admin-widget-tut">📖 Test Tutorial 4 bước</button>
+          <button class="btn" data-action="admin-widget-tut">📖 Test hướng dẫn</button>
           <button class="btn primary" data-action="admin-widget-preview">👁️ Xem thử Widget</button>
         </div>
         <div class="admin-status" style="margin:8px 0">
@@ -618,14 +631,15 @@
     Object.assign(a.handlers, {
       'widget-enable': () => enable(false),
       'widget-enable-copy': async () => {
-        await enable(true);
-        await copyText(scriptText(), '🚀 Đã bật kết nối & sao chép mã Scriptable! Dán vào Scriptable trên iPhone nhé.');
+        await copyThenSync(enable(true));
       },
       'widget-regen': () => regenerate(),
       'widget-disable': () => disable(),
       'widget-sync': () => syncIfEnabled(true),
       'widget-copy-token': () => copyText(prefs().token, '📋 Đã sao chép mã Widget bí mật!'),
-      'widget-copy-script': () => copyText(scriptText(), '📋 Đã sao chép trọn bộ mã Scriptable (HaiTrinhN3-Widget.js)!'),
+      'widget-copy-script': async () => {
+        await copyThenSync(syncIfEnabled(false));
+      },
       'widget-download': () => downloadScript(),
       'widget-invite-later': () => { markInviteSeen(); closeDialog('widgetInviteDialog'); },
       'widget-invite-open-tut': () => openTutorialPopup(),

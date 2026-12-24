@@ -69,7 +69,6 @@
     const cid = crewById(id) ? id : 'luffy';
     return `img/crew-pose/${cid}-s${Number(stage) >= 2 ? 2 : 1}.webp`;
   }
-  const skillImage = id => `img/skills/${crewById(id) ? id : 'luffy'}.webp`;
   const itemImage = id => `img/items/${crewById(id) ? id : 'luffy'}.webp`;
   const npcImage = id => `img/npc/${npcById(id) ? id : 'law'}.webp`;
 
@@ -260,7 +259,7 @@
   const api = {
     lawEliminate, shanksEliminate, shanksHint,
     MAX_STAGE, EVOLVE_REQ, CREW_ROSTER, NPC_ROSTER, BANNER_WANO,
-    crewById, npcById, npcWorksIn, npcScopeText, stageMultiplier, crewImage, crewPoseImage, skillImage, itemImage, npcImage,
+    crewById, npcById, npcWorksIn, npcScopeText, stageMultiplier, crewImage, crewPoseImage, itemImage, npcImage,
     applyPassive, passiveActive, passiveLabel, passiveText, FEATURE_LABEL, featureOf, comboMilestone, calcSessionExp, SESSION_EXP, LOW_SCORE_PCT, ACE_QUIZ_EXP, COMBO_MILESTONES, canUnlockCrew, canUnlockNpc, canEvolve, itemOrBerry, ITEM_OVERFLOW_BERRY, completedUnits, featureGates
   };
   root.N3Crew = api;

@@ -176,7 +176,7 @@
         <div class="wiz-luffy-info">
           <span class="pill">Stage 1/2 · Khởi đầu</span>
           <strong>${esc(luffy.name)} <span class="jp small muted" lang="ja">${esc(luffy.jp)}</span></strong>
-          <small class="muted">Nội tại: +10% EXP khi học Lộ trình · Tuyệt chiêu Nộ Gomu Gomu no Pistol</small>
+          <small class="muted">Nội tại: +10% EXP khi học Lộ trình</small>
         </div>
       </div>
       <p class="bubble"><b>${esc(luffy.name)}:</b> “${esc(luffy.hi)}”</p>`;

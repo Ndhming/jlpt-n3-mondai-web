@@ -34,75 +34,89 @@
     tzOffsetMin: 420 // UTC+7 mặc định
   });
 
-  // 45 câu thoại chuẩn: 9 thành viên Băng Mũ Rơm × 5 kịch bản ([title, body])
+  // Tên hiện ở tiêu đề thông báo (kiểu Duolingo: mỗi tin là 1 nhân vật nhắn cho bạn). Thứ tự này cũng là thứ tự xoay vòng.
+  const CREW_TITLES = {
+    luffy: 'Luffy 👒', zoro: 'Zoro ⚔️', nami: 'Nami 🍊', usopp: 'Usopp 🎯', sanji: 'Sanji 🍳',
+    chopper: 'Chopper 🌸', robin: 'Robin 📖', franky: 'Franky 🤖', brook: 'Brook 🎻'
+  };
+  const CREW_ORDER = Object.keys(CREW_TITLES);
+
+  // 45 câu thoại: 9 thành viên Băng Mũ Rơm × 5 kịch bản
   const CREW_LINES = {
     luffy: {
-      NOTI_01: ['⛵ Ra khơi ôn N3 thôi!', 'Shishishi! Tàu Sunny sẵn sàng rồi, làm nhanh 1 bài N3 hôm nay cùng mình nào~'],
-      NOTI_02: ['🔥 Chuỗi {streak} ngày sắp tắt!', 'Ôi không, lửa chuỗi {streak} ngày sắp tắt rồi! Vào làm vèo 1 bài giữ lửa với mình đi!'],
-      NOTI_03: ['⚔️ Boss {bossName} tới kìa!', '{bossName} đang khiêu chiến ngoài biển! Vào sân tung đòn Gomu Gomu hạ gục nó nào!'],
-      NOTI_04: ['🌊 Tàu Sunny nhớ bạn quá!', '3 ngày rồi chưa thấy bạn lên tàu! Mình để dành sẵn 1 bài siêu gọn cho bạn nè~'],
-      NOTI_05: ['⛵ Tạm cất chuông nhắc nhé!', 'Mình tạm không réo chuông nữa đâu. Khi nào rảnh lên tàu ra khơi tiếp, mình luôn đợi nhé!']
+      NOTI_01: '⛵ Shishishi! Tàu Sunny nhổ neo rồi, làm 1 bài N3 rồi đi tiếp nào!',
+      NOTI_02: '🔥 Ê, chuỗi {streak} ngày sắp tắt kìa! Vào làm 1 bài giữ lửa với mình đi!',
+      NOTI_03: '⚔️ {bossName} đang chặn đường! Vào đấm bay nó với mình nào!',
+      NOTI_04: '🍖 3 ngày không thấy bạn, mình ăn mất phần thịt của bạn rồi đó!',
+      NOTI_05: '👋 Mình thôi réo nhé. Khi nào muốn ra khơi lại thì lên tàu, mình vẫn chờ!'
     },
     zoro: {
-      NOTI_01: ['⚔️ Đến giờ rèn luyện rồi.', 'Kiếm sĩ giỏi luyện mỗi ngày. Dành 5 phút chém gọn 1 bài N3 hôm nay đi.'],
-      NOTI_02: ['🔥 Giữ vững chuỗi {streak} ngày!', 'Đừng để công sức {streak} ngày đứt đoạn. Xong nhanh 1 bài rồi nghỉ.'],
-      NOTI_03: ['⚔️ {bossName} đã lộ diện!', 'Giờ vàng Đấu Boss mở rồi. Rút kiếm vào trận thử sức với {bossName} đi.'],
-      NOTI_04: ['🌊 Đã 3 ngày chưa vung kiếm…', 'Nghỉ hơi lâu là tay dễ cứng đấy. Quay lại làm 1 bài ngắn cho nóng người nào.'],
-      NOTI_05: ['⛵ Tạm dừng nhắc nhở.', 'Ta tạm tắt chuông để ngươi nghỉ ngơi. Lúc nào sẵn sàng rèn tiếp, cứ quay lại tàu.']
+      NOTI_01: '🗡️ Đến giờ luyện rồi. 1 bài N3, không lạc đường đâu.',
+      NOTI_02: '🔥 {streak} ngày rèn luyện mà bỏ tối nay à? Làm 1 bài rồi ngủ.',
+      NOTI_03: '⚔️ {bossName} tới rồi. Rút kiếm đi, ta đánh cùng.',
+      NOTI_04: '😴 3 ngày rồi. Ta ngủ trưa còn không lâu thế.',
+      NOTI_05: '🌙 Ta không gọi nữa. Sẵn sàng thì tự quay lại luyện tiếp.'
     },
     nami: {
-      NOTI_01: ['🍊 Giờ gom Berry N3 tới rồi~', 'Này này, vào làm 1 bài N3 nhẹ nhàng lấy EXP với Berry hôm nay đi nha~'],
-      NOTI_02: ['🔥 Tiếc chuỗi {streak} ngày lắm đó!', 'Còn chút xíu nữa là hết ngày rồi! Vào làm 1 bài giữ chuỗi {streak} ngày kẻo phí~'],
-      NOTI_03: ['⚔️ Săn thưởng Boss {bossName} nào!', 'Ca tối Đấu Boss mở cửa rồi! Hạ {bossName} gom Berry thôi nào~'],
-      NOTI_04: ['🌊 3 ngày chưa thu hoạch rồi nè…', 'Hòn đảo N3 đang chờ bạn quay lại đó! Làm 1 bài ngắn lấy lại nhịp nha~'],
-      NOTI_05: ['⛵ Mình tạm cất chuông nhé~', 'Sợ làm phiền bạn nên mình tạm dừng nhắc nha. Rảnh lúc nào ghé tàu gom Berry tiếp!']
+      NOTI_01: '🍊 Tới giờ gom Berry rồi~ Xong 1 bài N3 là có phần nha!',
+      NOTI_02: '🔥 Bỏ chuỗi {streak} ngày là lỗ nặng đó! Làm 1 bài gỡ lại ngay~',
+      NOTI_03: '💰 Hạ {bossName} là có thưởng đó! Vào đánh rồi chia Berry với mình~',
+      NOTI_04: '🌊 3 ngày không có đồng Berry nào luôn… Về tàu làm 1 bài đi mà~',
+      NOTI_05: '💌 Mình ngừng nhắc nha, miễn phí đó. Rảnh thì ghé tàu chơi~'
     },
     usopp: {
-      NOTI_01: ['🎯 Thuyền trưởng Usopp triệu tập!', 'Báo cáo! Đã đến giờ chinh phục N3, vào bắn hạ 1 bài ngay nào~'],
-      NOTI_02: ['🔥 Báo động đỏ chuỗi {streak} ngày!', 'Nguy to rồi! Chuỗi {streak} ngày sắp bay màu, mau vào làm 1 bài cứu nguy!'],
-      NOTI_03: ['⚔️ Phát hiện Boss {bossName}!', '{bossName} xuất hiện ở ca tối rồi! Đứng sau mình… à nhầm, cùng mình xông lên nào!'],
-      NOTI_04: ['🌊 3 ngày rồi không thấy đồng đội…', 'Huhu thiếu bạn trên tàu buồn lắm! Ghé làm 1 bài ngắn cho vui nhà vui cửa đi~'],
-      NOTI_05: ['⛵ Tạm hạ cờ nhắc nhở nhé!', 'Mình tạm dừng bắn tin để bạn nghỉ ngơi. Khi nào quay lại đại hải trình, báo mình một tiếng nhé!']
+      NOTI_01: '🎯 Thuyền trưởng Usopp gọi! 8.000 thuyền viên đang chờ bạn làm 1 bài N3!',
+      NOTI_02: '🚨 Báo động! Chuỗi {streak} ngày sắp bay màu, mau vào làm 1 bài!',
+      NOTI_03: '⚔️ {bossName} kìa! Mình yểm trợ từ xa… thật xa. Bạn lên trước nha!',
+      NOTI_04: '🤥 3 ngày vắng bạn mà mình không buồn chút nào đâu. Thật đó…',
+      NOTI_05: '🏳️ Mình hạ cờ nhắc nhé. Quay lại thì nhớ báo thuyền trưởng Usopp!'
     },
     sanji: {
-      NOTI_01: ['🍵 Trà nóng pha sẵn rồi đây~', 'Nghỉ tay một chút, nhâm nhi ly trà rồi làm nhẹ 1 bài N3 hôm nay nhé~'],
-      NOTI_02: ['🔥 Đừng để tắt lửa chuỗi {streak} ngày!', 'Bếp lửa chuỗi {streak} ngày vẫn đang ấm, vào làm nhanh 1 bài giữ trọn vị hôm nay nhé!'],
-      NOTI_03: ['⚔️ Giờ vàng tiếp chiêu {bossName}!', 'Ca tối Đấu Boss mở rồi! Xong trận với {bossName} mình đãi món ngon liền~'],
-      NOTI_04: ['🌊 3 ngày chưa thấy ghé nhà bếp…', 'Mình vẫn để phần trà ấm cho bạn nè. Vào làm 1 bài ngắn khởi động lại nhé~'],
-      NOTI_05: ['⛵ Tạm tắt chuông để bạn nghỉ nhé.', 'Mình tạm cất chuông nhắc ở đây. Bất cứ lúc nào bạn rảnh, tàu Sunny luôn sẵn trà nóng đón bạn~']
+      NOTI_01: '🍵 Trà vừa pha xong. Làm 1 bài N3 rồi nhâm nhi nhé~',
+      NOTI_02: '🔥 Bếp lửa {streak} ngày sắp nguội rồi. Vào làm 1 bài giữ ấm nào~',
+      NOTI_03: '🍽️ {bossName} phá cửa bếp rồi! Hạ xong mình đãi cả bàn~',
+      NOTI_04: '🍲 Phần của bạn mình hâm lại 3 ngày rồi đó. Về ăn rồi làm 1 bài nhé~',
+      NOTI_05: '☕ Mình tạm cất chuông. Lúc nào bạn ghé, bếp vẫn sáng đèn~'
     },
     chopper: {
-      NOTI_01: ['🌸 Ư… đến giờ học N3 rồi nè~', 'Mình chuẩn bị sẵn bài tập rồi! Vào ôn chút xíu cùng mình nha~ ♪'],
-      NOTI_02: ['🔥 Ư… chuỗi {streak} ngày sắp tắt kìa!', 'Đừng để ngọn lửa {streak} ngày tắt mất nhé! Làm 1 bài nhỏ xíu thôi là giữ được liền~'],
-      NOTI_03: ['⚔️ Waa! Boss {bossName} tới rồi!', 'Mình hơi run nhưng có bạn là không sợ đâu! Vào Đấu Boss ca tối cùng mình nha!'],
-      NOTI_04: ['🌊 Ư… 3 ngày rồi mình nhớ bạn lắm…', 'Bạn có mệt không? Rảnh 5 phút thì ghé làm 1 bài nhẹ nhàng cùng mình nha~'],
-      NOTI_05: ['⛵ Mình tạm cất chuông đây…', 'Mình không làm phiền bạn nữa đâu nha. Khi nào khỏe và rảnh thì ghé chơi với mình nhé~ ♪']
+      NOTI_01: '🌸 Ư… tới giờ học rồi nè. Làm 1 bài N3 với mình nha~',
+      NOTI_02: '🔥 Waa, chuỗi {streak} ngày sắp tắt mất! 1 bài thôi là cứu được liền!',
+      NOTI_03: '⚔️ {bossName} tới rồi, mình run quá… Bạn vào đánh cùng mình nha!',
+      NOTI_04: '🩺 3 ngày rồi, bạn có bị ốm không? Khỏe thì ghé làm 1 bài nha…',
+      NOTI_05: '💤 Bác sĩ Chopper cho bạn nghỉ nè. Mình không nhắc nữa, khỏe rồi ghé nha~'
     },
     robin: {
-      NOTI_01: ['📖 Giờ đọc chữ Hán hôm nay tới rồi.', 'Fufufu, hôm nay có vài từ vựng N3 khá thú vị đấy. Cùng mở sách 5 phút nhé.'],
-      NOTI_02: ['🔥 Chuỗi {streak} ngày thật đáng quý.', 'Chỉ còn một chút thời gian trong ngày thôi, làm 1 bài ngắn để giữ chuỗi {streak} ngày nhé.'],
-      NOTI_03: ['⚔️ {bossName} đang chờ ở Đảo Quỷ.', 'Ca tối Đấu Boss đã mở. Cùng phân tích thật bình tĩnh và hạ {bossName} nào.'],
-      NOTI_04: ['🌊 Đã 3 ngày trôi qua rồi nhỉ…', 'Kiến thức sẽ nhớ lâu hơn khi ôn đều. Ghé qua làm nhẹ 1 bài cùng mình nhé.'],
-      NOTI_05: ['⛵ Mình tạm dừng chuông nhắc nhé.', 'Fufufu, mình sẽ để bạn yên tĩnh nghỉ ngơi. Tàu Sunny luôn mở cửa mỗi khi bạn quay lại.']
+      NOTI_01: '📖 Fufufu, trang hôm nay có vài từ thú vị. Đọc cùng mình 1 bài nhé.',
+      NOTI_02: '🔥 {streak} ngày là một trang sử đẹp. Làm 1 bài để viết tiếp tối nay nhé.',
+      NOTI_03: '⚔️ {bossName} đang đợi. Cứ bình tĩnh phân tích, chúng ta sẽ thắng.',
+      NOTI_04: '🌙 3 ngày trôi qua rồi nhỉ. Có vài từ sắp quên mất rồi đấy.',
+      NOTI_05: '🕯️ Mình để bạn yên tĩnh nhé. Sách vẫn mở ở trang bạn dừng lại.'
     },
     franky: {
-      NOTI_01: ['⭐ SUUUPER giờ học tới rồi!!', 'Nạp năng lượng vào nào! Làm 1 bài N3 thật bốc cho hôm nay đi!!'],
-      NOTI_02: ['🔥 Cứu chuỗi {streak} ngày ngay!!', 'Ngọn lửa {streak} ngày sắp hết nhiên liệu rồi! Vào làm 1 bài nạp ga SUUUPER lẹ!'],
-      NOTI_03: ['⚔️ Boss {bossName} xuất kích!!', 'Ca tối Đấu Boss mở cửa rồi! Vào cho {bossName} ăn một trận SUUUPER đã đời nào!'],
-      NOTI_04: ['🌊 3 ngày chưa nổ máy rồi đó!', 'Động cơ Sunny nhớ thuyền trưởng lắm! Vào làm 1 bài ngắn khởi động lại máy đi~'],
-      NOTI_05: ['⛵ Tạm tắt còi báo động nhé!', 'Mình tạm cho chuông nghỉ phép. Lúc nào bạn sẵn sàng bùng nổ lại, tàu Sunny luôn sẵn sàng!']
+      NOTI_01: '⭐ SUUUPER giờ học!! Nạp 1 bài N3 cho máy nóng lên nào!',
+      NOTI_02: '🔥 Động cơ {streak} ngày sắp hết cola!! Nạp 1 bài gấp!!',
+      NOTI_03: '🤖 {bossName} xuất kích!! Cho nó nếm đòn SUUUPER đi nào!',
+      NOTI_04: '🔧 Máy nằm im 3 ngày rồi! Vào làm 1 bài cho nổ máy lại nào!',
+      NOTI_05: '🛠️ Mình cho chuông đi bảo trì nhé. Quay lại là chạy SUUUPER liền!'
     },
     brook: {
-      NOTI_01: ['🎵 Yohohoho~ Đến giờ ôn N3 rồi ♪', 'Cùng ngân nga vài từ vựng N3 và làm 1 bài nhẹ nhàng hôm nay nhé~'],
-      NOTI_02: ['🔥 Giữ nhịp chuỗi {streak} ngày nào!', 'Yohohoho… chuỗi {streak} ngày sắp lỡ nhịp rồi! Vào làm nhanh 1 bài kẻo tiếc nhé ♪'],
-      NOTI_03: ['⚔️ Khúc nhạc Đấu Boss {bossName}!', 'Ca tối Đấu Boss bắt đầu rồi! Vào so tài cùng {bossName} cho rộn ràng nào~ ♪'],
-      NOTI_04: ['🌊 3 ngày rồi vắng tiếng nhạc…', 'Yohohoho, tàu Sunny hơi vắng vẻ khi thiếu bạn đó! Ghé làm 1 bài ngắn nhé~'],
-      NOTI_05: ['⛵ Tạm hạ màn chuông nhắc nhé ♪', 'Mình xin phép tạm dừng nhắc để bạn nghỉ ngơi. Hẹn gặp lại bạn trên tàu Sunny sớm nhé~']
+      NOTI_01: '🎵 Yohohoho~ Đến giờ ôn N3 rồi, làm 1 bài theo nhịp mình nhé ♪',
+      NOTI_02: '🔥 Chuỗi {streak} ngày sắp lỡ nhịp, tim mình thót lại! Mà mình làm gì có tim ♪ Vào làm 1 bài nhé!',
+      NOTI_03: '🎻 Khúc chiến đấu với {bossName} bắt đầu rồi! Vào sân cùng mình nào ♪',
+      NOTI_04: '💀 3 ngày chờ bạn, mình gầy trơ xương… À, vốn là xương mà ♪',
+      NOTI_05: '🎼 Bản nhạc nhắc nhở xin tạm hạ màn. Hẹn gặp bạn ở khúc sau nhé ♪'
     }
   };
 
   function resolveCrew(id) {
     return CREW_LINES[id] ? id : 'luffy';
+  }
+
+  /** Nhân vật gửi tin: mỗi kịch bản trong ngày 1 người khác nhau, hôm sau lại đổi (9 ngày hết 1 vòng) */
+  function pickCrew(scenarioId, dayKey) {
+    const day = Math.round((parseDayKey(dayKey) || 0) / 86400000);
+    const sc = Math.max(0, SCENARIOS.findIndex(s => s.id === scenarioId));
+    return CREW_ORDER[(day * 4 + sc) % CREW_ORDER.length];
   }
 
   function formatTemplate(str, vars) {
@@ -112,18 +126,18 @@
   function buildNotification(scenarioId, ctx) {
     const sc = SCENARIO_MAP[scenarioId] || SCENARIOS[0];
     const crewId = resolveCrew(ctx && ctx.crewId);
-    const pair = CREW_LINES[crewId][sc.id] || CREW_LINES.luffy.NOTI_01;
     const vars = {
       streak: Math.max(1, Number(ctx && ctx.streak) || 1),
       bossName: (ctx && ctx.bossName) || 'Buggy'
     };
     return {
       scenario: sc.id,
-      title: formatTemplate(pair[0], vars),
-      body: formatTemplate(pair[1], vars),
+      crewId,
+      title: CREW_TITLES[crewId],
+      body: formatTemplate(CREW_LINES[crewId][sc.id], vars),
       url: sc.url,
       tag: sc.tag,
-      icon: 'icons/icon-192.png',
+      icon: 'img/crew/' + crewId + '.webp', // iPhone bỏ qua icon này, luôn hiện icon app → tên + emoji ở tiêu đề
       badge: 'icons/favicon-64.png'
     };
   }
@@ -191,12 +205,15 @@
     const userMin = toMin(userSlot.hour, userSlot.minute);
     const sent = state.sent || {};
     const studiedToday = !!(state.lastStudiedDay && state.lastStudiedDay === dayKey);
-    const refDay = state.lastStudiedDay || state.subscribedDay || '';
+    // Nghỉ lâu rồi mới bật nhắc học → đếm ngày nghỉ từ hôm bật
+    const refDay = [state.lastStudiedDay || '', state.subscribedDay || ''].sort()[1];
     const idleDays = refDay ? daysSince(refDay, dayKey) : 0;
     const bossName = nowCtx.bossName || state.bossName || 'Buggy';
     const rawStreak = Math.max(0, Number(state.streak) || 0);
     // Nếu nghỉ >= 2 ngày không mở app thì chuỗi thực tế đã đứt về 0 → không bắn nhầm NOTI_02
-    const streak = (!studiedToday && idleDays >= 2) ? 0 : rawStreak;
+    const sinceStudy = state.lastStudiedDay ? daysSince(state.lastStudiedDay, dayKey) : idleDays;
+    const streak = (!studiedToday && sinceStudy >= 2) ? 0 : rawStreak;
+    const notify = sc => buildNotification(sc, { crewId: pickCrew(sc, dayKey), streak, bossName });
     const streakRescueOn = state.streakRescue !== false;
     const bossRemindOn = state.bossRemind !== false;
 
@@ -208,7 +225,7 @@
           scenario: 'NOTI_05',
           sentMark: refDay,
           nextPaused: true,
-          notification: buildNotification('NOTI_05', { crewId: state.crewId, streak, bossName })
+          notification: notify('NOTI_05')
         };
       }
       return { fire: false, reason: 'idle_7d_waiting_or_done' };
@@ -219,7 +236,7 @@
           fire: true,
           scenario: 'NOTI_04',
           sentMark: refDay,
-          notification: buildNotification('NOTI_04', { crewId: state.crewId, streak, bossName })
+          notification: notify('NOTI_04')
         };
       }
       return { fire: false, reason: 'idle_3d_skip_daily' };
@@ -233,7 +250,7 @@
         fire: true,
         scenario: 'NOTI_03',
         sentMark: dayKey,
-        notification: buildNotification('NOTI_03', { crewId: state.crewId, streak, bossName })
+        notification: notify('NOTI_03')
       };
     }
 
@@ -243,7 +260,7 @@
         fire: true,
         scenario: 'NOTI_02',
         sentMark: dayKey,
-        notification: buildNotification('NOTI_02', { crewId: state.crewId, streak, bossName })
+        notification: notify('NOTI_02')
       };
     }
 
@@ -266,7 +283,7 @@
       fire: true,
       scenario: 'NOTI_01',
       sentMark: dayKey,
-      notification: buildNotification('NOTI_01', { crewId: state.crewId, streak, bossName })
+      notification: notify('NOTI_01')
     };
   }
 
@@ -275,6 +292,8 @@
     SCENARIO_MAP,
     DEFAULT_PREFS,
     CREW_LINES,
+    CREW_TITLES,
+    pickCrew,
     resolveCrew,
     buildNotification,
     isValidStudyCompletion,

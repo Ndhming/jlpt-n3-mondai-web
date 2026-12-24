@@ -146,7 +146,7 @@
       ${goalSection()}
       ${root.N3Cloud ? `<section class="panel stack" id="cloudSection">${root.N3Cloud.sectionHTML()}</section>` : ''}
       ${root.N3NotifyClient && root.N3NotifyClient.sectionHTML() ? `<section class="panel stack" id="notifySection">${root.N3NotifyClient.sectionHTML()}</section>` : ''}
-      ${root.N3WidgetClient ? `<section class="panel stack" id="widgetSection">${root.N3WidgetClient.sectionHTML()}</section>` : ''}
+      ${root.N3WidgetClient && root.N3WidgetClient.sectionHTML() ? `<section class="panel stack" id="widgetSection">${root.N3WidgetClient.sectionHTML()}</section>` : ''}
       <section class="panel"><h2>Trải nghiệm</h2>
       ${[['dark', 'Giao diện tối (biển đêm)'], ['furigana', 'Furigana trên Hán tự (ẩn ở từ được hỏi cho tới khi trả lời)'], ['sound', 'Âm báo đúng/sai'], ['auto', 'Tự phát âm khi lật thẻ'], ['vibrate', 'Rung khi trả lời sai']].map(([key, label]) => `<label class="row setting">${label}<input type="checkbox" data-setting="${key}" ${s[key] ? 'checked' : ''}></label>`).join('')}
       <label class="row setting"><span>Hiện bản dịch câu đề (sau khi trả lời) <small class="muted">· đã duyệt ${H.viCount().toLocaleString('vi-VN')}/${App.db.questions.size.toLocaleString('vi-VN')} câu</small></span><input type="checkbox" data-setting="showVi" ${H.showVi() ? 'checked' : ''}></label>
