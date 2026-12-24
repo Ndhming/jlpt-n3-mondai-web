@@ -2,6 +2,9 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Sửa lỗi không thoát được Admin — 24/12/2026 (sw v106, đã lên web 24/12/2026)
+- Bấm Thoát Super Saiyan không có tác dụng: đóng bảng Admin làm `router.js` lùi 1 bước lịch sử, huỷ mất lệnh tải lại trang. Lỗi có từ khi thêm nút Back (22/12). Giờ tải lại trang luôn, không đóng bảng trước. Thêm test trong `tests/e2e/admin.js`.
+
 ## Widget giao diện mới: tab chạm + trang đầu manga — 24/12/2026 (sw v105, đã lên web 24/12/2026)
 - **Vẫn chỉ hiện ở Admin. Phải copy lại mã vào Scriptable.**
 - **Giao diện (Giang chọn, demo ở `docs/demo-widget/`):** thanh 3 tab của phương án A; tab Từ vựng là trang manga của phương án C, nền tia sáng vẽ bằng `DrawContext`, nhân vật toàn thân (`img/crew-pose`), nút ← →. Bố cục tính theo cỡ widget Lớn của từng đời iPhone.

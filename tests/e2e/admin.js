@@ -166,6 +166,23 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await sleep(150);
   check(await evalJs('N3App.session && N3App.session.finished === true && N3App.page === "results"'), 'Auto-Win hoàn thành bài 100% và chuyển sang trang Kết quả');
 
+  // 7) Thoát Admin: đóng bảng làm bộ định tuyến lùi lịch sử, từng huỷ mất lệnh tải lại trang (24/12/2026)
+  // Mở lại như web thật (địa chỉ không có ?admin=1) và bấm bằng chuột thật thì mới lặp lại được lỗi
+  await send("Page.navigate", { url: BASE + "#/" });
+  await sleep(1500);
+  await ready();
+  const tap = async sel => {
+    const p = await evalJs(`(() => { const r = document.querySelector(${JSON.stringify(sel)}); r.scrollIntoView({ block: "center" }); const b = r.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`);
+    for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: p.x, y: p.y, button: "left", clickCount: 1 });
+    await sleep(300);
+  };
+  await tap("#adminFab");
+  await tap(".admin-tab[data-tab=\"dev\"]");
+  await tap("[data-action=\"admin-exit\"]");
+  await sleep(1500);
+  await ready();
+  check(await evalJs('N3Store.adminMode === false && !document.getElementById("adminFab")'), 'Bấm Thoát Super Saiyan: trang tải lại, về tài khoản thật');
+
   check(logs.length === 0, 'Không có lỗi console/exception (' + logs.join('; ') + ')');
 
   ws.close();

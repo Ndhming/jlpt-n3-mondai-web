@@ -347,7 +347,7 @@
         <h2 id="widgetTutTitle" style="margin:0;font-size:19px">📱 Cài Widget iPhone</h2>
         <button class="mode-icon" type="button" data-action="widget-tut-close" aria-label="Đóng">✕</button>
       </div>
-      ${Store.adminMode ? '<p class="small cloud-error">Bạn đang ở Admin nên mã copy ra chỉ có dữ liệu thử. Bấm Thoát Admin trước khi làm bước 2.</p>' : ''}
+      ${Store.adminMode ? '<p class="small cloud-error">Bạn đang ở Admin nên mã copy ra chỉ có dữ liệu thử. Trước khi làm bước 2, bấm nút <b>⚡ Admin</b> → tab <b>JSON &amp; Dev</b> → <b>Thoát Super Saiyan</b>.</p>' : ''}
       <div class="wt-steps">
         ${TUT_STEPS.map(([h, t, warn], i) => `<div class="wt-step${warn ? ' is-warn' : ''}"><span class="wt-num">${i + 1}</span><div><b>${h}</b><p class="small${warn ? '' : ' muted'}">${t}</p></div></div>`).join('')}
       </div>

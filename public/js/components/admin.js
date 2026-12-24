@@ -777,7 +777,8 @@
       openPanel('flows');
       App.toast(root.N3NotifyClient.simulateIOS ? '🍎 Đã BẬT giả lập Safari iOS — mở Cài đặt để xem hướng dẫn 2 bước!' : '🍎 Đã TẮT giả lập Safari iOS.');
     },
-    'admin-exit': () => { closePanel(); Store.setAdminMode(false); }
+    // Không đóng bảng trước: đóng popup làm router lùi 1 bước lịch sử và huỷ luôn lệnh tải lại trang
+    'admin-exit': () => Store.setAdminMode(false)
   });
 
   root.N3AdminUI = {
