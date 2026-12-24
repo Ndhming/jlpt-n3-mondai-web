@@ -37,7 +37,20 @@ const check = (ok, label) => { const pass = ok === true; console.log((pass ? 'OK
     await click('[data-action="widget-tut-open"]');
     await sleep(120);
     check(await evalJs('document.getElementById("widgetTutDialog").open === true && document.getElementById("widgetTutDialog").innerText.includes("Run Script")'), 'Hướng dẫn cài mở đúng kèm cảnh báo Run Script');
-    check(await evalJs('(() => { const d = document.getElementById("widgetTutDialog"), t = d.innerText; return d.querySelectorAll(".wt-step").length === 7 && d.querySelectorAll(".wt-step.is-warn").length === 1 && ["Xem thử tab Từ vựng", "Tạo thẻ", "Cập nhật", "Thẻ của tôi"].every(x => t.includes(x)) && d.scrollWidth <= d.clientWidth; })()'), 'Hướng dẫn đủ 7 bước, có chạy thử, tạo thẻ, cập nhật mã');
+    const tut = await evalJs(`(() => {
+      const d = document.getElementById("widgetTutDialog"), out = {};
+      for (const m of ["stack", "tabs"]) {
+        if (m === "tabs") d.querySelector('[data-action="widget-tut-mode"][data-tmode="tabs"]').click();
+        const steps = [...d.querySelectorAll(".wt-step")];
+        out[m] = { n: steps.length, warn: d.querySelectorAll(".wt-step.is-warn").length, steps: steps.map(s => s.innerText).join("\\n"), all: d.innerText.replace(d.querySelector(".wt-seg").innerText, ""), fit: d.scrollWidth <= d.clientWidth, on: d.querySelector('[data-action="widget-tut-mode"].on').dataset.tmode };
+      }
+      return out;
+    })()`);
+    const every = (t, list) => list.every(x => t.includes(x));
+    check(tut.stack.on === 'stack' && tut.stack.n === 8 && tut.stack.warn === 1 && tut.stack.fit && every(tut.stack.steps, ['3 widget', 'vocab', 'quiz', 'flash', 'Run Script', 'Chồng']), 'Hướng dẫn mở sẵn kiểu vuốt dọc: 8 bước, đủ Parameter và cách chồng 3 widget');
+    check(!/chạm tab|đổi tab|tab 3|khung truyện/i.test(tut.stack.all), 'Hướng dẫn kiểu vuốt không còn lời chỉ dẫn của kiểu tab cũ');
+    check(tut.tabs.on === 'tabs' && tut.tabs.n === 7 && tut.tabs.warn === 1 && tut.tabs.fit && every(tut.tabs.steps, ['để trống', 'Run Script']) && !tut.tabs.steps.includes('vocab'), 'Đổi sang kiểu chạm tab: 7 bước, Parameter để trống');
+    check([tut.stack.all, tut.tabs.all].every(t => every(t, ['Chạy thử', 'Tạo thẻ', 'Cập nhật', 'Thẻ của tôi'])) && tut.stack.steps.includes('Vuốt dọc: Từ vựng') && tut.tabs.steps.includes('chọn Chạm tab'), 'Cả hai kiểu đều có chạy thử, tạo thẻ, cập nhật mã');
     await click('[data-action="widget-preview-open"]');
     await sleep(120);
     check(await evalJs('document.getElementById("widgetPreviewDialog").open === true && !!document.querySelector(".wp-shell")'), 'Popup Xem thử Widget sống mở thành công');

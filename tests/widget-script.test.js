@@ -217,6 +217,29 @@ test('kiểu vuốt dọc (Parameter vocab / quiz / flash): thanh dọc chỉ đ
   assert.ok((await ph.run(code)).actions.includes('tab_quiz'));
 });
 
+test('bấm ▶ trong Scriptable: xem thử được cả kiểu vuốt dọc lẫn kiểu chạm tab', async () => {
+  const ph = phone(); ph.net = online(base);
+  for (const [pick, want] of [['Vuốt dọc: Từ vựng', 'word_next'], ['Vuốt dọc: Câu hỏi', 'quiz_ans_1'], ['Vuốt dọc: Thẻ', 'fc_flip']]) {
+    const r = await ph.run(code, null, '', { answers: [{ pick }] });
+    assert.ok(r.actions.includes(want), pick); assert.ok(!r.actions.includes('tab_quiz') && r.texts.includes('Thẻ'), pick + ' phải có thanh dọc');
+  }
+  assert.ok((await ph.run(code, null, '', { answers: [{ pick: 'Chạm tab' }] })).actions.includes('tab_quiz'));
+});
+
+test('danh sách từ đổi sau khi đồng bộ: từ đang xem không còn thì về "Từ hôm nay"', async () => {
+  const ph = phone(); ph.net = online(base);
+  await ph.run(code);
+  const seen = wordOf(await ph.run(code, 'word_next'));
+  const left = words.filter(w => w.k !== seen);
+  ph.net = online({ ...base, wordPool: left }); ph.tick(3600e3);
+  assert.ok((await ph.run(code)).texts.includes('Từ hôm nay'));
+  // cả từ hôm nay lẫn từ đang xem đều do danh sách cũ để lại
+  const p2 = phone(); p2.net = online(base);
+  const home = wordOf(await p2.run(code)); await p2.run(code, 'word_next');
+  p2.net = online({ ...base, wordPool: words.filter(w => w.k !== home) }); p2.tick(3600e3);
+  assert.ok((await p2.run(code)).texts.includes('Từ hôm nay'));
+});
+
 test('màu tự đổi theo máy sáng / tối: khung nào cũng có màu tối riêng, nền sóng trong suốt', async () => {
   const ph = phone(); ph.net = online(base);
   for (const p of ['', 'vocab', 'quiz', 'flash']) {

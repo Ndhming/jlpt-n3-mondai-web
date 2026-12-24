@@ -2,6 +2,10 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Viết lại hướng dẫn cài widget — 24/12/2026 (sw v108, đã lên web 24/12/2026)
+- Hướng dẫn cho chọn kiểu ngay ở đầu: vuốt lên xuống (8 bước, mở sẵn) hoặc chạm tab (7 bước). Bỏ các câu còn nói theo kiểu cũ. Thêm cách nâng cấp từ bản cũ và 2 lỗi hay gặp của kiểu vuốt. Bản xem thử mở sẵn kiểu vuốt.
+- Nút ▶ trong Scriptable xem thử được cả kiểu vuốt dọc (trước chỉ có kiểu tab ngang). Từ đang xem không còn trong danh sách mới thì về "Từ hôm nay", không ghi "Từ khác".
+
 ## Widget kiểu vuốt dọc và nền mới — 24/12/2026 (sw v107, đã lên web 24/12/2026)
 - Thêm kiểu vuốt lên xuống: 3 widget cỡ Lớn chồng thành ngăn xếp, Parameter `vocab` / `quiz` / `flash`. Thanh Từ vựng – Câu hỏi – Thẻ nằm dọc bên trái, chỉ để xem. Đáp án xếp một cột, nghĩa và ví dụ mỗi phần một hàng. Kiểu tab ngang vẫn giữ.
 - Bỏ nền tia sáng manga, thay bằng nền giống web: màu phẳng, sóng biển mờ, viền mềm. Máy tối thì các khung cũng tối theo (trước đây luôn màu kem).

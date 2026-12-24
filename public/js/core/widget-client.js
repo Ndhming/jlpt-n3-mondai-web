@@ -25,7 +25,7 @@
 
   // Trạng thái bộ Xem thử Widget sống ngay trong trình duyệt
   const preview = {
-    mode: 'tabs',      // 'tabs' (Option 1) | 'stack' (Option 3)
+    mode: 'stack',     // 'stack' = vuốt dọc | 'tabs' = chạm tab
     theme: 'auto',     // 'auto' | 'light' | 'dark'
     tab: 'vocab',      // 'vocab' | 'quiz' | 'flash'
     wordIdx: 0,
@@ -303,32 +303,41 @@
   // ---------------------------------------------------------------------------
   // Popup 2: Hướng dẫn cài Widget từng bước (cảnh báo Run Script)
   // ---------------------------------------------------------------------------
-  const TUT_STEPS = [
+  // Hai kiểu widget dùng chung bước 1–5, khác nhau từ bước thêm widget
+  let tutMode = 'stack'; // 'stack' = vuốt dọc, 3 widget | 'tabs' = 1 widget, chạm tab
+  const TUT_COMMON = [
     ['Cài Scriptable', 'Mở App Store, tìm <b>Scriptable</b> (miễn phí) rồi tải về. Cần iPhone chạy <b>iOS 17 trở lên</b> và Scriptable <b>1.8 trở lên</b>; đã cài từ trước thì bấm <b>Cập nhật</b>.'],
-    ['Chuẩn bị dữ liệu trên web', 'Trên iPhone, mở web này bằng <b>Safari</b> và đăng nhập đúng tài khoản Google bạn đang học. Vào <b>Cài đặt → Widget iPhone</b>, bấm <b>Bật kết nối</b>, rồi chọn bộ Flashcard muốn hiện ở tab 3.'],
+    ['Chuẩn bị dữ liệu trên web', 'Trên iPhone, mở web này bằng <b>Safari</b> và đăng nhập đúng tài khoản Google bạn đang học. Vào <b>Cài đặt → Widget iPhone</b>, bấm <b>Bật kết nối</b>, rồi chọn bộ Flashcard muốn hiện trên widget.'],
     ['Copy mã', 'Bấm <b>Bật &amp; Copy mã</b> ở cuối bảng này. Chờ dòng báo <b>Đã copy mã kèm dữ liệu của bạn</b>. Mã này có khoá riêng của bạn, đừng gửi cho người khác.'],
-    ['Dán vào Scriptable', 'Mở Scriptable, bấm <b>+</b> ở góc trên bên phải. Chạm giữ vào vùng trống rồi chọn <b>Dán</b>. Chạm vào tên ở trên cùng, đổi thành <b>Hải Trình N3</b>.'],
-    ['Chạy thử', 'Bấm <b>▶</b> trong Scriptable rồi chọn <b>Xem thử tab Từ vựng</b>. Thấy khung truyện có nhân vật của bạn là mã đã chạy đúng. Bấm <b>Đóng</b>, rồi <b>Done</b> để lưu.'],
-    ['Thêm widget cỡ Lớn', 'Ra màn hình chính, chạm giữ chỗ trống tới khi các icon rung. Bấm <b>Sửa</b> (hoặc <b>+</b>) ở góc trên → <b>Thêm tiện ích</b> → tìm <b>Scriptable</b> → vuốt tới cỡ <b>Lớn</b> → <b>Thêm tiện ích</b>.'],
-    ['⚠️ Chỉnh widget (đừng bỏ qua)', 'Chạm giữ widget → <b>Sửa tiện ích</b>:<br>• <b>Script</b>: chọn <b>Hải Trình N3</b><br>• <b>When Interacting</b>: chọn <b>Run Script</b><br>• <b>Parameter</b>: để trống (kiểu vuốt lên xuống thì xem phần bên dưới)<br>Bấm ra ngoài để lưu.', true]
+    ['Dán vào Scriptable', 'Mở Scriptable, bấm <b>+</b> ở góc trên bên phải. Chạm giữ vào vùng trống rồi chọn <b>Dán</b>. Chạm vào tên ở trên cùng, đổi thành <b>Hải Trình N3</b>.<br>Đã cài bản cũ: mở script <b>Hải Trình N3</b> đang có, xoá hết chữ rồi dán mã mới vào.'],
+    ['Chạy thử', 'Bấm <b>▶</b> trong Scriptable rồi chọn <b>{xem}</b>. Thấy từ vựng và nhân vật trên nền sóng biển là mã mới đã chạy đúng. Bấm <b>Đóng</b>, rồi <b>Done</b> để lưu.']
   ];
-  const TUT_USE = [
-    '<b>Đổi tab:</b> chạm <b>Từ vựng</b>, <b>Câu hỏi</b> hoặc <b>Flashcard</b> ở đầu widget rồi chờ 1–2 giây.',
+  const ADD_WIDGET = 'chạm giữ chỗ trống tới khi các icon rung. Bấm <b>Sửa</b> (hoặc <b>+</b>) ở góc trên → <b>Thêm tiện ích</b> → tìm <b>Scriptable</b> → vuốt tới cỡ <b>Lớn</b> → <b>Thêm tiện ích</b>.';
+  const common = xem => TUT_COMMON.map(([h, t]) => [h, t.replace('{xem}', xem)]);
+  const TUT_STEPS = {
+    stack: [...common('Vuốt dọc: Từ vựng'),
+      ['Thêm 3 widget cỡ Lớn', 'Ra màn hình chính, ' + ADD_WIDGET + ' Làm như vậy <b>3 lần</b>. iPhone có thể đặt chúng ở các trang màn hình khác nhau, không sao.<br>Đang có sẵn 1 widget Hải Trình cỡ Lớn thì chỉ cần thêm 2.'],
+      ['⚠️ Chỉnh từng widget (đừng bỏ qua)', 'Chạm giữ widget → <b>Sửa tiện ích</b>. Cả 3 widget đều chọn:<br>• <b>Script</b>: <b>Hải Trình N3</b><br>• <b>When Interacting</b>: <b>Run Script</b><br>Riêng ô <b>Parameter</b> thì mỗi widget gõ một chữ:<br>• Widget 1, trang Từ vựng: <code>vocab</code><br>• Widget 2, trang Câu hỏi: <code>quiz</code><br>• Widget 3, trang Thẻ: <code>flash</code><br>Bấm ra ngoài để lưu.', true],
+      ['Chồng 3 widget lại', 'Chạm giữ widget 2, <b>kéo thả đè lên</b> widget 1. Làm tương tự với widget 3. Giờ vuốt lên xuống trên widget để đổi trang.<br>Muốn đổi thứ tự: chạm giữ widget → <b>Sửa ngăn xếp</b>. Ở đó cũng tắt được mục tự xoay, để iPhone không tự đổi trang.']
+    ],
+    tabs: [...common('Chạm tab (1 widget)'),
+      ['Thêm widget cỡ Lớn', 'Ra màn hình chính, ' + ADD_WIDGET],
+      ['⚠️ Chỉnh widget (đừng bỏ qua)', 'Chạm giữ widget → <b>Sửa tiện ích</b>:<br>• <b>Script</b>: chọn <b>Hải Trình N3</b><br>• <b>When Interacting</b>: chọn <b>Run Script</b><br>• <b>Parameter</b>: để trống<br>Bấm ra ngoài để lưu.', true]
+    ]
+  };
+  const TUT_USE = {
+    stack: ['<b>Đổi trang:</b> vuốt lên hoặc xuống trên widget. Thanh dọc bên trái cho biết bạn đang ở trang nào, không bấm được.'],
+    tabs: ['<b>Đổi tab:</b> chạm <b>Từ vựng</b>, <b>Câu hỏi</b> hoặc <b>Flashcard</b> ở đầu widget rồi chờ 1–2 giây.']
+  };
+  const TUT_USE_COMMON = [
     '<b>Từ vựng:</b> mỗi ngày một từ mới, bấm <b>←</b> <b>→</b> để xem từ khác. Chạm nhân vật để mở web.',
     '<b>Câu hỏi:</b> bốc ngẫu nhiên trong các câu bạn đã làm, câu vừa sai gặp nhiều hơn. Chưa làm câu nào thì hiện câu gợi ý.',
     '<b>Flashcard:</b> chạm vào thẻ để lật, chạm tên bộ thẻ để đổi bộ.',
     'Trả lời hay lật thẻ trên widget chỉ để tự ôn, không cộng vào tiến độ hay chuỗi ngày.'
   ];
-  const TUT_SWIPE = [
-    'Kiểu này dùng <b>3 widget chồng lên nhau</b>, vuốt lên xuống để đổi trang. Thanh dọc bên trái cho biết bạn đang ở trang nào, không bấm được.',
-    'Làm bước 6 và 7 cho widget thứ nhất, nhưng ô <b>Parameter</b> điền <code>vocab</code>.',
-    'Thêm widget thứ hai cỡ Lớn, Parameter điền <code>quiz</code>. Thêm widget thứ ba, điền <code>flash</code>. Cả ba đều chọn <b>Run Script</b>.',
-    'Chạm giữ một widget rồi <b>kéo thả lên trên</b> widget kia để chồng lại. Ba widget phải cùng cỡ Lớn.',
-    'Chạm giữ ngăn xếp → <b>Sửa ngăn xếp</b> để xếp thứ tự Từ vựng, Câu hỏi, Thẻ. Tắt mục tự xoay nếu không muốn iPhone tự đổi trang.'
-  ];
   const TUT_CARD = [
-    'Ở tab Flashcard, bấm <b>Tạo thẻ</b>. Scriptable mở ra bảng nhập từ, cách đọc và nghĩa. Gõ xong bấm <b>Lưu thẻ</b> rồi về màn hình chính.',
-    'Thẻ nằm trong bộ <b>Thẻ của tôi</b>. Widget chưa đổi thì chạm tab Flashcard một lần.',
+    'Ở phần Flashcard trên widget, bấm <b>Tạo thẻ</b>. Scriptable mở ra bảng nhập từ, cách đọc và nghĩa. Gõ xong bấm <b>Lưu thẻ</b> rồi về màn hình chính.',
+    'Thẻ nằm trong bộ <b>Thẻ của tôi</b>. Widget chưa đổi thì bấm <b>Thẻ tiếp</b> một lần.',
     'Muốn xoá: mở Scriptable, bấm <b>▶</b> ở Hải Trình N3, chọn <b>Xoá thẻ đã tạo</b>.',
     'Thẻ tự viết chỉ nằm trên iPhone này, chưa lên web. Xoá app Scriptable là mất thẻ.'
   ];
@@ -337,11 +346,16 @@
     'Khi web có bản widget mới, hoặc bạn bấm <b>Đổi mã mới</b>: copy lại mã, mở script <b>Hải Trình N3</b> cũ, xoá hết chữ rồi dán mã mới vào. Thẻ tự viết và widget ngoài màn hình vẫn giữ nguyên.'
   ];
   const TUT_FIX = [
-    '<b>Chạm là mở app Scriptable:</b> chưa chọn <b>Run Script</b> ở bước 7.',
+    '<b>Chạm nút không ăn, hoặc mở app Scriptable:</b> kiểm tra lại <b>Run Script</b> ở bước 7, và cập nhật Scriptable lên bản mới nhất.',
     '<b>Hiện "Dữ liệu mẫu, chưa đồng bộ":</b> trên web, đăng nhập Google, vào Cài đặt → Widget iPhone → <b>Đồng bộ ngay</b>. Vẫn vậy thì copy lại mã.',
     '<b>Widget vẫn là giao diện cũ:</b> đang chạy mã cũ. Copy và dán lại mã theo phần Cập nhật ở trên.',
     '<b>Báo phải thêm lại ở cỡ Lớn:</b> xoá widget rồi làm lại bước 6.',
-    '<b>Không thấy nhân vật:</b> bật mạng rồi chạm đổi tab một lần để widget tải ảnh.'
+    '<b>Không thấy nhân vật:</b> bật mạng rồi bấm một nút bất kỳ trên widget để tải ảnh.'
+  ];
+
+  const TUT_FIX_STACK = [
+    '<b>Widget vẫn có thanh tab nằm ngang:</b> ô <b>Parameter</b> đang trống hoặc gõ sai. Gõ lại <code>vocab</code>, <code>quiz</code> hoặc <code>flash</code>.',
+    '<b>Kéo mà không chồng được:</b> cả 3 widget phải cùng cỡ <b>Lớn</b>.'
   ];
 
   function openTutorialPopup() {
@@ -353,20 +367,22 @@
         <h2 id="widgetTutTitle" style="margin:0;font-size:19px">📱 Cài Widget iPhone</h2>
         <button class="mode-icon" type="button" data-action="widget-tut-close" aria-label="Đóng">✕</button>
       </div>
+      <p class="small muted" style="margin:8px 0 4px">Chọn kiểu widget bạn muốn dùng:</p>
+      <div class="wp-seg wt-seg">
+        ${[['stack', 'Vuốt lên xuống · 3 widget'], ['tabs', 'Chạm tab · 1 widget']].map(([id, l]) => `<button type="button" class="${tutMode === id ? 'on' : ''}" data-action="widget-tut-mode" data-tmode="${id}" aria-pressed="${tutMode === id}">${l}</button>`).join('')}
+      </div>
       ${Store.adminMode ? '<p class="small cloud-error">Bạn đang ở Admin nên mã copy ra chỉ có dữ liệu thử. Trước khi làm bước 2, bấm nút <b>⚡ Admin</b> → tab <b>JSON &amp; Dev</b> → <b>Thoát Super Saiyan</b>.</p>' : ''}
       <div class="wt-steps">
-        ${TUT_STEPS.map(([h, t, warn], i) => `<div class="wt-step${warn ? ' is-warn' : ''}"><span class="wt-num">${i + 1}</span><div><b>${h}</b><p class="small${warn ? '' : ' muted'}">${t}</p></div></div>`).join('')}
+        ${TUT_STEPS[tutMode].map(([h, t, warn], i) => `<div class="wt-step${warn ? ' is-warn' : ''}"><span class="wt-num">${i + 1}</span><div><b>${h}</b><p class="small${warn ? '' : ' muted'}">${t}</p></div></div>`).join('')}
       </div>
       <h3 class="wt-sub">Dùng thế nào?</h3>
-      <ul class="wt-list small">${TUT_USE.map(t => `<li>${t}</li>`).join('')}</ul>
-      <h3 class="wt-sub">Muốn vuốt lên xuống thay vì chạm tab?</h3>
-      <ul class="wt-list small" id="widgetTutSwipe">${TUT_SWIPE.map(t => `<li>${t}</li>`).join('')}</ul>
+      <ul class="wt-list small">${[...TUT_USE[tutMode], ...TUT_USE_COMMON].map(t => `<li>${t}</li>`).join('')}</ul>
       <h3 class="wt-sub">Tạo thẻ của riêng bạn</h3>
       <ul class="wt-list small">${TUT_CARD.map(t => `<li>${t}</li>`).join('')}</ul>
       <h3 class="wt-sub">Cập nhật</h3>
       <ul class="wt-list small">${TUT_UPDATE.map(t => `<li>${t}</li>`).join('')}</ul>
       <h3 class="wt-sub">Bị lỗi?</h3>
-      <ul class="wt-list small">${TUT_FIX.map(t => `<li>${t}</li>`).join('')}</ul>
+      <ul class="wt-list small">${(tutMode === 'stack' ? [...TUT_FIX_STACK, ...TUT_FIX] : TUT_FIX).map(t => `<li>${t}</li>`).join('')}</ul>
       <div class="wm-actions">
         <button class="btn" type="button" data-action="widget-preview-open">👁️ Xem thử Widget</button>
         <button class="btn primary" type="button" data-action="widget-enable-copy">🚀 Bật &amp; Copy mã ngay</button>
@@ -568,7 +584,7 @@
           </div>
         </div>
         <label class="row setting">
-          <span>Bộ Flashcard mặc định (Tab 3)</span>
+          <span>Bộ Flashcard hiện trên widget</span>
           <select id="widgetAlbumSelect" data-widget-pref="album">
             <option value="" ${!p.album ? 'selected' : ''}>Tự động (Album đầu tiên / Bộ N3 cốt lõi)</option>
             ${albums.map(al => `<option value="${esc(al.id)}" ${al.id === p.album ? 'selected' : ''}>${esc(al.name)} (${al.count} từ)</option>`).join('')}
@@ -593,7 +609,7 @@
       <p class="muted small">Đưa <b>Từ vựng hôm nay + Nhân vật</b>, <b>Câu hỏi ôn từ lịch sử đã học</b> và <b>Flashcard lật mặt</b> ra màn hình chính iPhone (tự đổi Sáng/Tối · chạy miễn phí trên Firebase Spark).</p>
       ${syncNote}
       ${controls}
-      <p class="small muted">Đổi tab bằng cách <b>chạm</b> tên tab. iPhone không cho vuốt bên trong một widget; muốn vuốt thì xếp 3 widget thành ngăn xếp, xem phần cuối của <b>Hướng dẫn cài</b>.</p>`;
+      <p class="small muted">Có 2 kiểu: <b>vuốt lên xuống</b> (3 widget chồng lên nhau) hoặc <b>chạm tab</b> (1 widget). Cách cài từng kiểu có trong <b>Hướng dẫn cài</b>.</p>`;
   }
 
   // ---------------------------------------------------------------------------
@@ -664,6 +680,7 @@
       'widget-invite-later': () => { markInviteSeen(); closeDialog('widgetInviteDialog'); },
       'widget-invite-open-tut': () => openTutorialPopup(),
       'widget-tut-open': () => { closeDialog('widgetPreviewDialog'); openTutorialPopup(); },
+      'widget-tut-mode': el => { tutMode = el.dataset.tmode === 'tabs' ? 'tabs' : 'stack'; openTutorialPopup(); },
       'widget-tut-close': () => closeDialog('widgetTutDialog'),
       'widget-preview-open': () => { closeDialog('widgetTutDialog'); openPreviewPopup(); },
       'widget-preview-close': () => closeDialog('widgetPreviewDialog'),

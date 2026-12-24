@@ -450,7 +450,7 @@
  *
  * HAI CÁCH DÙNG (ô Parameter khi giữ widget -> Sửa tiện ích):
  * - Để trống → 1 widget cỡ Lớn có 3 tab: Từ vựng, Câu hỏi, Flashcard. CHẠM vào tên tab để đổi (iOS không cho vuốt bên trong widget).
- * - Bấm ▶ trong Scriptable: xem thử từng tab, tạo thẻ mới, xoá thẻ đã tạo.
+ * - Bấm ▶ trong Scriptable: xem thử cả hai kiểu, tạo thẻ mới, xoá thẻ đã tạo.
  * - Muốn VUỐT: đặt 3 widget cỡ Lớn chồng lên nhau (ngăn xếp), điền lần lượt "vocab", "quiz", "flash".
  *
  * BẮT BUỘC ĐỂ CHẠM ĐƯỢC NÚT (iOS 17+ / Scriptable 1.8+):
@@ -1193,8 +1193,9 @@ async function runWidget(preview) {
   if (state.homeIdx < 0) { // từ hôm nay không còn trong danh sách (vd vừa đổi từ dữ liệu mẫu sang dữ liệu thật)
     state.homeIdx = dayOfYear() % words.length;
     state.homeId = words[state.homeIdx].id;
-    if (at(words, state.wordId) < 0) state.wordId = state.homeId;
+    state.wordId = state.homeId;
   }
+  if (at(words, state.wordId) < 0) state.wordId = state.homeId;
   state.wordIdx = Math.max(0, at(words, state.wordId));
   state.quizIdx = at(quizzes, state.quizId);
   if (state.quizIdx < 0) Object.assign(state, { quizIdx: randomQuiz(quizzes, ''), quizPick: 0 });
@@ -1288,16 +1289,17 @@ async function runWidget(preview) {
     const a = new Alert();
     a.title = 'Hải Trình N3';
     a.message = CONFIG.token ? 'Đã gắn mã kết nối của bạn.' : 'Chưa gắn mã kết nối nên đang dùng dữ liệu mẫu.';
-    a.addAction('Xem thử tab Từ vựng');
-    a.addAction('Xem thử tab Câu hỏi');
-    a.addAction('Xem thử tab Flashcard');
+    a.addAction('Vuốt dọc: Từ vựng');
+    a.addAction('Vuốt dọc: Câu hỏi');
+    a.addAction('Vuốt dọc: Thẻ');
+    a.addAction('Chạm tab (1 widget)');
     a.addAction('Tạo thẻ mới');
     a.addAction('Xoá thẻ đã tạo');
     a.addCancelAction('Đóng');
     const pick = await a.presentSheet();
-    if (pick >= 0 && pick < 3) await (await runWidget({ lockedTab: '', tab: ['vocab', 'quiz', 'flash'][pick] })).presentLarge();
-    else if (pick === 3) await createCard();
-    else if (pick === 4) await removeCard();
+    if (pick >= 0 && pick < 4) await (await runWidget({ lockedTab: ['vocab', 'quiz', 'flash', ''][pick] })).presentLarge();
+    else if (pick === 4) await createCard();
+    else if (pick === 5) await removeCard();
   }
   Script.complete();
 })();
