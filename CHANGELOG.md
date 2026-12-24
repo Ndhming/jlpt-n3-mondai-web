@@ -2,6 +2,13 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Widget kiểu vuốt dọc và nền mới — 24/12/2026 (sw v107, đã lên web 24/12/2026)
+- Thêm kiểu vuốt lên xuống: 3 widget cỡ Lớn chồng thành ngăn xếp, Parameter `vocab` / `quiz` / `flash`. Thanh Từ vựng – Câu hỏi – Thẻ nằm dọc bên trái, chỉ để xem. Đáp án xếp một cột, nghĩa và ví dụ mỗi phần một hàng. Kiểu tab ngang vẫn giữ.
+- Bỏ nền tia sáng manga, thay bằng nền giống web: màu phẳng, sóng biển mờ, viền mềm. Máy tối thì các khung cũng tối theo (trước đây luôn màu kem).
+- Bản xem thử và hướng dẫn cài trên web cập nhật theo.
+- Sửa nhãn "Từ khác":
+- Đổi từ dữ liệu mẫu sang dữ liệu thật trong cùng ngày thì widget ghi "Từ khác" dù chưa bấm mũi tên. Giờ chọn lại "Từ hôm nay" từ danh sách mới. Ai đã cài cần copy lại mã.
+
 ## Sửa lỗi không thoát được Admin — 24/12/2026 (sw v106, đã lên web 24/12/2026)
 - Bấm Thoát Super Saiyan không có tác dụng: đóng bảng Admin làm `router.js` lùi 1 bước lịch sử, huỷ mất lệnh tải lại trang. Lỗi có từ khi thêm nút Back (22/12). Giờ tải lại trang luôn, không đóng bảng trước. Thêm test trong `tests/e2e/admin.js`.
 

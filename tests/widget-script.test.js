@@ -12,7 +12,7 @@ function phone() {
   class FakeDate extends Date { constructor(...a) { if (a.length) super(...a); else super(clock); } static now() { return clock; } }
   const files = {};
   const ph = { net: {}, files, asked: [], tick: ms => { clock += ms; } };
-  let texts, actions, plain, urls, drawn;
+  let texts, actions, plain, urls, drawn, colors;
   const node = kind => {
     const own = { kind };
     return new Proxy(own, {
@@ -26,10 +26,10 @@ function phone() {
         if (k in t) return t[k];
         return () => undefined;
       },
-      set(t, k, v) { t[k] = v; if (k === 'url') urls.push(v); return true; }
+      set(t, k, v) { t[k] = v; if (k === 'url') urls.push(v); if (/olor$/.test(k)) colors.push([k, v]); return true; }
     });
   };
-  const Color = function () {}; Color.dynamic = () => ({}); Color.clear = () => ({});
+  const Color = function (hex, alpha) { this.hex = hex; this.alpha = alpha; }; Color.dynamic = (light, dark) => ({ light, dark }); Color.clear = () => ({});
   const Font = new Proxy({}, { get: () => () => ({}) });
   const FM = {
     cacheDirectory: () => 'c', documentsDirectory: () => 'docs', joinPath: (a, b) => a + '/' + b, fileExists: p => p in files, createDirectory: p => { files[p] = 1; },
@@ -43,9 +43,9 @@ function phone() {
   class Draw {
     constructor() { drawn++; }
     setFillColor() {} fillRect() {} addPath() {} fillPath() {} setStrokeColor() {} setLineWidth() {} strokePath() {}
-    getImage() { return {}; }
+    set opaque(v) { Draw.opaque = v; } getImage() { return {}; }
   }
-  class FakePath { addLines() {} closeSubpath() {} }
+  class FakePath { move() {} addLine() {} addCurve() {} closeSubpath() {} }
   // Alert giả: `answers` là danh sách { pick, fields } trả lời lần lượt từng hộp thoại
   const alertClass = answers => class {
     constructor() { this.actions = []; this.defaults = []; }
@@ -56,7 +56,7 @@ function phone() {
     textFieldValue(i) { return (this.a.fields || this.defaults)[i] || ''; }
   };
   ph.run = async (code, action, param, app) => {
-    texts = []; actions = []; plain = []; urls = []; drawn = 0; ph.asked = [];
+    texts = []; actions = []; plain = []; urls = []; drawn = 0; colors = []; ph.asked = [];
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('script không chạy xong')), 2000);
       new Function('config', 'args', 'Script', 'FileManager', 'Color', 'Font', 'Size', 'ListWidget', 'LinearGradient', 'Request', 'Image', 'Alert', 'Date', 'DrawContext', 'Path', 'Point', 'Rect', 'URLScheme', 'Device', code)(
@@ -65,7 +65,7 @@ function phone() {
         function () { return node('widget'); }, function () { return node('grad'); }, Req, { fromData: () => null }, alertClass((app && app.answers) || []), FakeDate,
         Draw, FakePath, function () {}, function () {}, { forRunningScript: () => 'scriptable:///run/HaiTrinh' }, { screenSize: () => ({ width: 390, height: 844 }) });
     });
-    return { texts, actions, plain, urls, drawn };
+    return { texts, actions, plain, urls, drawn, colors, opaque: Draw.opaque };
   };
   return ph;
 }
@@ -96,6 +96,15 @@ test('"Từ hôm nay" đổi theo ngày, kể cả sau khi bấm Từ khác', as
   const other = wordOf(await ph.run(code, 'word_next')); assert.notEqual(other, d1);
   ph.tick(DAY); const d2 = wordOf(await ph.run(code)); assert.notEqual(d2, d1);
   ph.tick(DAY); assert.notEqual(wordOf(await ph.run(code)), d2);
+});
+
+test('đổi từ dữ liệu mẫu sang dữ liệu thật trong ngày: chọn lại "Từ hôm nay", không ghi nhầm "Từ khác"', async () => {
+  const ph = phone(); ph.net = pub;
+  assert.ok((await ph.run(code)).texts.some(t => /Dữ liệu mẫu/.test(t)));
+  ph.net = online(base);
+  const r = await ph.run(code);
+  assert.ok(wordOf(r)); assert.ok(r.texts.includes('Từ hôm nay'), r.texts.join('|'));
+  assert.ok((await ph.run(code, 'word_next')).texts.includes('Từ khác'));
 });
 
 test('sang ngày mới: câu hỏi hôm trước không còn hiện sẵn đáp án', async () => {
@@ -143,12 +152,12 @@ test('buildSnapshot có ngày học cuối để widget tự tính chuỗi', () 
 // --- Bản ghép 24/12/2026: tab của phương án A, trang đầu manga của phương án C ---
 const flashDeck = r => r.texts.find(t => / \d+\/\d+$/.test(t));
 
-test('trang đầu manga: vẽ nền tia sáng, có đủ từ, cách đọc, nghĩa và ví dụ; bấm được từ trước / từ sau', async () => {
+test('trang từ vựng: có nền sóng, có đủ từ, cách đọc, nghĩa và ví dụ; bấm được từ trước / từ sau', async () => {
   const w3 = words.map(w => ({ ...w, hv: 'HV' + w.id, ex: 'ex' + w.id, exVi: 'vi' + w.id }));
   const ph = phone(); ph.net = online({ ...base, wordPool: w3 });
   const r = await ph.run(code);
   const w = w3.find(x => x.k === wordOf(r));
-  assert.ok(r.drawn >= 1, 'chưa vẽ nền manga');
+  assert.ok(r.drawn >= 1, 'chưa vẽ nền sóng');
   for (const t of [w.r, w.hv, w.m, w.ex, w.exVi, 'Từ hôm nay']) assert.ok(r.texts.includes(t), 'thiếu ' + t);
   const next = await ph.run(code, 'word_next');
   assert.notEqual(wordOf(next), w.k); assert.ok(!next.texts.includes('Từ hôm nay'));
@@ -183,13 +192,39 @@ test('câu hỏi: chọn rồi thì không đổi đáp án được nữa; hi�
   assert.equal((await ph.run(code, 'quiz_next')).texts.some(t => t.startsWith('Đáp án')), false, 'chỉ có 1 câu vẫn phải làm lại được');
 });
 
-test('flashcard: chạm cả thẻ để lật, mặt sau có nền tia sáng, thẻ tiếp quay về mặt trước', async () => {
+test('flashcard: chạm cả thẻ để lật, hai mặt có nền sóng, thẻ tiếp quay về mặt trước', async () => {
   const ph = phone(); ph.net = online(base);
   const front = await ph.run(code, 'tab_flash');
-  assert.ok(front.actions.includes('fc_flip') && front.texts.includes('Chạm để lật')); assert.equal(front.drawn, 0);
+  assert.ok(front.actions.includes('fc_flip') && front.texts.includes('Chạm để lật')); assert.ok(front.drawn >= 1);
   const back = await ph.run(code, 'fc_flip');
   assert.ok(back.texts.includes('nghĩa0') && back.drawn >= 1);
   assert.ok((await ph.run(code, 'fc_next')).texts.includes('Chạm để lật'));
+});
+
+test('kiểu vuốt dọc (Parameter vocab / quiz / flash): thanh dọc chỉ để xem, đúng trang, nút trong trang vẫn bấm được', async () => {
+  const ph = phone(); ph.net = online(base);
+  const need = { vocab: ['word_prev', 'word_next'], quiz: ['quiz_ans_1', 'quiz_ans_4', 'quiz_next'], flash: ['fc_flip', 'fc_next', 'fc_deck'] };
+  for (const [tab, ids] of Object.entries(need)) {
+    const r = await ph.run(code, null, tab);
+    assert.deepEqual(r.actions.filter(a => a.startsWith('tab_')), [], tab + ': thanh dọc không được có nút');
+    for (const t of ['Từ vựng', 'Câu hỏi', 'Thẻ']) assert.ok(r.texts.includes(t), tab + ' thiếu mục ' + t);
+    for (const id of ids) assert.ok(r.actions.includes(id), tab + ' thiếu nút ' + id);
+  }
+  // 3 widget trong ngăn xếp độc lập: lật thẻ ở widget này không đổi widget kia
+  assert.ok((await ph.run(code, 'fc_flip', 'flash')).texts.includes('Mặt sau'));
+  assert.ok(wordOf(await ph.run(code, null, 'vocab')));
+  // kiểu tab ngang vẫn còn
+  assert.ok((await ph.run(code)).actions.includes('tab_quiz'));
+});
+
+test('màu tự đổi theo máy sáng / tối: khung nào cũng có màu tối riêng, nền sóng trong suốt', async () => {
+  const ph = phone(); ph.net = online(base);
+  for (const p of ['', 'vocab', 'quiz', 'flash']) {
+    const r = await ph.run(code, null, p);
+    const bad = r.colors.filter(([, v]) => v && v.hex && !v.dark);
+    assert.deepEqual(bad.map(([k, v]) => k + ' ' + v.hex), [], 'màu cố định ở ' + (p || 'tab ngang'));
+    if (r.drawn) assert.equal(r.opaque, false, 'ảnh sóng phải trong suốt để lộ màu nền sáng / tối');
+  }
 });
 
 test('tạo thẻ: nút mở Scriptable, gõ xong lưu vào bộ "Thẻ của tôi", còn nguyên khi mất mạng và khi xoá bộ nhớ đệm', async () => {

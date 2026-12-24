@@ -60,7 +60,10 @@ const check = (ok, label) => { const pass = ok === true; console.log((pass ? 'OK
     check(await evalJs('document.querySelector(".wp-fc.is-back") !== null'), 'Xem thử Widget Tab 3 bấm lật Flashcard tại chỗ');
     await click('[data-action="wp-mode"][data-wmode="stack"]');
     await sleep(80);
-    check(await evalJs('!document.querySelector(".wp-tabbar") && !!document.querySelector(".wp-stack-dots")'), 'Xem thử Widget chuyển sang ngăn xếp ẩn thanh Tab');
+    check(await evalJs('(() => { const r = document.querySelector(".wp-rail"); return !document.querySelector(".wp-tabbar") && !!r && !r.querySelector("button") && r.children.length === 3 && r.querySelector(".on").innerText.includes("Thẻ"); })()'), 'Xem thử kiểu vuốt dọc: thanh dọc 3 mục, chỉ để xem, tô đúng mục');
+    await click('[data-action="wp-tab"][data-wtab="quiz"]'); await sleep(80);
+    check(await evalJs('(() => { const x = [...document.querySelectorAll(".wp-choice")].map(b => Math.round(b.getBoundingClientRect().left)); return x.length === 4 && new Set(x).size === 1; })()'), 'Xem thử kiểu vuốt dọc: 4 đáp án xếp một cột');
+    check(await evalJs('(() => { const s = document.querySelector(".wp-shell"); return s.scrollHeight <= s.clientHeight + 1 && s.scrollWidth <= s.clientWidth + 1; })()'), 'Xem thử kiểu vuốt dọc: không tràn khung');
     await click('[data-action="widget-preview-close"]');
     await sleep(80);
 

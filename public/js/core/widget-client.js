@@ -310,15 +310,21 @@
     ['Dán vào Scriptable', 'Mở Scriptable, bấm <b>+</b> ở góc trên bên phải. Chạm giữ vào vùng trống rồi chọn <b>Dán</b>. Chạm vào tên ở trên cùng, đổi thành <b>Hải Trình N3</b>.'],
     ['Chạy thử', 'Bấm <b>▶</b> trong Scriptable rồi chọn <b>Xem thử tab Từ vựng</b>. Thấy khung truyện có nhân vật của bạn là mã đã chạy đúng. Bấm <b>Đóng</b>, rồi <b>Done</b> để lưu.'],
     ['Thêm widget cỡ Lớn', 'Ra màn hình chính, chạm giữ chỗ trống tới khi các icon rung. Bấm <b>Sửa</b> (hoặc <b>+</b>) ở góc trên → <b>Thêm tiện ích</b> → tìm <b>Scriptable</b> → vuốt tới cỡ <b>Lớn</b> → <b>Thêm tiện ích</b>.'],
-    ['⚠️ Chỉnh widget (đừng bỏ qua)', 'Chạm giữ widget → <b>Sửa tiện ích</b>:<br>• <b>Script</b>: chọn <b>Hải Trình N3</b><br>• <b>When Interacting</b>: chọn <b>Run Script</b><br>• <b>Parameter</b>: để trống<br>Bấm ra ngoài để lưu.', true]
+    ['⚠️ Chỉnh widget (đừng bỏ qua)', 'Chạm giữ widget → <b>Sửa tiện ích</b>:<br>• <b>Script</b>: chọn <b>Hải Trình N3</b><br>• <b>When Interacting</b>: chọn <b>Run Script</b><br>• <b>Parameter</b>: để trống (kiểu vuốt lên xuống thì xem phần bên dưới)<br>Bấm ra ngoài để lưu.', true]
   ];
   const TUT_USE = [
     '<b>Đổi tab:</b> chạm <b>Từ vựng</b>, <b>Câu hỏi</b> hoặc <b>Flashcard</b> ở đầu widget rồi chờ 1–2 giây.',
     '<b>Từ vựng:</b> mỗi ngày một từ mới, bấm <b>←</b> <b>→</b> để xem từ khác. Chạm nhân vật để mở web.',
     '<b>Câu hỏi:</b> bốc ngẫu nhiên trong các câu bạn đã làm, câu vừa sai gặp nhiều hơn. Chưa làm câu nào thì hiện câu gợi ý.',
     '<b>Flashcard:</b> chạm vào thẻ để lật, chạm tên bộ thẻ để đổi bộ.',
-    'Trả lời hay lật thẻ trên widget chỉ để tự ôn, không cộng vào tiến độ hay chuỗi ngày.',
-    '<b>Muốn vuốt thay vì chạm tab:</b> thêm 3 widget Scriptable cỡ Lớn, kéo chồng lên nhau thành ngăn xếp. Chỉnh từng cái như bước 7, riêng ô Parameter điền lần lượt <code>vocab</code>, <code>quiz</code>, <code>flash</code>.'
+    'Trả lời hay lật thẻ trên widget chỉ để tự ôn, không cộng vào tiến độ hay chuỗi ngày.'
+  ];
+  const TUT_SWIPE = [
+    'Kiểu này dùng <b>3 widget chồng lên nhau</b>, vuốt lên xuống để đổi trang. Thanh dọc bên trái cho biết bạn đang ở trang nào, không bấm được.',
+    'Làm bước 6 và 7 cho widget thứ nhất, nhưng ô <b>Parameter</b> điền <code>vocab</code>.',
+    'Thêm widget thứ hai cỡ Lớn, Parameter điền <code>quiz</code>. Thêm widget thứ ba, điền <code>flash</code>. Cả ba đều chọn <b>Run Script</b>.',
+    'Chạm giữ một widget rồi <b>kéo thả lên trên</b> widget kia để chồng lại. Ba widget phải cùng cỡ Lớn.',
+    'Chạm giữ ngăn xếp → <b>Sửa ngăn xếp</b> để xếp thứ tự Từ vựng, Câu hỏi, Thẻ. Tắt mục tự xoay nếu không muốn iPhone tự đổi trang.'
   ];
   const TUT_CARD = [
     'Ở tab Flashcard, bấm <b>Tạo thẻ</b>. Scriptable mở ra bảng nhập từ, cách đọc và nghĩa. Gõ xong bấm <b>Lưu thẻ</b> rồi về màn hình chính.',
@@ -353,6 +359,8 @@
       </div>
       <h3 class="wt-sub">Dùng thế nào?</h3>
       <ul class="wt-list small">${TUT_USE.map(t => `<li>${t}</li>`).join('')}</ul>
+      <h3 class="wt-sub">Muốn vuốt lên xuống thay vì chạm tab?</h3>
+      <ul class="wt-list small" id="widgetTutSwipe">${TUT_SWIPE.map(t => `<li>${t}</li>`).join('')}</ul>
       <h3 class="wt-sub">Tạo thẻ của riêng bạn</h3>
       <ul class="wt-list small">${TUT_CARD.map(t => `<li>${t}</li>`).join('')}</ul>
       <h3 class="wt-sub">Cập nhật</h3>
@@ -398,9 +406,10 @@
         ).join('')}
       </div>` : '';
 
-    const stackDots = isStack ? `
-      <div class="wp-stack-dots" aria-hidden="true">
-        ${['vocab', 'quiz', 'flash'].map(id => `<i class="${preview.tab === id ? 'on' : ''}"></i>`).join('')}
+    // Kiểu vuốt: thanh dọc chỉ cho biết đang ở trang nào (trên iPhone không bấm được)
+    const rail = isStack ? `
+      <div class="wp-rail">
+        ${[['vocab', 'Từ vựng', 'book-open'], ['quiz', 'Câu hỏi', 'puzzle'], ['flash', 'Thẻ', 'album']].map(([id, lbl, ic]) => `<div class="${preview.tab === id ? 'on' : ''}"><img src="img/ui/${ic}.webp" alt="">${lbl}</div>`).join('')}
       </div>` : '';
 
     // Giữ bố cục khớp với script trong lib/widget.js (renderTabVocab / renderTabQuiz / renderTabFlash)
@@ -434,7 +443,7 @@
       const note = [q.t && q.m ? q.t + ': ' + q.m : q.m, q.vi].filter(Boolean);
       body = `
         <div class="wp-qhdr"><b>${snap.quizIsSample ? 'Câu gợi ý' : 'Câu bạn đã làm'}</b><span${q.w > 0 ? ' class="wp-fb bad"' : ''}>${q.w > 0 ? `Đã sai ${q.w} lần · ` : ''}Mondai ${q.md || 1}</span></div>
-        <div class="wp-panel wp-qbox"><span class="jp">${highlightTargetHTML(q.p, q.t)}</span>${pick ? note.slice(long ? -1 : 0).map(t => `<span class="wp-note">${esc(t)}</span>`).join('') : long ? '' : pose}</div>
+        <div class="wp-panel wp-qbox"><span class="jp">${highlightTargetHTML(q.p, q.t)}</span>${pick ? note.slice(long ? -1 : 0).map(t => `<span class="wp-note">${esc(t)}</span>`).join('') : long || isStack ? '' : pose}</div>
         <div class="wp-choices${long ? ' is-long' : ''}">
           ${choices.map((c, i) => {
             const n = i + 1;
@@ -464,7 +473,7 @@
         <div class="wp-foot"><span>${preview.flipped ? 'Mặt sau' : 'Mặt trước'}</span>${btn('wp-fc-next', 'Thẻ tiếp')}</div>`;
     }
 
-    return `<div class="wp-shell" data-wtheme="${resolvePreviewTheme()}">${tabBar}${body}${stackDots}</div>`;
+    return `<div class="wp-shell${isStack ? ' is-side' : ''}" data-wtheme="${resolvePreviewTheme()}">${tabBar}${rail}${isStack ? `<div class="wp-page">${body}</div>` : body}</div>`;
   }
 
   function openPreviewPopup(tabOverride) {
@@ -485,11 +494,11 @@
       <div class="wp-toolbar">
         <div class="wp-seg">
           <button type="button" class="${!isStack ? 'on' : ''}" data-action="wp-mode" data-wmode="tabs">1 widget · 3 tab (chạm)</button>
-          <button type="button" class="${isStack ? 'on' : ''}" data-action="wp-mode" data-wmode="stack">Ngăn xếp (vuốt)</button>
+          <button type="button" class="${isStack ? 'on' : ''}" data-action="wp-mode" data-wmode="stack">Vuốt dọc · 3 widget</button>
         </div>
         <button type="button" class="btn ghost" data-action="wp-theme-toggle" style="padding:5px 10px;font-size:12.5px">${tMode === 'dark' ? '🌙 Tối' : '☀️ Sáng'}</button>
       </div>
-      ${isStack ? `<div class="wp-stack-bar"><span class="small muted">↕ Mô phỏng vuốt ngăn xếp:</span>${[['vocab', 'Mặt 1'], ['quiz', 'Mặt 2'], ['flash', 'Mặt 3']].map(([id, l]) => `<button type="button" class="chip-btn" data-action="wp-tab" data-wtab="${id}" aria-pressed="${preview.tab === id}">${l}</button>`).join('')}</div>` : ''}
+      ${isStack ? `<div class="wp-stack-bar"><span class="small muted">↕ Trên iPhone bạn vuốt lên xuống. Ở đây bấm:</span>${[['vocab', 'Trang 1'], ['quiz', 'Trang 2'], ['flash', 'Trang 3']].map(([id, l]) => `<button type="button" class="chip-btn" data-action="wp-tab" data-wtab="${id}" aria-pressed="${preview.tab === id}">${l}</button>`).join('')}</div>` : ''}
       <div class="wp-stage">${renderPreviewCardHTML(snap)}</div>
       <div class="wm-actions">
         <button class="btn" type="button" data-action="widget-tut-open">📖 Hướng dẫn cài</button>
