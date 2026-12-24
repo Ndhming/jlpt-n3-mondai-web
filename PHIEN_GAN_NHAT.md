@@ -32,6 +32,7 @@
 ## Đang sửa dở (chat nào sửa phần nào)
 | Chat | Ngày | File / phần | Trạng thái |
 |---|---|---|---|
+| Claude Opus 5.6 | 24/12/2026 | Widget giao diện mới (v105): `lib/widget.js`, `core/widget-client.js`, `css/app.css` (khối `.wp-*`), `sw.js`, `tests/widget*.test.js`, `tests/e2e/widget.js`, `docs/demo-widget/` | xong, chưa commit, chờ deploy |
 | Claude Opus 5.6 | 24/12/2026 | Sửa Widget + Nhắc học theo góp ý (v104): `lib/widget.js`, `core/widget-client.js`, `lib/notify.js`, `core/notify.js`, `lib/progress.js` (`done`, `doneFrom`), `store.js` (`canPreview`), `worker/`, Excel kịch bản, skill | xong, chưa commit, chờ deploy |
 | Gemini 4 Neon | 25/11/2026 | `public/css/app.css` (giao diện điện thoại: header ≤490px, ô nhập 16px, hero, nút Pomodoro nổi, vùng bấm checkbox, ẩn `.kbd-hint` trên cảm ứng), `public/js/app.js` (bọc dòng phím tắt trong `.kbd-hint`) | xong (bản 1.6.2), Claude commit hộ, đã deploy |
 | Claude Opus 5.5 | 25/11/2026 | P3 (bản 1.7): `public/js/lib/stroke-match.js`, `public/js/strokes.js` (viết lại), `public/css/app.css` (khối "Tự viết Kanji"), `public/index.html` (hộp thoại 2 tab), `public/js/app.js` (lối vào ✍️, nền hộp thoại), `public/js/store.js` (writeHint), `public/js/lib/progress.js` (daily.w), `public/sw.js` v7, `tests/`, `scripts/tai-kanjivg-fixture.js`, `package.json` (e2e) | xong, đã deploy 25/11/2026 |

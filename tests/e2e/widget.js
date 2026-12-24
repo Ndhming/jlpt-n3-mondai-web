@@ -37,9 +37,16 @@ const check = (ok, label) => { const pass = ok === true; console.log((pass ? 'OK
     await click('[data-action="widget-tut-open"]');
     await sleep(120);
     check(await evalJs('document.getElementById("widgetTutDialog").open === true && document.getElementById("widgetTutDialog").innerText.includes("Run Script")'), 'Hướng dẫn cài mở đúng kèm cảnh báo Run Script');
+    check(await evalJs('(() => { const d = document.getElementById("widgetTutDialog"), t = d.innerText; return d.querySelectorAll(".wt-step").length === 7 && d.querySelectorAll(".wt-step.is-warn").length === 1 && ["Xem thử tab Từ vựng", "Tạo thẻ", "Cập nhật", "Thẻ của tôi"].every(x => t.includes(x)) && d.scrollWidth <= d.clientWidth; })()'), 'Hướng dẫn đủ 7 bước, có chạy thử, tạo thẻ, cập nhật mã');
     await click('[data-action="widget-preview-open"]');
     await sleep(120);
     check(await evalJs('document.getElementById("widgetPreviewDialog").open === true && !!document.querySelector(".wp-shell")'), 'Popup Xem thử Widget sống mở thành công');
+    check(await evalJs('(() => { const m = document.querySelector(".wp-manga"), i = m && m.querySelector("img"); return !!i && /crew-pose/.test(i.src) && !!document.querySelector(".wp-two") && !document.querySelector(".wp-arrow"); })()'), 'Xem thử: tab của A + trang đầu manga có nhân vật');
+    const w0 = await evalJs('document.querySelector(".wp-kanji").textContent');
+    await click('[data-action="wp-word-next"]'); await sleep(60);
+    check(await evalJs('document.querySelector(".wp-kanji").textContent') !== w0, 'Xem thử: bấm → sang từ khác');
+    await click('[data-action="wp-word-prev"]'); await sleep(60);
+    check(await evalJs('document.querySelector(".wp-kanji").textContent') === w0, 'Xem thử: bấm ← về từ cũ');
     await click('[data-action="wp-tab"][data-wtab="quiz"]');
     await sleep(80);
     await click('[data-action="wp-quiz-ans"][data-ans="1"]');
@@ -47,6 +54,7 @@ const check = (ok, label) => { const pass = ok === true; console.log((pass ? 'OK
     check(await evalJs('document.querySelector(".wp-fb") !== null'), 'Xem thử Widget Tab 2 bấm chấm đáp án ngay tại chỗ');
     await click('[data-action="wp-tab"][data-wtab="flash"]');
     await sleep(80);
+    check(await evalJs('document.querySelector(".wp-fc").matches("button") && document.querySelector(".wp-fc").innerText.includes("Chạm để lật")'), 'Xem thử: cả tấm thẻ là nút lật');
     await click('[data-action="wp-fc-flip"]');
     await sleep(80);
     check(await evalJs('document.querySelector(".wp-fc.is-back") !== null'), 'Xem thử Widget Tab 3 bấm lật Flashcard tại chỗ');

@@ -112,6 +112,22 @@ test('extractStudiedQuestions: chỉ lấy câu user từng làm từ bundle.q, 
   assert.ok(list[0].ans >= 1 && list[0].ans <= 4);
 });
 
+test('pickQuizPool: trộn câu vừa sai, câu lâu chưa gặp và câu mới làm; nhiều câu sai không lấn hết chỗ', () => {
+  const db = loadRealMiniDb();
+  const b = P.empty();
+  const ids = [...db.questions.values()].filter(q => q.choices && q.choices.length >= 4).slice(0, 120).map(q => q.id);
+  assert.equal(ids.length, 120);
+  ids.forEach((id, i) => P.recordAnswer(b, 'd1', id, 1, i >= 70, T0 - (i >= 95 ? 20 : 1) * U.DAY));
+  const pool = W.pickQuizPool(b, db, T0);
+  const n = g => pool.filter(x => x.g === g).length;
+  assert.equal(pool.length, 60);
+  assert.deepEqual([n('w'), n('o'), n('r')], [30, 18, 12]);
+  assert.equal(new Set(pool.map(x => x.id)).size, 60);
+  // Chỉ có câu sai → vẫn lấy đủ 60 câu
+  const only = P.empty(); ids.slice(0, 70).forEach(id => P.recordAnswer(only, 'd1', id, 1, false, T0 - 1000));
+  assert.equal(W.pickQuizPool(only, db, T0).length, 60);
+});
+
 test('buildSnapshot cho User mới (chưa làm câu nào, chưa tạo album): fallback an toàn, không chứa PII', () => {
   const db = loadRealMiniDb();
   const b = P.empty();
@@ -200,13 +216,13 @@ test('generateScriptableCode: sinh file JS hợp lệ, hỗ trợ Option 1 & Opt
   assert.ok(code.includes('widget_snapshots/'), 'phải gọi đúng Firestore REST endpoint widget_snapshots');
   // Theme Sáng / Tối tự động theo iOS
   assert.ok(code.includes('Color.dynamic'), 'phải dùng Color.dynamic để tự đổi Sáng/Tối theo iPhone');
-  assert.ok(code.includes('#FAF6EE') && code.includes('#EE6C4D'), 'thiếu bảng màu Theme Sáng');
+  assert.ok(code.includes('#FAF6EE') && code.includes('#D9502F'), 'thiếu bảng màu Theme Sáng');
   assert.ok(code.includes('#091124') && code.includes('#14B8A6'), 'thiếu bảng màu Theme Tối');
   // Option 1 (3 Tab bấm tại chỗ) + Option 3 (Smart Stack via widgetParameter)
   assert.ok(code.includes('widgetParameter'), 'phải đọc args.widgetParameter để hỗ trợ Option 3 Smart Stack');
   assert.ok(code.includes("'vocab'") && code.includes("'quiz'") && code.includes("'flash'"), 'hỗ trợ đủ 3 mặt vocab/quiz/flash');
   assert.ok(code.includes('box.setAction(') && !code.includes('box.addButton(') && code.includes('widgetAction'), 'hỗ trợ nút tương tác Scriptable 1.8+');
-  assert.ok(code.includes('#/flash'), 'nút + Tạo thẻ phải trỏ về trang Flashcard #/flash');
+  assert.ok(code.includes('URLScheme.forRunningScript()'), 'nút Tạo thẻ mở Scriptable để gõ thẻ (Giang duyệt bản ghép 24/12/2026, trước đó trỏ về #/flash)');
 });
 
 test('firestore.rules & cloud.js: bảo mật widget_snapshots (chỉ get bằng token, cấm list, chặn ghi khi Admin Sandbox)', () => {

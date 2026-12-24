@@ -2,6 +2,15 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Widget giao diện mới: tab chạm + trang đầu manga — 24/12/2026 (sw v105, chưa lên web)
+- **Vẫn chỉ hiện ở Admin. Phải copy lại mã vào Scriptable.**
+- **Giao diện (Giang chọn, demo ở `docs/demo-widget/`):** thanh 3 tab của phương án A; tab Từ vựng là trang manga của phương án C, nền tia sáng vẽ bằng `DrawContext`, nhân vật toàn thân (`img/crew-pose`), nút ← →. Bố cục tính theo cỡ widget Lớn của từng đời iPhone.
+- **Câu hỏi ngẫu nhiên:** `pickQuizPool` lấy 30 câu vừa sai, 18 câu quá 7 ngày chưa gặp, 12 câu còn lại; widget bốc theo tỉ lệ 50/30/20, không lặp ngay câu vừa xem. Chọn đáp án rồi thì khoá, hiện bản dịch. Vẫn đọc từ `bundle.q`, chưa đổi schema; câu Đấu Boss chưa tính.
+- **Flashcard:** chạm cả thẻ để lật, mặt sau có tia sáng và sao đứng yên (Scriptable không có lệnh chuyển động).
+- **Tạo thẻ:** gõ trong Scriptable, lưu ở Documents của Scriptable (bộ "Thẻ của tôi", tối đa 200), xoá được trong menu ▶. Chưa đồng bộ lên web.
+- **Web app:** Xem thử Widget vẽ giống mã thật; hướng dẫn cài 7 bước, thêm phần chạy thử, tạo thẻ, cập nhật, sửa lỗi.
+- **Test:** đổi 2 kiểm tra cũ theo thiết kế mới (nút Tạo thẻ mở Scriptable thay vì `#/flash`; màu nhấn `#D9502F`). Chưa thử trên iPhone thật.
+
 ## Sửa Widget + Nhắc học theo góp ý, luật "đã học" mới — 24/12/2026 (sw v104, chưa lên web)
 - **Chỉ hiện ở Admin:** Widget iPhone và Nhắc học ẩn với user thường (`Store.canPreview()`). Máy đã từng mở Admin vẫn thấy ở chế độ thường để test bằng dữ liệu thật; `?admin=0` để tắt.
 - **Luật "đã học":** chuỗi ngày, nhắc học, BXH, widget chỉ tính ngày có xong 1 bài Lộ trình / 1 test đủ câu / 1 phiên Boss / 1 Pomodoro (`daily.done`, `game.doneFrom`). Ngày cũ giữ luật cũ nên không ai mất chuỗi; người đang học đổi luật từ hôm sau ngày cập nhật.

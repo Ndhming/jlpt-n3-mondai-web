@@ -301,24 +301,41 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Popup 2: Tutorial 4 bước cài Widget trực quan (cảnh báo Run Script)
+  // Popup 2: Hướng dẫn cài Widget từng bước (cảnh báo Run Script)
   // ---------------------------------------------------------------------------
   const TUT_STEPS = [
-    ['Cài Scriptable', 'Mở App Store, tải <b>Scriptable</b> (miễn phí). Cần bản <b>1.8 trở lên</b> và iPhone chạy <b>iOS 17 trở lên</b>. Đã cài từ trước thì bấm Cập nhật.'],
-    ['Copy mã', 'Trên iPhone, mở web này bằng Safari, đăng nhập Google rồi bấm nút <b>Bật &amp; Copy mã</b> ở cuối bảng này.'],
-    ['Dán mã vào Scriptable', 'Mở Scriptable, bấm <b>+</b> ở góc trên bên phải, chạm giữ vào vùng trống rồi chọn <b>Dán</b>. Chạm tên ở trên cùng, đổi thành <b>Hải Trình N3</b>, bấm <b>Done</b>. Nếu đã cài bản cũ: mở đúng script cũ, xoá hết chữ rồi dán mã mới vào.'],
+    ['Cài Scriptable', 'Mở App Store, tìm <b>Scriptable</b> (miễn phí) rồi tải về. Cần iPhone chạy <b>iOS 17 trở lên</b> và Scriptable <b>1.8 trở lên</b>; đã cài từ trước thì bấm <b>Cập nhật</b>.'],
+    ['Chuẩn bị dữ liệu trên web', 'Trên iPhone, mở web này bằng <b>Safari</b> và đăng nhập đúng tài khoản Google bạn đang học. Vào <b>Cài đặt → Widget iPhone</b>, bấm <b>Bật kết nối</b>, rồi chọn bộ Flashcard muốn hiện ở tab 3.'],
+    ['Copy mã', 'Bấm <b>Bật &amp; Copy mã</b> ở cuối bảng này. Chờ dòng báo <b>Đã copy mã kèm dữ liệu của bạn</b>. Mã này có khoá riêng của bạn, đừng gửi cho người khác.'],
+    ['Dán vào Scriptable', 'Mở Scriptable, bấm <b>+</b> ở góc trên bên phải. Chạm giữ vào vùng trống rồi chọn <b>Dán</b>. Chạm vào tên ở trên cùng, đổi thành <b>Hải Trình N3</b>.'],
+    ['Chạy thử', 'Bấm <b>▶</b> trong Scriptable rồi chọn <b>Xem thử tab Từ vựng</b>. Thấy khung truyện có nhân vật của bạn là mã đã chạy đúng. Bấm <b>Đóng</b>, rồi <b>Done</b> để lưu.'],
     ['Thêm widget cỡ Lớn', 'Ra màn hình chính, chạm giữ chỗ trống tới khi các icon rung. Bấm <b>Sửa</b> (hoặc <b>+</b>) ở góc trên → <b>Thêm tiện ích</b> → tìm <b>Scriptable</b> → vuốt tới cỡ <b>Lớn</b> → <b>Thêm tiện ích</b>.'],
-    ['⚠️ Chỉnh widget (đừng bỏ qua)', 'Chạm giữ widget → <b>Sửa tiện ích</b>:<br>• <b>Script</b>: chọn <b>Hải Trình N3</b><br>• <b>When Interacting</b>: chọn <b>Run Script</b><br>• <b>Parameter</b>: để trống<br>Bấm ra ngoài để lưu. Thiếu Run Script thì chạm vào widget sẽ mở app Scriptable thay vì đổi tab.']
+    ['⚠️ Chỉnh widget (đừng bỏ qua)', 'Chạm giữ widget → <b>Sửa tiện ích</b>:<br>• <b>Script</b>: chọn <b>Hải Trình N3</b><br>• <b>When Interacting</b>: chọn <b>Run Script</b><br>• <b>Parameter</b>: để trống<br>Bấm ra ngoài để lưu.', true]
   ];
   const TUT_USE = [
-    '<b>Đổi tab:</b> chạm vào chữ <b>Từ vựng</b>, <b>Câu hỏi</b> hoặc <b>Flashcard</b> ở đầu widget, rồi chờ 1–2 giây. iPhone không cho vuốt bên trong một widget.',
-    '<b>Muốn vuốt:</b> thêm 3 widget Scriptable cỡ Lớn, kéo chúng chồng lên nhau thành ngăn xếp. Chỉnh từng cái như bước 5, riêng ô Parameter điền lần lượt <code>vocab</code>, <code>quiz</code>, <code>flash</code>. Sau đó vuốt lên / xuống để đổi mặt.',
-    'Trả lời hay lật thẻ trên widget chỉ để tự ôn, không cộng vào tiến độ hay chuỗi ngày.'
+    '<b>Đổi tab:</b> chạm <b>Từ vựng</b>, <b>Câu hỏi</b> hoặc <b>Flashcard</b> ở đầu widget rồi chờ 1–2 giây.',
+    '<b>Từ vựng:</b> mỗi ngày một từ mới, bấm <b>←</b> <b>→</b> để xem từ khác. Chạm nhân vật để mở web.',
+    '<b>Câu hỏi:</b> bốc ngẫu nhiên trong các câu bạn đã làm, câu vừa sai gặp nhiều hơn. Chưa làm câu nào thì hiện câu gợi ý.',
+    '<b>Flashcard:</b> chạm vào thẻ để lật, chạm tên bộ thẻ để đổi bộ.',
+    'Trả lời hay lật thẻ trên widget chỉ để tự ôn, không cộng vào tiến độ hay chuỗi ngày.',
+    '<b>Muốn vuốt thay vì chạm tab:</b> thêm 3 widget Scriptable cỡ Lớn, kéo chồng lên nhau thành ngăn xếp. Chỉnh từng cái như bước 7, riêng ô Parameter điền lần lượt <code>vocab</code>, <code>quiz</code>, <code>flash</code>.'
+  ];
+  const TUT_CARD = [
+    'Ở tab Flashcard, bấm <b>Tạo thẻ</b>. Scriptable mở ra bảng nhập từ, cách đọc và nghĩa. Gõ xong bấm <b>Lưu thẻ</b> rồi về màn hình chính.',
+    'Thẻ nằm trong bộ <b>Thẻ của tôi</b>. Widget chưa đổi thì chạm tab Flashcard một lần.',
+    'Muốn xoá: mở Scriptable, bấm <b>▶</b> ở Hải Trình N3, chọn <b>Xoá thẻ đã tạo</b>.',
+    'Thẻ tự viết chỉ nằm trên iPhone này, chưa lên web. Xoá app Scriptable là mất thẻ.'
+  ];
+  const TUT_UPDATE = [
+    'Học thêm trên web: widget tự lấy dữ liệu mới sau khoảng 15–30 phút, tuỳ iPhone. Không cần copy lại mã.',
+    'Khi web có bản widget mới, hoặc bạn bấm <b>Đổi mã mới</b>: copy lại mã, mở script <b>Hải Trình N3</b> cũ, xoá hết chữ rồi dán mã mới vào. Thẻ tự viết và widget ngoài màn hình vẫn giữ nguyên.'
   ];
   const TUT_FIX = [
-    '<b>Nút xanh to, chữ tab bị vỡ:</b> đang chạy mã cũ. Làm lại bước 2 và 3.',
-    '<b>Chạm là mở app Scriptable:</b> chưa chọn Run Script ở bước 5.',
-    '<b>Hiện "Dữ liệu mẫu":</b> đăng nhập Google trên web, vào Cài đặt → Widget iPhone → <b>Đồng bộ ngay</b>, rồi copy lại mã nếu mã đã đổi.'
+    '<b>Chạm là mở app Scriptable:</b> chưa chọn <b>Run Script</b> ở bước 7.',
+    '<b>Hiện "Dữ liệu mẫu, chưa đồng bộ":</b> trên web, đăng nhập Google, vào Cài đặt → Widget iPhone → <b>Đồng bộ ngay</b>. Vẫn vậy thì copy lại mã.',
+    '<b>Widget vẫn là giao diện cũ:</b> đang chạy mã cũ. Copy và dán lại mã theo phần Cập nhật ở trên.',
+    '<b>Báo phải thêm lại ở cỡ Lớn:</b> xoá widget rồi làm lại bước 6.',
+    '<b>Không thấy nhân vật:</b> bật mạng rồi chạm đổi tab một lần để widget tải ảnh.'
   ];
 
   function openTutorialPopup() {
@@ -330,11 +347,16 @@
         <h2 id="widgetTutTitle" style="margin:0;font-size:19px">📱 Cài Widget iPhone</h2>
         <button class="mode-icon" type="button" data-action="widget-tut-close" aria-label="Đóng">✕</button>
       </div>
+      ${Store.adminMode ? '<p class="small cloud-error">Bạn đang ở Admin nên mã copy ra chỉ có dữ liệu thử. Bấm Thoát Admin trước khi làm bước 2.</p>' : ''}
       <div class="wt-steps">
-        ${TUT_STEPS.map(([h, t], i) => `<div class="wt-step${i === 4 ? ' is-warn' : ''}"><span class="wt-num">${i + 1}</span><div><b>${h}</b><p class="small${i === 4 ? '' : ' muted'}">${t}</p></div></div>`).join('')}
+        ${TUT_STEPS.map(([h, t, warn], i) => `<div class="wt-step${warn ? ' is-warn' : ''}"><span class="wt-num">${i + 1}</span><div><b>${h}</b><p class="small${warn ? '' : ' muted'}">${t}</p></div></div>`).join('')}
       </div>
       <h3 class="wt-sub">Dùng thế nào?</h3>
       <ul class="wt-list small">${TUT_USE.map(t => `<li>${t}</li>`).join('')}</ul>
+      <h3 class="wt-sub">Tạo thẻ của riêng bạn</h3>
+      <ul class="wt-list small">${TUT_CARD.map(t => `<li>${t}</li>`).join('')}</ul>
+      <h3 class="wt-sub">Cập nhật</h3>
+      <ul class="wt-list small">${TUT_UPDATE.map(t => `<li>${t}</li>`).join('')}</ul>
       <h3 class="wt-sub">Bị lỗi?</h3>
       <ul class="wt-list small">${TUT_FIX.map(t => `<li>${t}</li>`).join('')}</ul>
       <div class="wm-actions">
@@ -365,13 +387,15 @@
     const quizPool = (snap.quizPool && snap.quizPool.length) ? snap.quizPool : [{ md: 1, p: '道路を横断するときは気をつけてください。', t: '横断', ch: ['おうだん', 'おうたん', 'よこだん', 'よこたん'], ans: 1, w: 0, m: 'băng qua' }];
     const decks = (snap.decks && snap.decks.length) ? snap.decks : [{ id: 'default', name: 'Bộ N3 cốt lõi', cards: wordPool }];
 
+    const pose = `<img src="img/crew-pose/${esc(snap.crew)}-s1.webp" alt="" decoding="async" onerror="this.onerror=null;this.src='img/crew/${esc(snap.crew)}.webp'">`;
+    const btn = (act, label, cls, attrs) => `<button type="button" class="wp-btn${cls ? ' ' + cls : ''}" data-action="${act}" ${attrs || ''}>${label}</button>`;
+    const at = (list, i) => list[((i % list.length) + list.length) % list.length];
+
     const tabBar = !isStack ? `
-      <div class="wp-tabbar" role="tablist">
-        <button type="button" class="wp-arrow" data-action="wp-tab-prev" aria-label="Tab trước">◀</button>
+      <div class="wp-tabbar">
         ${[['vocab', 'Từ vựng'], ['quiz', 'Câu hỏi'], ['flash', 'Flashcard']].map(([id, lbl]) =>
-          `<button type="button" class="wp-tab${preview.tab === id ? ' on' : ''}" data-action="wp-tab" data-wtab="${id}">${lbl}</button>`
+          `<button type="button" class="wp-tab${preview.tab === id ? ' on' : ''}" data-action="wp-tab" data-wtab="${id}" aria-pressed="${preview.tab === id}">${lbl}</button>`
         ).join('')}
-        <button type="button" class="wp-arrow" data-action="wp-tab-next" aria-label="Tab tiếp">▶</button>
       </div>` : '';
 
     const stackDots = isStack ? `
@@ -379,77 +403,65 @@
         ${['vocab', 'quiz', 'flash'].map(id => `<i class="${preview.tab === id ? 'on' : ''}"></i>`).join('')}
       </div>` : '';
 
+    // Giữ bố cục khớp với script trong lib/widget.js (renderTabVocab / renderTabQuiz / renderTabFlash)
     let body = '';
     if (preview.tab === 'vocab') {
-      const w = wordPool[preview.wordIdx % wordPool.length];
+      const w = at(wordPool, preview.wordIdx);
       body = `
-        ${isStack ? `<div class="wp-stack-hdr"><span>Hải Trình N3 · Từ hôm nay</span><span class="wp-gold-pill"><img src="img/streak/flame-${snap.flameTier}.webp" alt=""> ${snap.streak} ngày</span></div>` : ''}
-        <div class="wp-hero">
-          <span class="wp-av"><img src="img/crew/${esc(snap.crew)}.webp" alt=""></span>
-          <div class="wp-bubble">
-            ${!isStack ? `<div class="wp-streak"><img src="img/streak/flame-${snap.flameTier}.webp" alt=""> <b>${snap.streak} ngày</b></div>` : ''}
-            <span class="wp-cheer">${esc(snap.cheer || 'Cố lên nhé! ♪')}</span>
-          </div>
-        </div>
-        <div class="wp-card">
-          <div class="wp-word-top">
-            <strong class="jp wp-kanji">${esc(w.k)}</strong>
-            ${w.r && w.r !== w.k ? `<span class="wp-read">${esc(w.r)}</span>` : ''}
+        <div class="wp-manga">
+          <div>
+            ${w.r && w.r !== w.k ? `<span class="wp-read jp">${esc(w.r)}</span>` : ''}
+            <strong class="jp wp-kanji${w.k.length > 4 ? ' is-long' : ''}">${esc(w.k)}</strong>
             ${w.hv ? `<span class="wp-hv">${esc(w.hv)}</span>` : ''}
           </div>
-          <div class="wp-mean">${esc(w.m)}</div>
-          ${w.ex ? `<div class="wp-ex jp">${esc(w.ex)}</div>` : ''}
-          ${w.exVi ? `<div class="wp-exvi">${esc(w.exVi)}</div>` : ''}
+          ${pose}
+        </div>
+        <div class="wp-two">
+          <div class="wp-panel wp-mean">${esc(w.m)}</div>
+          ${w.ex || w.exVi ? `<div class="wp-panel">${w.ex ? `<div class="wp-ex jp">${esc(w.ex)}</div>` : ''}${w.exVi ? `<div class="wp-note">${esc(w.exVi)}</div>` : ''}</div>` : ''}
         </div>
         <div class="wp-foot">
-          <button type="button" class="wp-btn" data-action="wp-word-next">↻ Từ khác</button>
-          <button type="button" class="wp-btn accent-soft" data-action="wp-go-home">Mở app ↗</button>
+          ${btn('wp-word-prev', '←', 'round', 'aria-label="Từ trước"')}
+          <span class="wp-streak">${preview.wordIdx % wordPool.length === 0 ? 'Từ hôm nay' : 'Từ khác'} <img src="img/streak/flame-${snap.flameTier}.webp" alt=""> ${snap.streak} ngày</span>
+          ${btn('wp-word-next', '→', 'round', 'aria-label="Từ tiếp"')}
         </div>`;
     } else if (preview.tab === 'quiz') {
-      const q = quizPool[preview.quizIdx % quizPool.length];
-      const letters = ['A', 'B', 'C', 'D'];
+      const q = at(quizPool, preview.quizIdx);
       const pick = preview.quizPick;
       const right = pick === q.ans;
+      const choices = (q.ch || []).slice(0, 4);
+      const long = choices.some(c => c.length > 18);
+      const note = [q.t && q.m ? q.t + ': ' + q.m : q.m, q.vi].filter(Boolean);
       body = `
-        <div class="wp-qhdr">
-          <b>${snap.quizIsSample ? 'Gợi ý N3' : 'Ôn câu đã học'} · Mondai ${q.md || 1}</b>
-          ${q.w > 0 ? `<span class="wp-gold-pill">Hay sai ×${q.w}</span>` : `<img class="wp-mini-av" src="img/crew/${esc(snap.crew)}.webp" alt="">`}
-        </div>
-        <div class="wp-card wp-qbox jp">${highlightTargetHTML(q.p, q.t)}</div>
-        <div class="wp-choices">
-          ${(q.ch || []).slice(0, 4).map((c, i) => {
+        <div class="wp-qhdr"><b>${snap.quizIsSample ? 'Câu gợi ý' : 'Câu bạn đã làm'}</b><span${q.w > 0 ? ' class="wp-fb bad"' : ''}>${q.w > 0 ? `Đã sai ${q.w} lần · ` : ''}Mondai ${q.md || 1}</span></div>
+        <div class="wp-panel wp-qbox"><span class="jp">${highlightTargetHTML(q.p, q.t)}</span>${pick ? note.slice(long ? -1 : 0).map(t => `<span class="wp-note">${esc(t)}</span>`).join('') : long ? '' : pose}</div>
+        <div class="wp-choices${long ? ' is-long' : ''}">
+          ${choices.map((c, i) => {
             const n = i + 1;
-            const cls = pick > 0 ? (n === q.ans ? ' is-ok' : n === pick ? ' is-bad' : '') : '';
-            const pre = pick > 0 && n === q.ans ? '✓ ' : (pick > 0 && n === pick ? '✕ ' : '');
-            return `<button type="button" class="wp-choice${cls}" data-action="wp-quiz-ans" data-ans="${n}">${pre}${letters[i]}. ${esc(c)}</button>`;
+            const cls = pick ? (n === q.ans ? ' is-ok' : n === pick ? ' is-bad' : '') : '';
+            return `<button type="button" class="wp-choice jp${cls}" data-action="wp-quiz-ans" data-ans="${n}">${cls === ' is-ok' ? '✓ ' : cls ? '✕ ' : ''}${esc(c)}</button>`;
           }).join('')}
         </div>
         <div class="wp-foot">
-          ${pick > 0
-            ? `<span class="wp-fb ${right ? 'ok' : 'bad'}">${right ? 'Chuẩn rồi!' : 'Đáp án ' + letters[q.ans - 1] + '.'} ${esc(q.m || q.vi || '')}</span><button type="button" class="wp-btn accent" data-action="wp-quiz-next">Câu tiếp ▶</button>`
-            : `<span class="wp-hint">${snap.quizIsSample ? 'Bấm đáp án thử sức ngay' : 'Câu đã làm · Chạm đáp án'}</span><button type="button" class="wp-btn" data-action="wp-quiz-next">Đổi câu ↻</button>`}
+          ${pick ? `<span class="wp-fb ${right ? 'ok' : 'bad'}">${right ? 'Chuẩn rồi!' : 'Đáp án: ' + (long ? 'câu có dấu ✓' : esc(choices[q.ans - 1]))}</span>` : '<span>Chạm một đáp án</span>'}
+          ${btn('wp-quiz-next', pick ? 'Câu tiếp' : 'Đổi câu')}
         </div>`;
     } else {
-      const deck = decks[preview.deckIdx % decks.length];
-      const cards = (deck && deck.cards && deck.cards.length) ? deck.cards : wordPool;
+      const deck = at(decks, preview.deckIdx);
+      const cards = (deck.cards && deck.cards.length) ? deck.cards : wordPool;
       const idx = preview.cardIdx % cards.length;
       const c = cards[idx];
       body = `
-        <div class="wp-qhdr">
-          <button type="button" class="wp-btn sm" data-action="wp-fc-deck">📚 ${esc(deck.name)} · ${idx + 1}/${cards.length}</button>
-          <button type="button" class="wp-btn sm accent-soft" data-action="wp-go-flash">+ Tạo thẻ</button>
-        </div>
-        <div class="wp-card wp-fc${preview.flipped ? ' is-back' : ''}">
-          <div class="wp-fc-top"><span>${preview.flipped ? 'Mặt sau · Đã lật' : 'Mặt trước'}</span><img class="wp-mini-av" src="img/crew/${esc(snap.crew)}.webp" alt=""></div>
-          <div class="wp-fc-kanji jp">${esc(c.k)}</div>
-          ${preview.flipped
-            ? `<div class="wp-fc-meta"><span>${esc(c.r || '')}</span>${c.hv ? `<span class="wp-hv">${esc(c.hv)}</span>` : ''}</div><div class="wp-fc-mean">${esc(c.m || '')}</div>${c.ex ? `<div class="wp-ex jp">${esc(c.ex)}</div>` : ''}`
-            : '<div class="wp-hint">Bạn còn nhớ cách đọc &amp; nghĩa?</div>'}
-        </div>
         <div class="wp-foot">
-          <button type="button" class="wp-btn${preview.flipped ? '' : ' accent'}" data-action="wp-fc-flip">↻ ${preview.flipped ? 'Lật lại' : 'Lật thẻ'}</button>
-          <button type="button" class="wp-btn${preview.flipped ? ' accent' : ''}" data-action="wp-fc-next">Thẻ tiếp ▶</button>
-        </div>`;
+          ${btn('wp-fc-deck', esc(deck.name) + ' ' + (idx + 1) + '/' + cards.length, 'wp-deck', 'aria-label="Đổi bộ thẻ"')}
+          ${btn('wp-new-card', 'Tạo thẻ')}
+        </div>
+        <button type="button" class="wp-fc${preview.flipped ? ' is-back' : ''}" data-action="wp-fc-flip">
+          ${preview.flipped
+            ? `${c.r && c.r !== c.k ? `<span class="wp-read jp">${esc(c.r)}</span>` : ''}<strong class="wp-fc-kanji jp">${esc(c.k)}</strong>${c.hv ? `<span class="wp-hv">${esc(c.hv)}</span>` : ''}<b>${esc(c.m || '')}</b>${c.ex ? `<span class="wp-ex jp">${esc(c.ex)}</span>` : ''}`
+            : `<strong class="wp-fc-kanji jp">${esc(c.k)}</strong><span class="wp-note">Chạm để lật</span>${pose}`}
+        </button>
+        <div class="wp-foot"><span>${preview.flipped ? 'Mặt sau' : 'Mặt trước'}</span>${btn('wp-fc-next', 'Thẻ tiếp')}</div>`;
     }
 
     return `<div class="wp-shell" data-wtheme="${resolvePreviewTheme()}">${tabBar}${body}${stackDots}</div>`;
@@ -467,7 +479,7 @@
     const tMode = resolvePreviewTheme();
     dlg.innerHTML = `
       <div class="row" style="align-items:center;gap:8px">
-        <h2 id="widgetPreviewTitle" style="margin:0;font-size:18px">👁️ Xem thử Widget sống (Dữ liệu thật)</h2>
+        <h2 id="widgetPreviewTitle" style="margin:0;font-size:18px">👁️ Xem thử Widget</h2>
         <button class="mode-icon" type="button" data-action="widget-preview-close" aria-label="Đóng">✕</button>
       </div>
       <div class="wp-toolbar">
@@ -627,7 +639,6 @@
   function registerHandlers() {
     const a = App();
     if (!a || !a.handlers) return;
-    const tabOrder = ['vocab', 'quiz', 'flash'];
     Object.assign(a.handlers, {
       'widget-enable': () => enable(false),
       'widget-enable-copy': async () => {
@@ -651,16 +662,14 @@
       'wp-mode': el => { preview.mode = el.dataset.wmode === 'stack' ? 'stack' : 'tabs'; openPreviewPopup(); },
       'wp-theme-toggle': () => { preview.theme = resolvePreviewTheme() === 'dark' ? 'light' : 'dark'; openPreviewPopup(); },
       'wp-tab': el => { preview.tab = el.dataset.wtab || 'vocab'; openPreviewPopup(); },
-      'wp-tab-prev': () => { preview.tab = tabOrder[(tabOrder.indexOf(preview.tab) + 2) % 3]; openPreviewPopup(); },
-      'wp-tab-next': () => { preview.tab = tabOrder[(tabOrder.indexOf(preview.tab) + 1) % 3]; openPreviewPopup(); },
       'wp-word-next': () => { preview.wordIdx++; openPreviewPopup(); },
-      'wp-quiz-ans': el => { preview.quizPick = Number(el.dataset.ans) || 1; openPreviewPopup(); },
-      'wp-quiz-next': () => { preview.quizIdx++; preview.quizPick = 0; openPreviewPopup(); },
+      'wp-word-prev': () => { preview.wordIdx--; openPreviewPopup(); },
+      'wp-quiz-ans': el => { if (!preview.quizPick) preview.quizPick = Number(el.dataset.ans) || 1; openPreviewPopup(); },
+      'wp-quiz-next': () => { preview.quizIdx += 1 + Math.floor(Math.random() * 5); preview.quizPick = 0; openPreviewPopup(); },
       'wp-fc-flip': () => { preview.flipped = !preview.flipped; openPreviewPopup(); },
       'wp-fc-next': () => { preview.cardIdx++; preview.flipped = false; openPreviewPopup(); },
       'wp-fc-deck': () => { preview.deckIdx++; preview.cardIdx = 0; preview.flipped = false; openPreviewPopup(); },
-      'wp-go-home': () => { closeDialog('widgetPreviewDialog'); a.navigate('home'); },
-      'wp-go-flash': () => { closeDialog('widgetPreviewDialog'); a.navigate('flash'); },
+      'wp-new-card': () => a.toast('Trên iPhone, nút này mở Scriptable để bạn gõ từ, cách đọc và nghĩa.'),
       // Admin Sandbox
       'admin-widget-preset': el => applyAdminPreset(el.dataset.wpreset || 'active'),
       'admin-widget-invite': () => { if (root.N3AdminUI) root.N3AdminUI.closePanel(); openInvitePopup(true); },

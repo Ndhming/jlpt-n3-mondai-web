@@ -234,6 +234,22 @@
     return rows.slice(0, limit).map(r => packQuestion(r.q, r.st, db));
   }
 
+  /**
+   * Rổ câu cho tab Câu hỏi: 30 câu vừa sai (g 'w'), 18 câu quá 7 ngày chưa gặp ('o'), 12 câu còn lại ('r').
+   * Nhóm nào thiếu thì các nhóm kia bù cho đủ. Widget bốc ngẫu nhiên trong rổ này nên không cần mạng khi đổi câu.
+   */
+  function pickQuizPool(bundle, db, now) {
+    const groups = { w: [], o: [], r: [] };
+    for (const q of extractStudiedQuestions(bundle, db, Infinity)) {
+      const g = !q.ok ? 'w' : now - P.qStats(bundle, q.id).last > 7 * U.DAY ? 'o' : 'r';
+      groups[g].push(Object.assign(q, { g }));
+    }
+    const out = [];
+    for (const [g, n] of [['w', 30], ['o', 18], ['r', 12]]) out.push(...groups[g].splice(0, n));
+    out.push(...groups.w, ...groups.o, ...groups.r);
+    return out.slice(0, MAX_QUIZ);
+  }
+
   function pickStarterQuestions(db, max) {
     const limit = Math.max(1, Number(max) || 15);
     if (!db || !db.questions || !db.questions.size) return [];
@@ -280,7 +296,7 @@
     const active = P.activeDays(b);
     const streak = U.streak(active, new Date(now));
     const crew = activeCrewOf(b);
-    const studiedAll = extractStudiedQuestions(b, db, MAX_QUIZ);
+    const studiedAll = pickQuizPool(b, db, now);
     const studiedCount = Object.keys(b.q || {}).filter(id => {
       const st = P.qStats(b, id);
       return st && st.n > 0 && (!db || !db.questions || db.questions.has(id));
@@ -433,7 +449,8 @@
  * Chiikawa Hải Trình N3 — iOS Interactive Widget (Scriptable 1.8+ · iOS 17+)
  *
  * HAI CÁCH DÙNG (ô Parameter khi giữ widget -> Sửa tiện ích):
- * - Để trống → 1 widget cỡ Lớn có 3 tab. CHẠM vào tên tab để đổi (iOS không cho vuốt bên trong widget).
+ * - Để trống → 1 widget cỡ Lớn có 3 tab: Từ vựng, Câu hỏi, Flashcard. CHẠM vào tên tab để đổi (iOS không cho vuốt bên trong widget).
+ * - Bấm ▶ trong Scriptable: xem thử từng tab, tạo thẻ mới, xoá thẻ đã tạo.
  * - Muốn VUỐT: đặt 3 widget cỡ Lớn chồng lên nhau (ngăn xếp), điền lần lượt "vocab", "quiz", "flash".
  *
  * BẮT BUỘC ĐỂ CHẠM ĐƯỢC NÚT (iOS 17+ / Scriptable 1.8+):
@@ -492,24 +509,19 @@ const dyn = (lightHex, darkHex) => Color.dynamic(new Color(lightHex), new Color(
 const THEME = {
   bgTop: dyn('#FFFDF8', '#091124'),
   bgBot: dyn('#FAF6EE', '#0D1930'),
-  card: dyn('#FFFFFF', '#101F38'),
-  cardSoft: dyn('#F4EBDD', '#152847'),
-  tabBar: dyn('#F1E6D6', '#132542'),
-  border: dyn('#E6D6C3', '#1E4D5C'),
+  button: dyn('#FBF1DD', '#152847'),
+  line: dyn('#4E342E', '#3E7F88'),
   ink: dyn('#4E342E', '#F4F8FC'),
-  muted: dyn('#8B7366', '#93AEC9'),
-  accent: dyn('#EE6C4D', '#14B8A6'),
+  accent: dyn('#D9502F', '#14B8A6'),
   accentText: dyn('#FFFFFF', '#04232E'),
-  accentSoft: dyn('#FFEBE5', '#113745'),
-  accentSoftText: dyn('#D45032', '#5EEAD4'),
-  goldBg: dyn('#FFF7D6', '#2B2616'),
-  goldText: dyn('#B45309', '#FCD34D'),
-  okBg: dyn('#E8F5E9', '#103A33'),
-  okBorder: dyn('#2E7D4F', '#34D399'),
-  okText: dyn('#1F6A3F', '#6EE7B7'),
-  badBg: dyn('#FFEBEE', '#3E1A24'),
-  badBorder: dyn('#C62828', '#F87171'),
-  badText: dyn('#B71C1C', '#FCA5A5')
+  okBg: new Color('#DFF3E3'),
+  okBorder: new Color('#2E7D4F'),
+  okText: new Color('#1F6A3F'),
+  okInk: dyn('#1F6A3F', '#6EE7B7'),
+  badBg: new Color('#FFE5E5'),
+  badBorder: new Color('#C62828'),
+  badText: new Color('#A11B1B'),
+  badInk: dyn('#A11B1B', '#FCA5A5')
 };
 
 const FM = FileManager.local();
@@ -647,563 +659,581 @@ function highlightTarget(prompt, target) {
   return p.replace(t, '【' + t + '】');
 }
 
+// ---------- Kích thước: tính theo đúng cỡ widget Lớn của từng đời iPhone ----------
+const LARGE_BY_SCREEN = {
+  '320x568': [292, 311], '375x667': [321, 324], '375x812': [329, 345], '390x844': [338, 354], '393x852': [338, 354],
+  '414x736': [348, 357], '414x896': [360, 379], '428x926': [364, 382], '430x932': [364, 382]
+};
+function widgetBox() {
+  try {
+    const s = Device.screenSize();
+    const hit = LARGE_BY_SCREEN[Math.min(s.width, s.height) + 'x' + Math.max(s.width, s.height)];
+    if (hit) return hit;
+  } catch {}
+  return [329, 345]; // máy lạ: lấy cỡ nhỏ hơn một chút để không bị cắt mép
+}
+const PAD = 11;
+const GAP = 7;
+const TAB_H = 36;
+const FOOT_H = 34;
+const [BOX_W, BOX_H] = widgetBox();
+const CW = BOX_W - PAD * 2;
+
+// Khung truyện là "giấy" nên giữ màu kem và chữ nâu ở cả nền Sáng lẫn Tối
+const PAPER = new Color('#FFFDF5');
+const INK = new Color('#4E342E');
+const SOFT_INK = new Color('#80675A');
+const PEACH = new Color('#FFD9C9');
+const RED = new Color('#D9502F');
+const WHITE = new Color('#FFFFFF');
+
+/** Vẽ nền tia sáng kiểu manga; stars = true thì thêm sao lấp lánh ở mặt sau flashcard */
+function mangaImage(width, height, cx, cy, ray, stars) {
+  const ctx = new DrawContext();
+  ctx.size = new Size(width, height);
+  ctx.respectScreenScale = true;
+  ctx.opaque = true;
+  const poly = (pts, color) => {
+    const p = new Path();
+    p.addLines(pts.map(a => new Point(a[0], a[1])));
+    p.closeSubpath();
+    ctx.addPath(p);
+    ctx.setFillColor(color);
+    ctx.fillPath();
+  };
+  ctx.setFillColor(PAPER);
+  ctx.fillRect(new Rect(0, 0, width, height));
+  const x = width * cx, y = height * cy, far = width + height;
+  for (let i = 0; i < 24; i++) {
+    const a = i * Math.PI / 12, b = a + Math.PI / 30;
+    poly([[x, y], [x + Math.cos(a) * far, y + Math.sin(a) * far], [x + Math.cos(b) * far, y + Math.sin(b) * far]], new Color(ray));
+  }
+  if (stars) {
+    const star = (sx, sy, r, color) => {
+      const at = R => Array.from({ length: 8 }, (_, i) => {
+        const a = i * Math.PI / 4, d = i % 2 ? R * 0.3 : R;
+        return [width * sx + Math.cos(a) * d, height * sy + Math.sin(a) * d];
+      });
+      poly(at(r + 2), INK);
+      poly(at(r), new Color(color));
+    };
+    star(0.09, 0.17, 13, '#FFD166'); star(0.17, 0.33, 6, '#FFFFFF');
+    star(0.90, 0.15, 11, '#F79A7B'); star(0.83, 0.29, 5, '#FFD166');
+    star(0.10, 0.80, 8, '#8FD0EE'); star(0.89, 0.76, 13, '#FFD166');
+    star(0.79, 0.90, 6, '#FFFFFF'); star(0.21, 0.91, 5, '#F79A7B');
+  }
+  return ctx.getImage();
+}
+
+/** Khung có viền mực, kích thước cố định, nội dung canh giữa theo chiều dọc */
+function addPanel(parent, width, height, opts) {
+  const o = opts || {};
+  const p = parent.addStack();
+  p.layoutVertically();
+  p.size = new Size(width, height);
+  p.backgroundColor = o.bg || PAPER;
+  p.cornerRadius = o.radius != null ? o.radius : 4;
+  p.borderWidth = o.borderWidth || 1.4;
+  p.borderColor = o.border || INK;
+  const px = o.px != null ? o.px : 10;
+  p.setPadding(o.py != null ? o.py : 6, px, o.py != null ? o.py : 6, px);
+  return p;
+}
+
+/** Một dòng chữ. align: 'left' | 'center' | 'right' (stack có cỡ cố định phải tự chèn khoảng trống mới canh được) */
+function addLine(parent, text, font, color, opts) {
+  const o = opts || {};
+  const row = parent.addStack();
+  row.layoutHorizontally();
+  if (o.align === 'center' || o.align === 'right') row.addSpacer();
+  const t = row.addText(String(text));
+  t.font = font;
+  t.textColor = color;
+  t.lineLimit = o.lines || 1;
+  t.minimumScaleFactor = o.scale || 0.7;
+  if (o.align === 'center') t.centerAlignText();
+  if (o.align !== 'right') row.addSpacer();
+  return t;
+}
+
+function addTag(parent, text, align) {
+  const row = parent.addStack();
+  row.layoutHorizontally();
+  if (align === 'center') row.addSpacer();
+  const box = row.addStack();
+  box.backgroundColor = RED;
+  box.cornerRadius = 8;
+  box.setPadding(2, 7, 2, 7);
+  const t = box.addText(text);
+  t.font = Font.boldSystemFont(10.5);
+  t.textColor = WHITE;
+  t.lineLimit = 1;
+  t.minimumScaleFactor = 0.7;
+  row.addSpacer();
+}
+
 // Nút = khung tự vẽ + setAction. Không dùng addButton: iOS vẽ nút xanh mặc định, chữ bị bẻ dọc khi hẹp.
-function addPillButton(parent, label, actionObj, opts) {
+function addPillButton(parent, label, actionId, opts) {
   const o = opts || {};
   const box = parent.addStack();
   box.layoutHorizontally();
   box.centerAlignContent();
-  box.backgroundColor = o.bg || THEME.cardSoft;
-  box.cornerRadius = o.radius != null ? o.radius : 11;
-  if (o.border) {
-    box.borderWidth = o.borderWidth || 1.2;
-    box.borderColor = o.border;
+  box.backgroundColor = o.bg || THEME.button;
+  box.cornerRadius = o.radius != null ? o.radius : 13;
+  if (o.border !== null) {
+    box.borderWidth = o.borderWidth || 1.3;
+    box.borderColor = o.border || THEME.line;
   }
-  const py = o.height ? 0 : (o.py != null ? o.py : 6);
-  const px = o.px != null ? o.px : 10;
-  box.setPadding(py, px, py, px);
-  if (o.width) {
-    box.size = new Size(o.width, o.height || 0);
-    if (o.align !== 'left') box.addSpacer();
-  }
+  box.setPadding(0, o.px != null ? o.px : 12, 0, o.px != null ? o.px : 12);
+  box.size = new Size(o.width || 0, o.height || FOOT_H);
+  if (o.width && o.align !== 'left') box.addSpacer();
   const t = box.addText(label);
-  t.font = o.bold ? Font.boldSystemFont(o.size || 12) : Font.semiboldSystemFont(o.size || 12);
+  t.font = o.bold ? Font.boldSystemFont(o.size || 13) : Font.semiboldSystemFont(o.size || 13);
   t.textColor = o.fg || THEME.ink;
-  t.lineLimit = 1;
+  t.lineLimit = o.lines || 1;
   t.minimumScaleFactor = 0.7;
   if (o.width) box.addSpacer();
   if (o.url) box.url = o.url;
-  else if (actionObj && typeof box.setAction === 'function') box.setAction(label, actionObj);
+  else if (actionId && typeof box.setAction === 'function') box.setAction(o.name || label, { id: actionId });
   return box;
 }
 
+function addFoot(w) {
+  const foot = w.addStack();
+  foot.layoutHorizontally();
+  foot.centerAlignContent();
+  foot.size = new Size(CW, FOOT_H);
+  return foot;
+}
+
+function footText(foot, text, color) {
+  const t = foot.addText(text);
+  t.font = Font.semiboldSystemFont(12.5);
+  t.textColor = color || THEME.ink;
+  t.lineLimit = 2;
+  t.minimumScaleFactor = 0.75;
+  return t;
+}
+
+// ---------- Thanh 3 tab (phương án A) ----------
 function addTopTabBar(w, activeTab) {
   const bar = w.addStack();
   bar.layoutHorizontally();
   bar.centerAlignContent();
-  bar.backgroundColor = THEME.tabBar;
-  bar.cornerRadius = 14;
-  bar.setPadding(3, 4, 3, 4);
-
-  // 3 ô rộng bằng nhau, đủ to để chạm bằng ngón tay (vừa cả iPhone 12 lẫn iPhone SE)
-  const tabs = [
-    ['vocab', 'Từ vựng'],
-    ['quiz', 'Câu hỏi'],
-    ['flash', 'Flashcard']
-  ];
-  tabs.forEach(([id, lbl], i) => {
+  bar.size = new Size(CW, TAB_H);
+  bar.backgroundColor = THEME.button;
+  bar.cornerRadius = 16;
+  bar.borderWidth = 1.3;
+  bar.borderColor = THEME.line;
+  bar.setPadding(3, 3, 3, 3);
+  [['vocab', 'Từ vựng'], ['quiz', 'Câu hỏi'], ['flash', 'Flashcard']].forEach(([id, label]) => {
     const on = id === activeTab;
-    if (i) bar.addSpacer();
-    addPillButton(bar, lbl, { id: 'tab_' + id }, {
-      bg: on ? THEME.accent : THEME.tabBar,
-      fg: on ? THEME.accentText : THEME.muted,
-      width: 92, height: 32, px: 4, radius: 11, size: 13, bold: on
+    addPillButton(bar, label, 'tab_' + id, {
+      bg: on ? THEME.accent : THEME.button, fg: on ? THEME.accentText : THEME.ink, border: null,
+      width: (CW - 6) / 3, height: TAB_H - 6, px: 4, radius: 13, bold: on
     });
   });
 }
 
-function renderTabVocab(w, snap, state, imgs, isStack) {
-  const pool = (snap.wordPool && snap.wordPool.length) ? snap.wordPool : DEMO_FALLBACK.wordPool;
-  const word = pool[state.wordIdx % pool.length];
+// ---------- Tab 1: trang manga (phương án C) ----------
+function renderTabVocab(w, snap, state, imgs, words, room) {
+  const word = words[state.wordIdx];
+  const panels = room - FOOT_H - GAP * 2;
+  const topH = Math.round(panels * 0.55);
+  const botH = panels - topH;
 
-  if (isStack) {
-    const hdr = w.addStack();
-    hdr.layoutHorizontally();
-    hdr.centerAlignContent();
-    const title = hdr.addText('Hải Trình N3 · Từ hôm nay');
-    title.font = Font.boldSystemFont(12);
-    title.textColor = THEME.muted;
-    hdr.addSpacer();
-    const sPill = hdr.addStack();
-    sPill.layoutHorizontally();
-    sPill.centerAlignContent();
-    sPill.backgroundColor = THEME.goldBg;
-    sPill.cornerRadius = 10;
-    sPill.setPadding(3, 7, 3, 7);
-    sPill.spacing = 4;
-    if (imgs.flame) {
-      const fi = sPill.addImage(imgs.flame);
-      fi.imageSize = new Size(15, 15);
-    }
-    const stxt = sPill.addText(snap.streak + ' ngày');
-    stxt.font = Font.boldSystemFont(11.5);
-    stxt.textColor = THEME.goldText;
-    w.addSpacer(6);
-  }
-
-  // Hero: Nhân vật Chiikawa × One Piece + Lửa Streak / Lời cổ vũ
-  const hero = w.addStack();
-  hero.layoutHorizontally();
-  hero.centerAlignContent();
-  hero.spacing = 10;
-
-  const avWrap = hero.addStack();
-  avWrap.size = new Size(isStack ? 64 : 56, isStack ? 64 : 56);
-  avWrap.cornerRadius = isStack ? 32 : 28;
-  avWrap.backgroundColor = THEME.card;
-  avWrap.borderColor = THEME.border;
-  avWrap.borderWidth = 1.5;
-  avWrap.centerAlignContent();
-  if (imgs.crew) {
-    const ci = avWrap.addImage(imgs.crew);
-    ci.imageSize = new Size(isStack ? 56 : 48, isStack ? 56 : 48);
-  } else {
-    const ce = avWrap.addText('🏴‍☠️');
-    ce.font = Font.systemFont(26);
-  }
-
-  const bubble = hero.addStack();
-  bubble.layoutVertically();
-  bubble.backgroundColor = THEME.cardSoft;
-  bubble.borderColor = THEME.border;
-  bubble.borderWidth = 1;
-  bubble.cornerRadius = 14;
-  bubble.setPadding(7, 10, 7, 10);
-  bubble.spacing = 3;
-
-  if (!isStack) {
-    const sr = bubble.addStack();
-    sr.layoutHorizontally();
-    sr.centerAlignContent();
-    sr.spacing = 5;
-    if (imgs.flame) {
-      const fi = sr.addImage(imgs.flame);
-      fi.imageSize = new Size(20, 20);
-    }
-    const st = sr.addText(snap.streak + ' ngày');
-    st.font = Font.boldSystemFont(15);
-    st.textColor = THEME.ink;
-  }
-  const ch = bubble.addText(snap.isDemo ? 'Dữ liệu mẫu. Mở web → Cài đặt → Widget → Đồng bộ ngay' : (snap.cheer || 'Cố lên nhé! ♪'));
-  ch.font = Font.mediumSystemFont(isStack ? 12.5 : 11);
-  ch.textColor = THEME.muted;
-  ch.lineLimit = 2;
-  hero.addSpacer();
-
-  w.addSpacer(8);
-
-  // Thẻ Từ vựng hôm nay
-  const card = w.addStack();
-  card.layoutVertically();
-  card.backgroundColor = THEME.card;
-  card.borderColor = THEME.border;
-  card.borderWidth = 1.2;
-  card.cornerRadius = 16;
-  card.setPadding(11, 12, 11, 12);
-  card.spacing = 5;
-
-  const topLine = card.addStack();
-  topLine.layoutHorizontally();
-  topLine.centerAlignContent();
-  topLine.spacing = 6;
-  const kj = topLine.addText(word.k);
-  kj.font = Font.boldSystemFont(isStack ? 26 : 23);
-  kj.textColor = THEME.ink;
-  kj.minimumScaleFactor = 0.7;
-  kj.lineLimit = 1;
-
-  if (word.r && word.r !== word.k) {
-    const rd = topLine.addText(word.r);
-    rd.font = Font.mediumSystemFont(12.5);
-    rd.textColor = THEME.muted;
-    rd.lineLimit = 1;
-  }
-  topLine.addSpacer();
+  const top = w.addStack();
+  top.layoutHorizontally();
+  top.centerAlignContent();
+  top.size = new Size(CW, topH);
+  top.cornerRadius = 4;
+  top.borderWidth = 1.4;
+  top.borderColor = INK;
+  top.backgroundColor = PAPER;
+  top.backgroundImage = mangaImage(CW, topH, 0.76, 0.55, '#FFF0B0', false);
+  top.setPadding(4, 11, 4, 6);
+  const art = Math.min(topH - 8, Math.round(CW * 0.44));
+  const left = top.addStack();
+  left.layoutVertically();
+  left.size = new Size(CW - 17 - art, topH - 8);
+  left.addSpacer();
+  if (word.r && word.r !== word.k) addLine(left, word.r, Font.mediumSystemFont(14), INK);
+  addLine(left, word.k, Font.boldSystemFont(38), INK, { scale: 0.4 });
   if (word.hv) {
-    const hvBox = topLine.addStack();
-    hvBox.backgroundColor = THEME.accent;
-    hvBox.cornerRadius = 8;
-    hvBox.setPadding(2, 6, 2, 6);
-    const hvT = hvBox.addText(word.hv);
-    hvT.font = Font.boldSystemFont(9.5);
-    hvT.textColor = THEME.accentText;
-    hvT.lineLimit = 1;
+    left.addSpacer(4);
+    addTag(left, word.hv);
+  }
+  left.addSpacer();
+  if (imgs.pose) {
+    const im = top.addImage(imgs.pose);
+    im.imageSize = new Size(art, art);
+    im.url = CONFIG.appUrl + '/#/'; // chạm nhân vật = mở web app
   }
 
-  const mean = card.addText(word.m);
-  mean.font = Font.semiboldSystemFont(13.5);
-  mean.textColor = THEME.ink;
-  mean.lineLimit = 2;
-
-  if (word.ex) {
-    const ex = card.addText(word.ex);
-    ex.font = Font.systemFont(11);
-    ex.textColor = THEME.muted;
-    ex.lineLimit = 2;
+  w.addSpacer(GAP);
+  const two = w.addStack();
+  two.layoutHorizontally();
+  two.size = new Size(CW, botH);
+  const hasEx = !!(word.ex || word.exVi);
+  const meanW = hasEx ? Math.round((CW - GAP) * 0.4) : CW;
+  const mean = addPanel(two, meanW, botH, { bg: PEACH, px: 8 });
+  mean.addSpacer();
+  addLine(mean, word.m, Font.boldSystemFont(15), INK, { align: 'center', lines: 4, scale: 0.65 });
+  mean.addSpacer();
+  if (hasEx) {
+    two.addSpacer(GAP);
+    const ex = addPanel(two, CW - GAP - meanW, botH, { px: 9 });
+    ex.addSpacer();
+    if (word.ex) addLine(ex, word.ex, Font.mediumSystemFont(13), INK, { lines: 3, scale: 0.7 });
+    if (word.exVi) {
+      ex.addSpacer(3);
+      addLine(ex, word.exVi, Font.italicSystemFont(11), SOFT_INK, { lines: 3, scale: 0.75 });
+    }
+    ex.addSpacer();
   }
-  if (word.exVi) {
-    const exVi = card.addText(word.exVi);
-    exVi.font = Font.italicSystemFont(10.5);
-    exVi.textColor = THEME.muted;
-    exVi.lineLimit = isStack ? 2 : 1;
-  }
 
-  w.addSpacer();
-
-  // Hàng nút cuối
-  const foot = w.addStack();
-  foot.layoutHorizontally();
-  foot.centerAlignContent();
-  foot.spacing = 8;
-  addPillButton(foot, '↻ Từ khác', { id: 'word_next' }, { bg: THEME.cardSoft, fg: THEME.ink, px: 12, py: 7, size: 12 });
+  w.addSpacer(GAP);
+  const foot = addFoot(w);
+  addPillButton(foot, '←', 'word_prev', { width: 38, px: 0, radius: 17, size: 15, bold: true, name: 'Từ trước' });
   foot.addSpacer();
-  addPillButton(foot, 'Mở app ↗', null, { url: CONFIG.appUrl + '/#/', bg: THEME.accentSoft, fg: THEME.accentSoftText, border: THEME.accent, borderWidth: 0.8, px: 12, py: 7, size: 12, bold: true });
+  if (snap.isDemo) footText(foot, 'Dữ liệu mẫu, chưa đồng bộ');
+  else {
+    footText(foot, state.wordIdx === state.homeIdx ? 'Từ hôm nay' : 'Từ khác');
+    foot.addSpacer(8);
+    if (imgs.flame) foot.addImage(imgs.flame).imageSize = new Size(18, 18);
+    foot.addSpacer(3);
+    footText(foot, snap.streak + ' ngày');
+  }
+  foot.addSpacer();
+  addPillButton(foot, '→', 'word_next', { width: 38, px: 0, radius: 17, size: 15, bold: true, name: 'Từ tiếp' });
 }
 
-function renderTabQuiz(w, snap, state, imgs, isStack) {
-  const pool = (snap.quizPool && snap.quizPool.length) ? snap.quizPool : DEMO_FALLBACK.quizPool;
-  const q = pool[state.quizIdx % pool.length];
+// ---------- Tab 2: câu hỏi ngẫu nhiên trong các câu đã làm ----------
+function renderTabQuiz(w, snap, state, imgs, quizzes, room) {
+  const q = quizzes[state.quizIdx];
   const pick = Number(state.quizPick) || 0;
-  const letters = ['A', 'B', 'C', 'D'];
+  const ok = pick === q.ans;
+  const choices = (q.ch || []).slice(0, 4);
+  const long = choices.some(c => c.length > 18); // câu dạng dùng từ (Mondai 5): đáp án là cả câu
+  const headH = 18;
+  const cellH = long ? Math.min(34, Math.floor((room - 137) / 4)) : 40;
+  const rows = long ? 4 : 2;
+  const rowGap = long ? 4 : GAP;
+  const boxH = room - headH - FOOT_H - GAP * 3 - cellH * rows - rowGap * (rows - 1);
 
-  const hdr = w.addStack();
-  hdr.layoutHorizontally();
-  hdr.centerAlignContent();
-  const hTitle = hdr.addText((snap.quizIsSample ? 'Gợi ý N3' : 'Ôn câu đã học') + ' · Mondai ' + (q.md || 1));
-  hTitle.font = Font.boldSystemFont(12);
-  hTitle.textColor = THEME.ink;
-  hdr.addSpacer();
-  if (q.w > 0) {
-    const wb = hdr.addStack();
-    wb.backgroundColor = THEME.goldBg;
-    wb.cornerRadius = 8;
-    wb.setPadding(2, 7, 2, 7);
-    const wt = wb.addText('Hay sai ×' + q.w);
-    wt.font = Font.boldSystemFont(10.5);
-    wt.textColor = THEME.goldText;
-  } else if (imgs.crew) {
-    const mini = hdr.addImage(imgs.crew);
-    mini.imageSize = new Size(22, 22);
+  const head = w.addStack();
+  head.layoutHorizontally();
+  head.centerAlignContent();
+  head.size = new Size(CW, headH);
+  const hl = head.addText(snap.quizIsSample ? 'Câu gợi ý' : 'Câu bạn đã làm');
+  hl.font = Font.boldSystemFont(13);
+  hl.textColor = THEME.ink;
+  head.addSpacer();
+  const hr = head.addText((q.w > 0 ? 'Đã sai ' + q.w + ' lần · ' : '') + 'Mondai ' + (q.md || 1));
+  hr.font = Font.mediumSystemFont(12.5);
+  hr.textColor = q.w > 0 ? THEME.badInk : THEME.ink;
+
+  w.addSpacer(GAP);
+  const box = addPanel(w, CW, boxH, { radius: 14, py: 7, px: 11 });
+  if (pick || long) box.addSpacer();
+  addLine(box, highlightTarget(q.p, q.t), Font.semiboldSystemFont(15.5), INK, { lines: long ? 1 : 3, scale: 0.7 });
+  if (pick) {
+    const note = [q.t && q.m ? q.t + ': ' + q.m : q.m, q.vi].filter(Boolean);
+    if (note.length) box.addSpacer(3);
+    note.slice(long ? -1 : 0).forEach(t => addLine(box, t, Font.italicSystemFont(11.5), SOFT_INK, { lines: long ? 1 : 2 }));
+    box.addSpacer();
+  } else if (long) box.addSpacer();
+  else {
+    box.addSpacer();
+    if (imgs.pose && boxH >= 96) {
+      const r = box.addStack();
+      r.layoutHorizontally();
+      r.addSpacer();
+      const side = Math.min(54, boxH - 56);
+      r.addImage(imgs.pose).imageSize = new Size(side, side);
+    }
   }
 
-  w.addSpacer(6);
-
-  // Hộp đề bài
-  const qCard = w.addStack();
-  qCard.layoutVertically();
-  qCard.backgroundColor = THEME.card;
-  qCard.borderColor = THEME.border;
-  qCard.borderWidth = 1.2;
-  qCard.cornerRadius = 14;
-  qCard.setPadding(10, 11, 10, 11);
-  const qt = qCard.addText(highlightTarget(q.p, q.t));
-  qt.font = Font.semiboldSystemFont(isStack ? 14 : 13);
-  qt.textColor = THEME.ink;
-  qt.lineLimit = 3;
-  qt.minimumScaleFactor = 0.8;
-
-  w.addSpacer(8);
-
-  // Lưới 2×2 đáp án bấm trực tiếp tại chỗ
-  const choices = q.ch || [];
-  for (let row = 0; row < 2; row++) {
+  w.addSpacer(GAP);
+  const cols = long ? 1 : 2;
+  for (let i = 0; i < choices.length; i += cols) {
+    if (i) w.addSpacer(rowGap);
     const r = w.addStack();
     r.layoutHorizontally();
-    r.spacing = 7;
-    for (let col = 0; col < 2; col++) {
-      const idx = row * 2 + col + 1;
-      const txt = choices[idx - 1] || '';
-      const isRight = idx === q.ans;
-      const isPicked = idx === pick;
-      let bg = THEME.card;
-      let fg = THEME.ink;
-      let border = THEME.border;
-      let prefix = letters[idx - 1] + '. ';
-      if (pick > 0) {
-        if (isRight) {
-          bg = THEME.okBg; fg = THEME.okText; border = THEME.okBorder;
-          prefix = '✓ ' + prefix;
-        } else if (isPicked) {
-          bg = THEME.badBg; fg = THEME.badText; border = THEME.badBorder;
-          prefix = '✕ ' + prefix;
-        }
-      }
-      const cell = r.addStack();
-      cell.layoutHorizontally();
-      addPillButton(cell, prefix + txt, { id: 'quiz_ans_' + idx }, {
-        align: 'left', bg, fg, border, borderWidth: (pick > 0 && (isRight || isPicked)) ? 1.5 : 1,
-        width: 142, height: isStack ? 38 : 34,
-        px: 9, py: isStack ? 9 : 7, radius: 11, size: 12, bold: pick > 0 && isRight
+    r.size = new Size(CW, cellH);
+    for (let c = 0; c < cols && i + c < choices.length; c++) {
+      const n = i + c + 1;
+      if (c) r.addSpacer(GAP);
+      const right = pick && n === q.ans, wrong = pick === n && !ok;
+      addPillButton(r, (right ? '✓ ' : wrong ? '✕ ' : '') + choices[n - 1], pick ? '' : 'quiz_ans_' + n, {
+        align: 'left', width: long ? CW : (CW - GAP) / 2, height: cellH, px: 11, lines: 2, size: long ? 11.5 : 14,
+        bg: right ? THEME.okBg : wrong ? THEME.badBg : WHITE, fg: right ? THEME.okText : wrong ? THEME.badText : INK,
+        border: right ? THEME.okBorder : wrong ? THEME.badBorder : INK
       });
-      if (col === 0) r.addSpacer(2);
     }
-    if (row === 0) w.addSpacer(6);
   }
 
-  w.addSpacer();
-
-  // Thanh phản hồi / nút Câu tiếp
-  const foot = w.addStack();
-  foot.layoutHorizontally();
-  foot.centerAlignContent();
-  foot.spacing = 6;
-  if (pick > 0) {
-    const ok = pick === q.ans;
-    const explain = (ok ? 'Chuẩn rồi! ' : 'Đáp án: ' + letters[q.ans - 1] + '. ') +
-      (q.m ? (q.t ? q.t + ' = ' : '') + q.m : (q.vi || ''));
-    const fb = foot.addText(explain);
-    fb.font = Font.semiboldSystemFont(10.5);
-    fb.textColor = ok ? THEME.okText : THEME.badText;
-    fb.lineLimit = 2;
-    foot.addSpacer();
-    addPillButton(foot, 'Câu tiếp ▶', { id: 'quiz_next' }, {
-      bg: THEME.accent, fg: THEME.accentText, px: 10, py: 6, size: 11.5, bold: true
-    });
-  } else {
-    const hint = foot.addText(snap.quizIsSample ? 'Bấm đáp án thử sức ngay' : 'Câu đã làm · Chạm đáp án');
-    hint.font = Font.systemFont(10.5);
-    hint.textColor = THEME.muted;
-    hint.lineLimit = 1;
-    foot.addSpacer();
-    addPillButton(foot, 'Đổi câu ↻', { id: 'quiz_next' }, { bg: THEME.cardSoft, fg: THEME.ink, px: 9, py: 5, size: 11 });
-  }
-}
-
-function renderTabFlash(w, snap, state, imgs, isStack) {
-  const decks = (snap.decks && snap.decks.length) ? snap.decks : DEMO_FALLBACK.decks;
-  const deck = decks[state.deckIdx % decks.length];
-  const cards = (deck && deck.cards && deck.cards.length) ? deck.cards : DEMO_FALLBACK.decks[0].cards;
-  const idx = state.cardIdx % cards.length;
-  const card = cards[idx];
-
-  // Dòng chọn Album + nút + Tạo thẻ
-  const hdr = w.addStack();
-  hdr.layoutHorizontally();
-  hdr.centerAlignContent();
-  hdr.spacing = 6;
-  addPillButton(hdr, '📚 ' + deck.name + ' · ' + (idx + 1) + '/' + cards.length, { id: 'fc_deck' }, {
-    bg: THEME.cardSoft, fg: THEME.ink, px: 8, py: 5, radius: 10, size: 11
-  });
-  hdr.addSpacer();
-  addPillButton(hdr, '+ Tạo thẻ', null, {
-    url: CONFIG.appUrl + '/#/flash',
-    bg: THEME.accentSoft, fg: THEME.accentSoftText, border: THEME.accent, borderWidth: 0.8,
-    px: 8, py: 5, radius: 10, size: 11, bold: true
-  });
-
-  w.addSpacer(8);
-
-  // Thẻ Flashcard lớn (Mặt trước / Mặt sau)
-  const fc = w.addStack();
-  fc.layoutVertically();
-  fc.backgroundColor = THEME.card;
-  fc.borderColor = state.flipped ? THEME.accent : THEME.border;
-  fc.borderWidth = 1.5;
-  fc.cornerRadius = 18;
-  fc.setPadding(isStack ? 14 : 11, 14, isStack ? 14 : 11, 14);
-  fc.spacing = 5;
-
-  const fcTop = fc.addStack();
-  fcTop.layoutHorizontally();
-  fcTop.centerAlignContent();
-  const faceLbl = fcTop.addText(state.flipped ? 'Mặt sau · Đã lật' : 'Mặt trước');
-  faceLbl.font = Font.semiboldSystemFont(10.5);
-  faceLbl.textColor = state.flipped ? THEME.accentSoftText : THEME.muted;
-  fcTop.addSpacer();
-  if (imgs.crew) {
-    const mi = fcTop.addImage(imgs.crew);
-    mi.imageSize = new Size(20, 20);
-  }
-
-  fc.addSpacer(4);
-  const kRow = fc.addStack();
-  kRow.layoutHorizontally();
-  kRow.addSpacer();
-  const kt = kRow.addText(card.k);
-  kt.font = Font.boldSystemFont(state.flipped ? 28 : 34);
-  kt.textColor = THEME.ink;
-  kt.lineLimit = 1;
-  kt.minimumScaleFactor = 0.65;
-  kRow.addSpacer();
-
-  if (state.flipped) {
-    const rRow = fc.addStack();
-    rRow.layoutHorizontally();
-    rRow.centerAlignContent();
-    rRow.spacing = 6;
-    rRow.addSpacer();
-    if (card.r) {
-      const rt = rRow.addText(card.r);
-      rt.font = Font.semiboldSystemFont(13);
-      rt.textColor = THEME.muted;
-    }
-    if (card.hv) {
-      const hb = rRow.addStack();
-      hb.backgroundColor = THEME.accent;
-      hb.cornerRadius = 7;
-      hb.setPadding(2, 6, 2, 6);
-      const ht = hb.addText(card.hv);
-      ht.font = Font.boldSystemFont(9.5);
-      ht.textColor = THEME.accentText;
-    }
-    rRow.addSpacer();
-
-    const mRow = fc.addStack();
-    mRow.layoutHorizontally();
-    mRow.addSpacer();
-    const mt = mRow.addText(card.m);
-    mt.font = Font.boldSystemFont(14);
-    mt.textColor = THEME.ink;
-    mt.lineLimit = 2;
-    mt.centerAlignText();
-    mRow.addSpacer();
-
-    if (card.ex) {
-      const eRow = fc.addStack();
-      eRow.layoutHorizontally();
-      eRow.addSpacer();
-      const et = eRow.addText(card.ex);
-      et.font = Font.systemFont(10.5);
-      et.textColor = THEME.muted;
-      et.lineLimit = 1;
-      eRow.addSpacer();
-    }
-  } else {
-    fc.addSpacer(4);
-    const pRow = fc.addStack();
-    pRow.layoutHorizontally();
-    pRow.addSpacer();
-    const pt = pRow.addText('Bạn còn nhớ cách đọc & nghĩa?');
-    pt.font = Font.systemFont(11.5);
-    pt.textColor = THEME.muted;
-    pRow.addSpacer();
-  }
-  fc.addSpacer(4);
-
-  w.addSpacer();
-
-  // Nút Lật thẻ & Thẻ tiếp
-  const foot = w.addStack();
-  foot.layoutHorizontally();
-  foot.centerAlignContent();
-  foot.spacing = 8;
-  addPillButton(foot, state.flipped ? '↻ Lật lại' : '↻ Lật thẻ', { id: 'fc_flip' }, {
-    bg: state.flipped ? THEME.cardSoft : THEME.accent,
-    fg: state.flipped ? THEME.ink : THEME.accentText,
-    px: 14, py: 8, size: 12.5, bold: true
-  });
+  w.addSpacer(GAP);
+  const foot = addFoot(w);
+  footText(foot, !pick ? 'Chạm một đáp án' : ok ? 'Chuẩn rồi!' : 'Đáp án: ' + (long ? 'câu có dấu ✓' : choices[q.ans - 1] || ''), !pick ? THEME.ink : ok ? THEME.okInk : THEME.badInk);
   foot.addSpacer();
-  addPillButton(foot, 'Thẻ tiếp ▶', { id: 'fc_next' }, {
-    bg: state.flipped ? THEME.accent : THEME.cardSoft,
-    fg: state.flipped ? THEME.accentText : THEME.ink,
-    px: 14, py: 8, size: 12.5, bold: state.flipped
-  });
+  addPillButton(foot, pick ? 'Câu tiếp' : 'Đổi câu', 'quiz_next');
 }
 
-async function runWidget(previewOverride) {
-  const lockedTab = previewOverride && previewOverride.lockedTab !== undefined
-    ? previewOverride.lockedTab
-    : resolveLockedTab(args.widgetParameter);
+// ---------- Tab 3: flashcard ----------
+function renderTabFlash(w, state, imgs, decks, room) {
+  const deck = decks[state.deckIdx];
+  const c = deck.cards[state.cardIdx];
+  const head = addFoot(w);
+  addPillButton(head, deck.name + ' ' + (state.cardIdx + 1) + '/' + deck.cards.length, 'fc_deck', { name: 'Đổi bộ thẻ' });
+  head.addSpacer(8);
+  head.addSpacer();
+  addPillButton(head, 'Tạo thẻ', '', { url: newCardUrl() });
+
+  w.addSpacer(GAP);
+  const cardH = room - FOOT_H * 2 - GAP * 2;
+  const card = addPanel(w, CW, cardH, { radius: 18, border: state.flipped ? RED : INK, bg: state.flipped ? PAPER : WHITE });
+  if (state.flipped) {
+    card.backgroundImage = mangaImage(CW, cardH, 0.5, 0.5, '#FFEEB0', true);
+    card.addSpacer();
+    if (c.r && c.r !== c.k) addLine(card, c.r, Font.mediumSystemFont(14), INK, { align: 'center' });
+    addLine(card, c.k, Font.boldSystemFont(30), INK, { align: 'center', scale: 0.4 });
+    if (c.hv) {
+      card.addSpacer(3);
+      addTag(card, c.hv, 'center');
+    }
+    card.addSpacer(4);
+    addLine(card, c.m || '', Font.boldSystemFont(16), INK, { align: 'center', lines: 2 });
+    if (c.ex) {
+      card.addSpacer(3);
+      addLine(card, c.ex, Font.systemFont(12.5), INK, { align: 'center', lines: 2 });
+    }
+    card.addSpacer();
+  } else {
+    card.addSpacer();
+    addLine(card, c.k, Font.boldSystemFont(48), INK, { align: 'center', scale: 0.35 });
+    addLine(card, 'Chạm để lật', Font.systemFont(13), SOFT_INK, { align: 'center' });
+    card.addSpacer();
+    if (imgs.pose) {
+      const r = card.addStack();
+      r.layoutHorizontally();
+      r.addSpacer();
+      r.addImage(imgs.pose).imageSize = new Size(52, 52);
+    }
+  }
+  if (typeof card.setAction === 'function') card.setAction(state.flipped ? 'Lật về mặt trước' : 'Lật thẻ', { id: 'fc_flip' });
+
+  w.addSpacer(GAP);
+  const foot = addFoot(w);
+  footText(foot, state.flipped ? 'Mặt sau' : 'Mặt trước');
+  foot.addSpacer();
+  addPillButton(foot, 'Thẻ tiếp', 'fc_next');
+}
+
+// ---------- Thẻ tự viết: lưu trong Documents của Scriptable (iOS không tự dọn như bộ nhớ đệm) ----------
+const MY_CARDS = FM.joinPath(FM.documentsDirectory(), 'haitrinh-n3-the-cua-toi.json');
+const MAX_MY_CARDS = 200;
+function readMyCards() {
+  try {
+    const list = FM.fileExists(MY_CARDS) ? JSON.parse(FM.readString(MY_CARDS)) : [];
+    return Array.isArray(list) ? list.filter(c => c && c.k && c.m) : [];
+  } catch { return []; }
+}
+function newCardUrl() {
+  const u = URLScheme.forRunningScript();
+  return u + (u.includes('?') ? '&' : '?') + 'new=1';
+}
+async function say(title, message, button) {
+  const a = new Alert();
+  a.title = title;
+  a.message = message;
+  a.addAction(button || 'Xong');
+  return a.presentAlert();
+}
+async function createCard() {
+  let v = ['', '', ''];
+  let note = 'Cách đọc có thể bỏ trống.';
+  for (;;) {
+    const a = new Alert();
+    a.title = 'Tạo thẻ mới';
+    a.message = note;
+    a.addTextField('Từ (vd: 例えば)', v[0]);
+    a.addTextField('Cách đọc (vd: たとえば)', v[1]);
+    a.addTextField('Nghĩa (vd: ví dụ)', v[2]);
+    a.addAction('Lưu thẻ');
+    a.addCancelAction('Huỷ');
+    if ((await a.presentAlert()) !== 0) return;
+    v = [0, 1, 2].map(i => String(a.textFieldValue(i) || '').trim().slice(0, 80));
+    if (v[0] && v[2]) break;
+    note = 'Còn thiếu ' + (v[0] ? 'nghĩa' : 'từ') + '. Điền thêm rồi bấm Lưu nhé.';
+  }
+  const list = readMyCards();
+  if (list.length >= MAX_MY_CARDS) return say('Đã đủ ' + MAX_MY_CARDS + ' thẻ', 'Xoá bớt thẻ cũ rồi tạo thẻ mới nhé.');
+  list.push({ id: 'my' + Date.now(), k: v[0], r: v[1], hv: '', m: v[2], ex: '', exVi: '' });
+  FM.writeString(MY_CARDS, JSON.stringify(list));
+  // Lần vẽ sau, widget mở đúng thẻ vừa viết
+  for (const name of ['state-tabs.json', 'state-flash.json']) {
+    writeJSON(name, Object.assign(readJSON(name, {}), { tab: 'flash', deckId: 'mine', cardIdx: list.length - 1, flipped: false }));
+  }
+  await say('Đã lưu thẻ', 'Về màn hình chính, chạm tab Flashcard để thấy thẻ mới trong bộ "Thẻ của tôi".');
+}
+async function removeCard() {
+  const list = readMyCards();
+  if (!list.length) return say('Chưa có thẻ nào', 'Bấm Tạo thẻ để viết thẻ đầu tiên.');
+  const a = new Alert();
+  a.title = 'Chọn thẻ muốn xoá';
+  list.forEach(c => a.addAction(c.k + ' · ' + c.m));
+  a.addCancelAction('Huỷ');
+  const at = await a.presentSheet();
+  if (at < 0) return;
+  const ask = new Alert();
+  ask.title = 'Xoá thẻ ' + list[at].k + '?';
+  ask.message = 'Thẻ đã xoá không lấy lại được.';
+  ask.addDestructiveAction('Xoá');
+  ask.addCancelAction('Giữ lại');
+  if ((await ask.presentAlert()) !== 0) return;
+  list.splice(at, 1);
+  FM.writeString(MY_CARDS, JSON.stringify(list));
+}
+
+/** Bốc ngẫu nhiên: 50% câu vừa sai, 30% câu lâu chưa gặp, 20% còn lại. Không lặp ngay câu đang xem. */
+function randomQuiz(quizzes, skipId) {
+  const rest = quizzes.map((q, i) => i).filter(i => quizzes[i].id !== skipId);
+  if (!rest.length) return 0;
+  const group = q => q.g || (q.ok === false && q.n > 0 ? 'w' : 'r');
+  const x = Math.random();
+  const want = x < 0.5 ? 'w' : x < 0.8 ? 'o' : 'r';
+  const same = rest.filter(i => group(quizzes[i]) === want);
+  const from = same.length ? same : rest;
+  return from[Math.floor(Math.random() * from.length)];
+}
+
+async function runWidget(preview) {
+  const pv = preview || {};
+  const lockedTab = pv.lockedTab !== undefined ? pv.lockedTab : resolveLockedTab(args.widgetParameter);
   const stateKey = 'state-' + (lockedTab || 'tabs') + '.json';
   const action = (args.widgetAction && args.widgetAction.id) || '';
 
   const loaded = await fetchRemoteSnapshot(false);
   const streak = liveStreak(loaded);
   const snap = Object.assign({}, loaded, { streak, flameTier: streak ? loaded.flameTier : 0 });
-  const decks = (snap.decks && snap.decks.length) ? snap.decks : DEMO_FALLBACK.decks;
-  const defDeckIdx = Math.max(0, decks.findIndex(d => d.id === (snap.isDemo ? CONFIG.defaultAlbum : snap.defaultAlbum)));
+  const words = (snap.wordPool && snap.wordPool.length) ? snap.wordPool : DEMO_FALLBACK.wordPool;
+  const quizzes = (snap.quizPool && snap.quizPool.length) ? snap.quizPool : DEMO_FALLBACK.quizPool;
+  let decks = (snap.decks || []).filter(d => d && d.cards && d.cards.length);
+  if (!decks.length) decks = DEMO_FALLBACK.decks;
+  const wantDeck = snap.isDemo ? CONFIG.defaultAlbum : snap.defaultAlbum;
+  const defDeck = (decks.find(d => d.id === wantDeck) || decks[0]).id;
+  const mine = readMyCards();
+  if (mine.length) decks = decks.concat([{ id: 'mine', name: 'Thẻ của tôi', cards: mine }]);
 
-  const state = Object.assign({
-    tab: lockedTab || 'vocab',
-    wordIdx: dayOfYear(),
-    quizIdx: dayOfYear(),
-    quizPick: 0,
-    deckIdx: defDeckIdx,
-    cardIdx: 0,
-    flipped: false
-  }, readJSON(stateKey, {}));
+  const state = Object.assign({ tab: 'vocab', quizPick: 0, deckId: defDeck, cardIdx: 0, flipped: false }, readJSON(stateKey, {}));
 
   // Sang ngày mới → từ mới, câu mới, chưa chọn đáp án
   const day = todayKey();
-  if (state.day !== day) Object.assign(state, { day, wordIdx: dayOfYear(), quizIdx: dayOfYear(), quizPick: 0, wordId: '', quizId: '' });
+  if (state.day !== day || !state.homeId) {
+    const home = words[dayOfYear() % words.length].id;
+    Object.assign(state, { day, homeId: home, wordId: home, quizId: quizzes[randomQuiz(quizzes, state.quizId)].id, quizPick: 0 });
+  }
   // Đổi bộ thẻ mặc định trên web → chuyển sang bộ đó
-  if (state.defAlbum !== decks[defDeckIdx].id) Object.assign(state, { defAlbum: decks[defDeckIdx].id, deckIdx: defDeckIdx, cardIdx: 0, flipped: false });
-  // Danh sách vừa đồng bộ lại có thể đổi thứ tự → bám theo mã từ / mã câu đang xem
-  const words = (snap.wordPool && snap.wordPool.length) ? snap.wordPool : DEMO_FALLBACK.wordPool;
-  const quizzes = (snap.quizPool && snap.quizPool.length) ? snap.quizPool : DEMO_FALLBACK.quizPool;
-  const wAt = words.findIndex(x => x.id === state.wordId);
-  if (wAt >= 0) state.wordIdx = wAt;
-  const qAt = quizzes.findIndex(x => x.id === state.quizId);
-  if (qAt >= 0) state.quizIdx = qAt; else state.quizPick = 0;
+  if (state.defAlbum !== defDeck) {
+    if (state.defAlbum || !state.deckId) Object.assign(state, { deckId: defDeck, cardIdx: 0, flipped: false });
+    state.defAlbum = defDeck;
+  }
+  // Danh sách vừa đồng bộ lại có thể đổi thứ tự → bám theo mã từ / mã câu / mã bộ thẻ đang xem
+  const at = (list, id) => list.findIndex(x => x.id === id);
+  state.homeIdx = at(words, state.homeId);
+  state.wordIdx = Math.max(0, at(words, state.wordId));
+  state.quizIdx = at(quizzes, state.quizId);
+  if (state.quizIdx < 0) Object.assign(state, { quizIdx: randomQuiz(quizzes, ''), quizPick: 0 });
+  state.deckIdx = at(decks, state.deckId);
+  if (state.deckIdx < 0) Object.assign(state, { deckIdx: at(decks, defDeck), cardIdx: 0, flipped: false });
 
-  if (lockedTab) state.tab = lockedTab;
-  if (previewOverride && previewOverride.tab) state.tab = previewOverride.tab;
-  if (previewOverride && previewOverride.flipped != null) state.flipped = previewOverride.flipped;
-  if (previewOverride && previewOverride.quizPick != null) state.quizPick = previewOverride.quizPick;
-
-  if (action === 'tab_vocab') state.tab = 'vocab';
-  else if (action === 'tab_quiz') state.tab = 'quiz';
-  else if (action === 'tab_flash') state.tab = 'flash';
+  if (pv.tab) state.tab = pv.tab;
+  if (action.startsWith('tab_')) state.tab = action.slice(4);
   else if (action === 'word_next') state.wordIdx = (state.wordIdx + 1) % words.length;
-  else if (/^quiz_ans_[1-4]$/.test(action)) state.quizPick = Number(action.slice(-1));
-  else if (action === 'quiz_next') { state.quizIdx = (state.quizIdx + 1) % quizzes.length; state.quizPick = 0; }
+  else if (action === 'word_prev') state.wordIdx = (state.wordIdx + words.length - 1) % words.length;
+  else if (/^quiz_ans_[1-4]$/.test(action)) { if (!state.quizPick) state.quizPick = Number(action.slice(-1)); }
+  else if (action === 'quiz_next') Object.assign(state, { quizIdx: randomQuiz(quizzes, quizzes[state.quizIdx].id), quizPick: 0 });
   else if (action === 'fc_flip') state.flipped = !state.flipped;
-  else if (action === 'fc_next') { state.cardIdx = state.cardIdx + 1; state.flipped = false; }
-  else if (action === 'fc_deck') { state.deckIdx = (state.deckIdx + 1) % Math.max(1, decks.length); state.cardIdx = 0; state.flipped = false; }
+  else if (action === 'fc_next') Object.assign(state, { cardIdx: state.cardIdx + 1, flipped: false });
+  else if (action === 'fc_deck') Object.assign(state, { deckIdx: (state.deckIdx + 1) % decks.length, cardIdx: 0, flipped: false });
+  if (lockedTab) state.tab = lockedTab;
 
-  state.wordId = words[state.wordIdx % words.length].id;
-  state.quizId = quizzes[state.quizIdx % quizzes.length].id;
-  writeJSON(stateKey, state);
+  state.cardIdx = state.cardIdx % decks[state.deckIdx].cards.length;
+  state.wordId = words[state.wordIdx].id;
+  state.quizId = quizzes[state.quizIdx].id;
+  state.deckId = decks[state.deckIdx].id;
+  if (!preview) writeJSON(stateKey, state);
 
   const crewId = snap.crew || 'luffy';
   const tier = Math.max(0, Math.min(5, Number(snap.flameTier) || 0));
-  const [crewImg, flameImg] = await Promise.all([
-    loadCachedImage('crew-' + crewId, 'img/crew/' + crewId + '.webp'),
+  const [pose, flame] = await Promise.all([
+    loadCachedImage('pose-' + crewId, 'img/crew-pose/' + crewId + '-s1.webp')
+      .then(im => im || loadCachedImage('crew-' + crewId, 'img/crew/' + crewId + '.webp')),
     loadCachedImage('flame-' + tier, 'img/streak/flame-' + tier + '.webp')
   ]);
+  const imgs = { pose, flame };
 
   const w = new ListWidget();
   const grad = new LinearGradient();
   grad.colors = [THEME.bgTop, THEME.bgBot];
   grad.locations = [0, 1];
   w.backgroundGradient = grad;
-  w.setPadding(12, 13, 12, 13);
+  w.setPadding(PAD, PAD, PAD, PAD);
   w.refreshAfterDate = new Date(Date.now() + 30 * 60000);
 
-  const isStack = !!lockedTab;
-  if (!isStack) {
-    addTopTabBar(w, state.tab);
-    w.addSpacer(9);
+  if (config.widgetFamily && config.widgetFamily !== 'large' && config.widgetFamily !== 'extraLarge') {
+    const t = w.addText('Xoá widget này rồi thêm lại ở cỡ Lớn nhé.');
+    t.font = Font.semiboldSystemFont(13);
+    t.textColor = THEME.ink;
+    return w;
   }
-  const canTap = typeof new ListWidget().addStack().setAction === 'function';
-
-  if (!canTap) {
+  let room = BOX_H - PAD * 2;
+  if (typeof w.addStack().setAction !== 'function') {
     const old = w.addText('Cập nhật Scriptable lên bản 1.8 để bấm được nút');
     old.font = Font.semiboldSystemFont(10.5);
-    old.textColor = THEME.badText;
-    w.addSpacer(4);
+    old.textColor = THEME.badInk;
+    old.lineLimit = 1;
+    room -= 16;
   }
-
-  const imgs = { crew: crewImg, flame: flameImg };
-  if (state.tab === 'quiz') renderTabQuiz(w, snap, state, imgs, isStack);
-  else if (state.tab === 'flash') renderTabFlash(w, snap, state, imgs, isStack);
-  else renderTabVocab(w, snap, state, imgs, isStack);
-
+  if (!lockedTab) {
+    addTopTabBar(w, state.tab);
+    w.addSpacer(GAP);
+    room -= TAB_H + GAP;
+  }
+  if (state.tab === 'quiz') renderTabQuiz(w, snap, state, imgs, quizzes, room);
+  else if (state.tab === 'flash') renderTabFlash(w, state, imgs, decks, room);
+  else renderTabVocab(w, snap, state, imgs, words, room);
   return w;
 }
 
 (async () => {
   if (config.runsInWidget) {
-    const widget = await runWidget();
+    let widget;
+    try { widget = await runWidget(); } catch (e) {
+      widget = new ListWidget();
+      widget.addText('Widget gặp lỗi: ' + (e && e.message ? e.message : e));
+    }
     Script.setWidget(widget);
-    Script.complete();
+  } else if (args.queryParameters && args.queryParameters.new) {
+    await createCard();
   } else {
-    // Khi bấm ▶ chạy thử trong app Scriptable: chọn nhanh mặt muốn xem trước
+    // Bấm ▶ trong app Scriptable: xem thử từng tab, thêm hoặc xoá thẻ
     const a = new Alert();
-    a.title = 'Hải Trình N3 — Xem trước Widget';
-    a.message = CONFIG.token ? 'Đã gắn mã đồng bộ cá nhân ✓' : 'Chưa gắn mã → đang dùng dữ liệu mẫu / công khai';
-    a.addAction('Widget 3 tab: Từ vựng');
-    a.addAction('Widget 3 tab: Câu hỏi');
-    a.addAction('Widget 3 tab: Flashcard');
-    a.addAction('Ngăn xếp để vuốt (không có tab)');
+    a.title = 'Hải Trình N3';
+    a.message = CONFIG.token ? 'Đã gắn mã kết nối của bạn.' : 'Chưa gắn mã kết nối nên đang dùng dữ liệu mẫu.';
+    a.addAction('Xem thử tab Từ vựng');
+    a.addAction('Xem thử tab Câu hỏi');
+    a.addAction('Xem thử tab Flashcard');
+    a.addAction('Tạo thẻ mới');
+    a.addAction('Xoá thẻ đã tạo');
     a.addCancelAction('Đóng');
     const pick = await a.presentSheet();
-    if (pick === 0) (await runWidget({ lockedTab: '', tab: 'vocab' })).presentLarge();
-    else if (pick === 1) (await runWidget({ lockedTab: '', tab: 'quiz', quizPick: 0 })).presentLarge();
-    else if (pick === 2) (await runWidget({ lockedTab: '', tab: 'flash', flipped: false })).presentLarge();
-    else if (pick === 3) (await runWidget({ lockedTab: 'vocab', tab: 'vocab' })).presentLarge();
-    Script.complete();
+    if (pick >= 0 && pick < 3) await (await runWidget({ lockedTab: '', tab: ['vocab', 'quiz', 'flash'][pick] })).presentLarge();
+    else if (pick === 3) await createCard();
+    else if (pick === 4) await removeCard();
   }
+  Script.complete();
 })();
 `;
   }
@@ -1221,6 +1251,7 @@ async function runWidget(previewOverride) {
     activeCrewOf,
     pickDefaultWords,
     extractStudiedQuestions,
+    pickQuizPool,
     buildDecks,
     buildSnapshot,
     buildAdminPresetBundle,
