@@ -291,7 +291,23 @@
           <button class="btn primary" data-action="admin-preview-boss-win">🎉 Mở màn Đánh xong Boss (Thắng K.O.)</button>
           <button class="btn primary" data-action="admin-open-mock-rank">${root.N3Art.uiIcon('chart')} Nạp & Mở BXH 3 Tab giả lập →</button>
         </div>
-      </div>`;
+      </div>
+      <div class="admin-sec">
+        <div class="admin-sec-title"><span>🔔 5. Test Thông báo Web Push (5 kịch bản × 9 nhân vật)</span></div>
+        <div class="admin-form-row">
+          <select id="admNotiScenario" class="admin-select">
+            ${(root.N3Notify ? root.N3Notify.SCENARIOS : []).map(s => `<option value="${s.id}">${s.id} — ${esc(s.name)}</option>`).join('')}
+          </select>
+          <button class="btn primary" data-action="admin-noti-local">🔔 Bắn thử 0s</button>
+        </div>
+        <div class="admin-grid">
+          <button class="btn" data-action="admin-noti-worker">🚀 Bắn Push thật sau 15s</button>
+          <button class="btn" data-action="admin-noti-cron">🕒 Giả lập Cron (Smart Skip)</button>
+          <button class="btn" data-action="admin-noti-prompt">💬 Xem Gợi ý mềm sau bài</button>
+          <button class="btn" data-action="admin-noti-ios">${root.N3NotifyClient && root.N3NotifyClient.simulateIOS ? '🍎 Giả lập Safari iOS: BẬT' : '🍎 Giả lập Safari iOS: TẮT'}</button>
+        </div>
+      </div>
+      ${root.N3WidgetClient ? root.N3WidgetClient.adminSectionHTML() : ''}`;
   }
 
   function renderTabBattle() {
@@ -720,6 +736,40 @@
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(box.value).then(() => App.toast('📋 Đã sao chép JSON!')).catch(() => {});
       }
+    },
+    'admin-noti-local': () => {
+      const sel = document.getElementById('admNotiScenario');
+      const sc = sel ? sel.value : 'NOTI_01';
+      if (root.N3NotifyClient) root.N3NotifyClient.sendLocalTest(sc);
+    },
+    'admin-noti-worker': () => {
+      const sel = document.getElementById('admNotiScenario');
+      const sc = sel ? sel.value : 'NOTI_01';
+      if (root.N3NotifyClient) root.N3NotifyClient.sendDelayedWorkerTest(sc, 15);
+    },
+    'admin-noti-cron': () => {
+      if (!root.N3Notify || !root.N3NotifyClient) return;
+      const sel = document.getElementById('admNotiScenario');
+      const sc = sel ? sel.value : 'NOTI_01';
+      const snap = root.N3NotifyClient.currentSnapshot();
+      const simState = Object.assign({}, snap, { enabled: true });
+      const hour = sc === 'NOTI_03' ? 19 : sc === 'NOTI_02' ? 21 : simState.hour;
+      const minute = (sc === 'NOTI_03' || sc === 'NOTI_02') ? 30 : simState.minute;
+      const res = root.N3Notify.evaluateSchedule(simState, { dayKey: today(), hour, minute, bossName: snap.bossName });
+      App.toast(res.fire
+        ? `✅ CRON BẮN ${res.scenario}: "${res.notification.title}"`
+        : `⏭️ CRON BỎ QUA (${res.reason}) · lastStudied=${snap.lastStudiedDay || 'chưa có'}`);
+    },
+    'admin-noti-prompt': () => {
+      closePanel();
+      if (root.N3NotifyClient) root.N3NotifyClient.openSoftPrompt(true);
+    },
+    'admin-noti-ios': () => {
+      if (!root.N3NotifyClient) return;
+      root.N3NotifyClient.simulateIOS = !root.N3NotifyClient.simulateIOS;
+      root.N3NotifyClient.paint();
+      openPanel('flows');
+      App.toast(root.N3NotifyClient.simulateIOS ? '🍎 Đã BẬT giả lập Safari iOS — mở Cài đặt để xem hướng dẫn 2 bước!' : '🍎 Đã TẮT giả lập Safari iOS.');
     },
     'admin-exit': () => { closePanel(); Store.setAdminMode(false); }
   });

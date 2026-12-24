@@ -2,6 +2,18 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Widget iPhone (Scriptable 1.8+) + Hệ thống Web Push Noti — 24/12/2026 (Antigravity; sw v103)
+- **Widget iPhone (Scriptable 1.8+ · Option 1 có 3 Tab + Option 3 Smart Stack · Sáng/Tối tự động):**
+  - Thêm `public/js/lib/widget.js`, `public/js/core/widget-client.js`, đồng bộ `bundle.game.widget` (`token`, `album`) qua `progress.js` & `cloud.js` (kèm tự cập nhật sau `startUserSync` / `onSnapshot`), lưu snapshot siêu nhẹ (< 180 KB, không PII) trên Firestore Spark miễn phí `widget_snapshots/{token}` (chỉ `get` bằng mã bí mật 32 hex, cấm `list`, ghi/xóa bởi chính chủ trong `firestore.rules`).
+  - Sinh sẵn file `HaiTrinhN3-Widget.js` chạy được cả Option 1 (3 Tab bấm tại chỗ: Từ vựng hôm nay + Nhân vật, Câu hỏi từ lịch sử đã làm ưu tiên câu hay sai, Flashcard lật mặt + đổi Album) lẫn Option 3 Smart Stack (`Parameter`: `vocab`/`quiz`/`flash`), tự đổi Theme Sáng/Tối bằng `Color.dynamic`.
+  - Thêm **Popup mời khám phá Widget** (9 lời thoại theo Băng Mũ Rơm, trigger 1 lần khi đạt ≥ 30 phút học thực hoặc ≥ 20 câu đã làm), **Popup Tutorial 4 bước** (cảnh báo nổi bật `When Interacting → Run Script`), và **👁️ Xem thử Widget sống** ngay trong trình duyệt.
+  - Bổ sung khung Preview JSON + 3 Preset test (`new` / `active` / `legend`) + nút test Popup mời / Tutorial / Xem thử trong **Admin Sandbox** (chặn tuyệt đối ghi Firestore thật).
+- **Hệ thống Web Push Notification & Vá 4 lỗi logic (`lib/notify.js`, `core/notify.js`, `sw.js`, `worker/`):**
+  - 5 kịch bản (`NOTI_01..05`) × 9 thành viên Băng Mũ Rơm (45 câu thoại), luật Smart Skip 4 mốc hoàn thành + gói Cloudflare Worker (`worker/`).
+  - Vá 4 lỗi logic thực tế: tính đúng `streak` thật từ `U.streak(P.activeDays(b))` (thay `P.streak` không tồn tại), sửa route hash sang `#/path` / `#/boss` / `#/`, chặn bắn nhầm `NOTI_02` khi chuỗi đã đứt (`idleDays >= 2`), thêm mốc `subscribedDay` để user mới chưa học vẫn tự ngưng sau 7 ngày, suy `lastStudiedDay` từ `bundle` (học PC thì iPhone tự Smart Skip), sửa lỗi gọi `renderPanel()` trong `admin.js` & `N3Cloud.state().user`.
+  - Tạm ẩn mục Nhắc học & Soft Prompt với User thường khi Cloudflare Worker chưa cấu hình URL/VAPID (Admin Sandbox vẫn mở đầy đủ để test).
+- **Kiểm thử:** `npm test` đạt **246/246** (thêm `tests/notify.test.js`, `tests/widget.test.js`), `tests/e2e/widget.js` đạt **25/25** (0 lỗi JS).
+
 ## Dọn dự án — 22/12/2026 (Claude Opus 5.6; sw v98, chưa lên web)
 - Không đổi tính năng nào.
 - **Xoá `_backup/`** (11 bản, 412 file, 9,1 MB). Lấy lại từ git: `git show 67306f8:_backup/<đường-dẫn>`. Từ nay bản cũ lấy từ lịch sử git, không tạo `_backup` nữa.

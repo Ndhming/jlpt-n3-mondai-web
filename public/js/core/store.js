@@ -54,7 +54,9 @@
       celebrated: typeof local.celebrated === 'string' ? local.celebrated : '', // ngày đã chúc mừng đạt mục tiêu phút (1 lần/ngày)
       kanjiSrc: typeof local.kanjiSrc === 'string' ? local.kanjiSrc : '',          // nguồn từ ở trang Luyện Kanji (bản 2.1)
       flashAlbum: typeof local.flashAlbum === 'string' ? local.flashAlbum : '',    // album đang xem ở Rương flashcard, '' = Tất cả (bản 2.4)
-      pathSteps: local.pathSteps && typeof local.pathSteps === 'object' && !Array.isArray(local.pathSteps) ? local.pathSteps : {} // bước đã xong của chặng (2.3)
+      pathSteps: local.pathSteps && typeof local.pathSteps === 'object' && !Array.isArray(local.pathSteps) ? local.pathSteps : {}, // bước đã xong của chặng (2.3)
+      notify: local.notify && typeof local.notify === 'object' && !Array.isArray(local.notify) ? local.notify : null, // cấu hình & trạng thái nhắc học Web Push
+      widgetPromptSeen: !!local.widgetPromptSeen // đã hiện lời mời khám phá Widget iPhone 1 lần chưa
     };
     // Bản 1.6–1.7: 2 cài đặt này nằm ở n3mondai-local → giữ nguyên trong file, chỉ đọc để chuyển
     const oldPrefs = { showVi: local.showVi, writeHint: local.writeHint };

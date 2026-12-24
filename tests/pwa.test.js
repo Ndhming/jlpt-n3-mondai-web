@@ -169,6 +169,12 @@ test('menu Thêm (#moreMenu) dùng lưới 3 cột kiểu App Launcher, tách 5 
   assert.ok(pathCss.includes('grid-template-columns:repeat(3,minmax(0,1fr))'), 'path.css thiếu lưới 3 cột cho .more-grid');
 });
 
+test('mở Admin Mode trên iPhone/mobile: nút chạm 5 lần dùng <button> và chặn bôi đen/zoom', () => {
+  const ss = fs.readFileSync(path.join(PUB, 'js', 'pages', 'stats-settings.js'), 'utf8');
+  assert.match(ss, /<button[^>]*data-action="admin-tap"/, 'admin-tap phải là thẻ <button> để app.js closest("button") và iOS Safari nhận sự kiện');
+  assert.ok(ss.includes('user-select:none') && ss.includes('touch-action:manipulation'), 'admin-tap cần user-select:none và touch-action:manipulation để iPhone chạm nhanh 5 lần không bị bôi đen/zoom');
+});
+
 test('ảnh của màn phụ (Đấu Boss, Băng Hải Tặc, vườn) không tải sẵn lúc mở web lần đầu', () => {
   const late = shell.filter(u => /^img\/(boss|npc|crew-pose|items|garden|food)\//.test(u) || /^img\/vfx\/(?!heart-)/.test(u));
   assert.deepEqual(late, []);

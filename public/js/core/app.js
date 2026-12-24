@@ -781,6 +781,12 @@
     Store.flush();
     if (root.N3CrewPage) root.N3CrewPage.checkFeatureUnlocks(false);
     if (root.N3BossPage) root.N3BossPage.syncAfterStudy(s.exp);
+    if (root.N3NotifyClient) {
+      const isPath = !!(root.N3PathPage && root.N3PathPage.owns(s));
+      const incomplete = !!(s.expBreak && s.expBreak.incomplete);
+      root.N3NotifyClient.recordStudyMilestone({ kind: isPath ? 'path' : 'quiz', completed: true, incomplete });
+    }
+    if (root.N3WidgetClient) root.N3WidgetClient.checkMilestonePrompt();
     if (root.N3FX) {
       if (stars === 3 || s.newStars) { root.N3FX.win(); root.N3FX.confetti(36); }
       else if (stars >= 1) root.N3FX.ok(2);
@@ -1072,7 +1078,7 @@
     if (el.closest('#moreMenu')) toggleMore(false);
     if (el.closest('#hudMenu') && el.dataset.page) toggleHudMenu(false);
     const act = el.dataset.action;
-    if (root.N3FX && !['answer', 'flip', 'review', 'cram-mark', 'path-flip', 'path-mem', 'kt-pick', 'say'].includes(act)) root.N3FX.tap();
+    if (root.N3FX && !['answer', 'flip', 'review', 'cram-mark', 'path-flip', 'path-mem', 'kt-pick', 'say', 'admin-tap'].includes(act)) root.N3FX.tap();
     if (el.id === 'theme') { P.setSetting(B(), 'dark', !S().dark); changed(); render(); }
     else if (el.dataset.page) navigate(el.dataset.page);
     else if (ctx.handlers[act]) ctx.handlers[act](el);

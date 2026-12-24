@@ -815,6 +815,8 @@
     syncBodyBattleClass();
     refreshFab();
     App.render();
+    if (root.N3NotifyClient) root.N3NotifyClient.recordStudyMilestone({ kind: 'boss', completed: true });
+    if (root.N3WidgetClient) root.N3WidgetClient.checkMilestonePrompt();
 
     if (root.N3Cloud) {
       await root.N3Cloud.submitBossScore(bt.dayKey, bossEntry);

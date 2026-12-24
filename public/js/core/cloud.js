@@ -178,6 +178,9 @@
       const remote = parseRemote(remoteJson);
       if (remote && apply(P.merge(Store.bundle, remote)) && !moved) App().toast('☁️ Đã gộp tiến độ với tài khoản ' + (cloud.user.email || ''));
       await pushNow();
+      if (root.N3WidgetClient && typeof root.N3WidgetClient.syncIfEnabled === 'function') {
+        root.N3WidgetClient.syncIfEnabled().catch(() => {});
+      }
     } catch (e) {
       setStatus(navigator.onLine ? 'error' : 'offline', navigator.onLine ? e.message : '');
     } finally {
@@ -193,7 +196,13 @@
       const remote = parseRemote(json);
       if (!remote) return;
       try { apply(P.merge(Store.bundle, remote)); } catch (e) { setStatus('error', e.message); return; }
-      if (pack() !== json) schedulePush(); else setStatus('synced');
+      if (pack() !== json) schedulePush();
+      else {
+        setStatus('synced');
+        if (root.N3WidgetClient && typeof root.N3WidgetClient.syncIfEnabled === 'function') {
+          root.N3WidgetClient.syncIfEnabled().catch(() => {});
+        }
+      }
     }, err => setStatus(navigator.onLine ? 'error' : 'offline', navigator.onLine ? err.message : ''));
   }
 
@@ -242,6 +251,9 @@
         apply(P.merge(Store.bundle, JSON.parse(written)));
         if (pack() !== written) cloud.pushAgain = true;
         setStatus('synced');
+        if (root.N3WidgetClient && typeof root.N3WidgetClient.syncIfEnabled === 'function') {
+          root.N3WidgetClient.syncIfEnabled().catch(() => {});
+        }
       } catch (e) {
         setStatus(navigator.onLine ? 'error' : 'offline', navigator.onLine ? e.message : '');
       } finally {
@@ -450,8 +462,38 @@
     } catch { return []; }
   }
 
+  async function syncWidgetSnapshot(token, snapshot) {
+    if (Store.adminMode || cloud.simulated || !cloud.user || !cloud.db) return { ok: false, skipped: true };
+    const W = root.N3Widget;
+    if (!W || !W.isValidToken(token)) return { ok: false, error: 'Mã widget không hợp lệ' };
+    try {
+      const payload = typeof snapshot === 'string' ? snapshot : JSON.stringify(snapshot);
+      if (payload.length >= 250000) return { ok: false, error: 'Snapshot vượt giới hạn kích thước' };
+      await cloud.db.collection('widget_snapshots').doc(token).set({
+        uid: cloud.user.uid,
+        payload,
+        updatedAt: Date.now(),
+        schema: 1
+      });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: (e && e.message) || 'Không đồng bộ được widget snapshot' };
+    }
+  }
+
+  async function deleteWidgetSnapshot(token) {
+    if (Store.adminMode || cloud.simulated || !cloud.user || !cloud.db) return false;
+    const W = root.N3Widget;
+    if (!W || !W.isValidToken(token)) return false;
+    try {
+      await cloud.db.collection('widget_snapshots').doc(token).delete();
+      return true;
+    } catch { return false; }
+  }
+
   root.N3Cloud = {
     init, retry, chipHTML, sectionHTML, signIn, pushNow, simulate,
+    syncWidgetSnapshot, deleteWidgetSnapshot,
     submitBossScore, fetchBossLeaderboard, submitWeeklyExp, fetchWeeklyExpLeaderboard, syncLeaderboardProfile, fetchProfilesLeaderboard,
     _setMockLeaderboard: data => { mockLB = data; lbCache.clear(); },
     configured: () => cloud.configured,

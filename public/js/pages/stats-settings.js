@@ -145,6 +145,8 @@
       ${profileNameSection()}
       ${goalSection()}
       ${root.N3Cloud ? `<section class="panel stack" id="cloudSection">${root.N3Cloud.sectionHTML()}</section>` : ''}
+      ${root.N3NotifyClient && root.N3NotifyClient.sectionHTML() ? `<section class="panel stack" id="notifySection">${root.N3NotifyClient.sectionHTML()}</section>` : ''}
+      ${root.N3WidgetClient ? `<section class="panel stack" id="widgetSection">${root.N3WidgetClient.sectionHTML()}</section>` : ''}
       <section class="panel"><h2>Trải nghiệm</h2>
       ${[['dark', 'Giao diện tối (biển đêm)'], ['furigana', 'Furigana trên Hán tự (ẩn ở từ được hỏi cho tới khi trả lời)'], ['sound', 'Âm báo đúng/sai'], ['auto', 'Tự phát âm khi lật thẻ'], ['vibrate', 'Rung khi trả lời sai']].map(([key, label]) => `<label class="row setting">${label}<input type="checkbox" data-setting="${key}" ${s[key] ? 'checked' : ''}></label>`).join('')}
       <label class="row setting"><span>Hiện bản dịch câu đề (sau khi trả lời) <small class="muted">· đã duyệt ${H.viCount().toLocaleString('vi-VN')}/${App.db.questions.size.toLocaleString('vi-VN')} câu</small></span><input type="checkbox" data-setting="showVi" ${H.showVi() ? 'checked' : ''}></label>
@@ -154,7 +156,7 @@
         <p class="small muted">Hiện có: ${Object.keys(B().q).length} câu đã làm · ${Object.keys(B().srs).length} thẻ · ${root.N3Albums ? root.N3Albums.list(B().albums).length : 0} album · ${Object.keys(B().sets).length} đề có điểm · ${size} KB · schema ${B().schema}${Store.imported.length ? ' · đã gộp dữ liệu từ bản mẫu cũ' : ''}</p>
       <div class="row" style="justify-content:flex-start">${App.button('Xuất tiến độ (.json)', 'export-save')}<label class="btn">Nhập &amp; gộp tiến độ<input type="file" id="restore" accept=".json,application/json" class="sr"></label>${App.button('Xóa toàn bộ', 'reset')}</div><div id="saveStatus" role="status"></div></section>
       <section class="panel stack"><h2>${root.N3Art.uiIcon('books')} Dữ liệu đề</h2>
-        <p class="muted" data-action="admin-tap" style="cursor:default">Phiên bản dữ liệu <b>${esc(idx.version)}</b> · ${App.db.vocab.size} từ vựng · ${idx.mondai.reduce((n, m) => n + m.questions, 0)} câu theo Mondai · ${idx.tongHop.questions} câu đề dự đoán.</p>
+        <button type="button" class="muted" data-action="admin-tap" style="all:unset;display:block;width:100%;text-align:left;cursor:default;color:var(--muted);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent">Phiên bản dữ liệu <b>${esc(idx.version)}</b> · ${App.db.vocab.size} từ vựng · ${idx.mondai.reduce((n, m) => n + m.questions, 0)} câu theo Mondai · ${idx.tongHop.questions} câu đề dự đoán.</button>
         <ul class="list small">${idx.mondai.map(m => `<li>Mondai ${m.mondai} ${H.jp(m.ja)} ${esc(m.vi)}: ${m.questions} câu / ${m.sets} đề · ${m.vocab} từ</li>`).join('')}</ul>
         <p class="small muted">Nét viết Kanji: dữ liệu <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener noreferrer">KanjiVG</a> (CC BY-SA 3.0).</p></section></div>`;
   }

@@ -82,7 +82,7 @@
   function empty() {
     return {
       schema: SCHEMA, epoch: 0, q: {}, srs: {}, sets: {}, session: null, daily: {},
-      game: { companion: ['chiikawa', 0], treeType: ['sakura', 0], trees: [], unlocks: ['sakura'], seasons: false, boss: normBoss(), rankings: normRankings(), crew: normCrew(), firstClear: normFirstClear() },
+      game: { companion: ['chiikawa', 0], treeType: ['sakura', 0], trees: [], unlocks: ['sakura'], seasons: false, boss: normBoss(), rankings: normRankings(), crew: normCrew(), firstClear: normFirstClear(), widget: normWidget() },
       settings: Object.assign({}, DEFAULT_SETTINGS),
       profile: { onboarded: [false, 0] }, path: {}, review: {}, games: { race: {}, match: {} }, writing: {},
       albums: {}
@@ -310,6 +310,21 @@
     new Set([...Object.keys(x.sets), ...Object.keys(y.sets)]).forEach(k => { sets[k] = Math.max(x.sets[k] || 0, y.sets[k] || 0); });
     return normFirstClear({ sets, paths: [...x.paths, ...y.paths], mondais: [...x.mondais, ...y.mondais], wano: Math.max(x.wano, y.wano) });
   }
+  const WIDGET_TOKEN_RE = /^w_[a-f0-9]{24,48}$/;
+  const WIDGET_ALBUM_RE = /^a_[a-z0-9_]{1,40}$/;
+  function normWidget(w) {
+    const x = isObj(w) ? w : {};
+    const tok = lww(x.token, '');
+    const alb = lww(x.album, '');
+    return {
+      token: [typeof tok[0] === 'string' && WIDGET_TOKEN_RE.test(tok[0]) ? tok[0] : '', num(tok[1])],
+      album: [typeof alb[0] === 'string' && WIDGET_ALBUM_RE.test(alb[0]) ? alb[0] : '', num(alb[1])]
+    };
+  }
+  function mergeWidget(a, b) {
+    const x = normWidget(a), y = normWidget(b);
+    return normWidget({ token: mergeLww(x.token, y.token), album: mergeLww(x.album, y.album) });
+  }
 
   const nonNeg = x => (Number.isFinite(+x) && +x >= 0 ? +x : null);
   /** { key: { field: số } } — chỉ giữ các trường cho phép, số > 0 (hoặc ≥ 0 nếu allowZero) */
@@ -393,7 +408,7 @@
       q, srs, sets,
       session: normSession(b.session),
       daily: normDaily(b.daily),
-      game: { companion: lww(g.companion, 'chiikawa'), treeType: lww(g.treeType, 'sakura'), trees: normTrees(g.trees), unlocks: normUnlocks(g.unlocks), seasons: !!g.seasons, boss: normBoss(g.boss), rankings: normRankings(g.rankings), crew: normCrew(g.crew), firstClear: normFirstClear(g.firstClear) },
+      game: { companion: lww(g.companion, 'chiikawa'), treeType: lww(g.treeType, 'sakura'), trees: normTrees(g.trees), unlocks: normUnlocks(g.unlocks), seasons: !!g.seasons, boss: normBoss(g.boss), rankings: normRankings(g.rankings), crew: normCrew(g.crew), firstClear: normFirstClear(g.firstClear), widget: normWidget(g.widget) },
       settings: U.sortedObject(settings),
       profile: normProfile(b.profile),
       path: normPath(b.path),
@@ -489,7 +504,8 @@
         boss: mergeBoss(L.game.boss, R.game.boss),
         rankings: mergeRankings(L.game.rankings, R.game.rankings),
         crew: mergeCrew(L.game.crew, R.game.crew),
-        firstClear: mergeFirstClear(L.game.firstClear, R.game.firstClear)
+        firstClear: mergeFirstClear(L.game.firstClear, R.game.firstClear),
+        widget: mergeWidget(L.game.widget, R.game.widget)
       },
       profile: normProfile({
         onboarded: mergeLww(L.profile.onboarded, R.profile.onboarded),
@@ -552,6 +568,20 @@
 
   function setPref(b, key, value, now) {
     b.game[key] = [value, Math.max(b.game[key][1] + 1, now == null ? Date.now() : now)];
+  }
+
+  function setWidgetPref(b, key, value, now) {
+    if (key !== 'token' && key !== 'album') return;
+    const w = b.game.widget || (b.game.widget = normWidget());
+    const clean = key === 'token'
+      ? (typeof value === 'string' && WIDGET_TOKEN_RE.test(value) ? value : '')
+      : (typeof value === 'string' && WIDGET_ALBUM_RE.test(value) ? value : '');
+    const prevT = (w[key] && w[key][1]) || 0;
+    w[key] = [clean, Math.max(prevT + 1, now == null ? Date.now() : now)];
+  }
+  function widgetPrefs(b) {
+    const w = normWidget(b && b.game && b.game.widget);
+    return { token: w.token[0], album: w.album[0] };
   }
 
   function setOnboarded(b, on, now) {
@@ -757,7 +787,7 @@
 
   const api = {
     SCHEMA, MIGRATIONS, TREE_GOAL, FERT_START, DEFAULT_SETTINGS, DAILY_FIELDS, WRITE_HINTS,
-    empty, normalize, migrate, merge, addDaily, recordAnswer, setFlag, recordRun, setSetting, setPref, setOnboarded, onboarded, setProfileName, profileName, recordWriting, recordGame, recordPath, recordReview, REVIEW_ROUNDS,
+    empty, normalize, migrate, merge, addDaily, recordAnswer, setFlag, recordRun, setSetting, setPref, setWidgetPref, widgetPrefs, setOnboarded, onboarded, setProfileName, profileName, recordWriting, recordGame, recordPath, recordReview, REVIEW_ROUNDS,
     addCrewUsedQ, crewUsedQ, addCrewItem, spendCrewItem, crewItemsLeft,
     totals, dayTotals, attempts, activity, activeDays, qStats, best, fromLegacy, fitSize
   };

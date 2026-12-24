@@ -75,6 +75,30 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Widget iPhone (Scriptable): chỉ đọc khi biết đúng mã bí mật 32 hex (cấm list), chỉ chính chủ ghi/xóa
+    match /widget_snapshots/{tokenId} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && tokenId.matches('^w_[a-f0-9]{24,48}$')
+        && request.resource.data.keys().hasOnly(['uid', 'payload', 'updatedAt', 'schema'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() < 250000
+        && request.resource.data.updatedAt is int
+        && request.resource.data.schema is int;
+      allow update: if request.auth != null
+        && tokenId.matches('^w_[a-f0-9]{24,48}$')
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'payload', 'updatedAt', 'schema'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() < 250000
+        && request.resource.data.updatedAt is int
+        && request.resource.data.schema is int;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
     // Mọi đường dẫn khác: cấm
     match /{document=**} {
       allow read, write: if false;

@@ -714,3 +714,112 @@ body.no-furi .head rt{display:ruby-text}
 .fx-float.good{background:var(--green-soft);color:var(--green);border-color:var(--green)}
 .fx-confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}body::before,body::after{transform:none!important}.write-wrong,.write-demo{animation:none;opacity:.8}}
+
+/* Nhắc học hằng ngày (Web Push Notification — Light & Dark) */
+.notify-badge{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper)}
+.notify-badge.is-ok{border-color:var(--green);color:var(--green)}
+.notify-badge.is-bad{border-color:var(--tomato);color:var(--tomato)}
+.notify-ios-box{padding:12px 14px;border-radius:14px;border:2px dashed var(--pink);background:var(--pink-soft);display:grid;gap:6px}
+.notify-ios-box ol{margin:0;padding-left:18px;display:grid;gap:4px}
+.notify-opts{display:grid;gap:4px;margin-top:4px}
+.notify-prompt-dialog .face{width:64px;height:64px;flex:none}
+
+/* Widget iPhone (Scriptable — Light & Dark) */
+.widget-token-box{padding:10px 12px;border-radius:14px;border:1.5px dashed var(--line);background:var(--paper);display:grid;gap:6px}
+.widget-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;padding:5px 9px;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--ink);word-break:break-all;user-select:all}
+.widget-guide{padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper)}
+.widget-guide summary{cursor:pointer;font-weight:700;color:var(--ink)}
+.widget-guide ol{margin:8px 0 0;padding-left:18px;display:grid;gap:6px;color:var(--muted)}
+.widget-guide ul{margin:4px 0 0;padding-left:16px;display:grid;gap:3px}
+.widget-guide code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;padding:1px 5px;border-radius:5px;background:var(--bg);border:1px solid var(--line);color:var(--ink)}
+
+/* Popup mời khám phá Widget, Tutorial 4 bước & Xem thử Widget sống (Light & Dark) */
+.widget-modal{max-width:480px;width:calc(100vw - 24px);padding:20px;border-radius:24px;border:2px solid var(--line);background:var(--card);color:var(--ink);box-shadow:var(--pop)}
+.wm-center{display:grid;gap:12px;justify-items:center;text-align:center}
+.wm-milestone{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:999px;background:var(--honey-soft);border:1.5px solid var(--honey);color:var(--ink);font-size:12.5px;font-weight:800}
+.wm-hero{display:flex;align-items:center;justify-content:center;gap:14px;margin:2px 0}
+.wm-mascot{width:92px;height:92px;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(78,52,46,.14))}
+.wm-mini-card{width:112px;padding:10px;border-radius:16px;background:var(--bg);border:1.5px solid var(--line);box-shadow:var(--pop-sm);transform:rotate(4deg);display:grid;gap:6px}
+.wm-mini-top{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:15px;font-weight:800}
+.wm-mini-pill{font-size:9.5px;padding:2px 6px;border-radius:999px;background:var(--pink);color:var(--on-accent);font-weight:800}
+.wm-mini-icons{display:flex;align-items:center;justify-content:space-around}
+.wm-mini-icons img{width:34px;height:34px;object-fit:contain}
+.wm-title{margin:0;font-size:21px;line-height:1.25}
+.wm-speech{padding:12px 14px;border-radius:16px;background:var(--bg);border:1.5px solid var(--line);font-size:13.5px;line-height:1.55;text-align:left}
+.wm-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.wm-pills span{padding:4px 10px;border-radius:999px;background:var(--paper);border:1.5px solid var(--line);font-size:12px;font-weight:700}
+.wm-actions{display:flex;gap:8px;width:100%;margin-top:4px;flex-wrap:wrap}
+.wm-actions .btn{flex:1 1 140px;justify-content:center}
+
+.wt-dots{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0 12px;font-size:12px;color:var(--muted);font-weight:800}
+.wt-dots span{width:24px;height:24px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--paper);border:1.5px solid var(--line)}
+.wt-dots span.on{background:var(--pink-soft);border-color:var(--pink);color:var(--pink-text)}
+.wt-dots i{font-style:normal}
+.wt-steps{display:grid;gap:9px;margin-bottom:14px}
+.wt-step{display:flex;align-items:flex-start;gap:11px;padding:11px 12px;border-radius:15px;background:var(--paper);border:1.5px solid var(--line)}
+.wt-step.is-warn{background:var(--pink-soft);border:1.5px dashed var(--pink)}
+.wt-num{flex:none;width:26px;height:26px;border-radius:999px;background:var(--pink);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;margin-top:1px}
+.wt-step>div>b{display:block;font-size:14px;margin-bottom:2px}
+.wt-step p{margin:0;line-height:1.45}
+.wt-mode-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wt-mode-pills span{font-size:11.5px;padding:4px 8px;border-radius:9px;background:var(--card);border:1px solid var(--pink-line);color:var(--ink)}
+.wt-mode-pills code{font-size:11px;padding:1px 4px;border-radius:4px;background:var(--bg)}
+
+/* Xem thử Widget sống (mô phỏng chuẩn iOS Large 4×4 Light & Dark) */
+.wp-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 8px;flex-wrap:wrap}
+.wp-seg{display:inline-flex;padding:3px;border-radius:12px;background:var(--bg);border:1.5px solid var(--line);gap:3px}
+.wp-seg button{border:0;background:none;padding:5px 10px;border-radius:9px;font-size:12px;font-weight:700;color:var(--muted)}
+.wp-seg button.on{background:var(--pink);color:var(--on-accent)}
+.wp-stack-bar{display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.wp-stage{display:flex;justify-content:center;margin:8px 0 12px}
+.wp-shell{position:relative;width:min(340px,100%);min-height:340px;padding:13px;border-radius:26px;display:flex;flex-direction:column;gap:9px;border:1.5px solid #E6D6C3;background:linear-gradient(180deg,#FFFDF8,#FAF6EE);color:#4E342E;box-shadow:0 12px 28px rgba(78,52,46,.14);--wp-card:#FFFFFF;--wp-soft:#F4EBDD;--wp-bar:#F1E6D6;--wp-line:#E6D6C3;--wp-ink:#4E342E;--wp-muted:#8B7366;--wp-acc:#EE6C4D;--wp-acc-t:#FFFFFF;--wp-asoft:#FFEBE5;--wp-asoft-t:#D45032;--wp-gold:#FFF7D6;--wp-gold-t:#B45309;--wp-ok:#E8F5E9;--wp-ok-b:#2E7D4F;--wp-ok-t:#1F6A3F;--wp-bad:#FFEBEE;--wp-bad-b:#C62828;--wp-bad-t:#B71C1C}
+.wp-shell[data-wtheme=dark]{border-color:rgba(45,212,191,.34);background:linear-gradient(180deg,#091124,#0D1930);color:#F4F8FC;box-shadow:0 14px 32px rgba(0,0,0,.45),0 0 18px rgba(20,184,166,.12);--wp-card:#101F38;--wp-soft:#152847;--wp-bar:#132542;--wp-line:rgba(45,212,191,.26);--wp-ink:#F4F8FC;--wp-muted:#93AEC9;--wp-acc:#14B8A6;--wp-acc-t:#04232E;--wp-asoft:#113745;--wp-asoft-t:#5EEAD4;--wp-gold:#2B2616;--wp-gold-t:#FCD34D;--wp-ok:#103A33;--wp-ok-b:#34D399;--wp-ok-t:#6EE7B7;--wp-bad:#3E1A24;--wp-bad-b:#F87171;--wp-bad-t:#FCA5A5}
+.wp-tabbar{display:flex;align-items:center;gap:3px;padding:3px;border-radius:14px;background:var(--wp-bar)}
+.wp-arrow{border:0;background:none;color:var(--wp-muted);font-size:11px;padding:4px 6px;border-radius:8px}
+.wp-tab{flex:1;border:0;background:none;color:var(--wp-muted);font-size:12px;font-weight:700;padding:5px 6px;border-radius:10px}
+.wp-tab.on{background:var(--wp-acc);color:var(--wp-acc-t);font-weight:800}
+.wp-stack-hdr{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--wp-muted)}
+.wp-gold-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--wp-gold);color:var(--wp-gold-t);font-size:11px;font-weight:800}
+.wp-gold-pill img{width:15px;height:15px;object-fit:contain}
+.wp-hero{display:flex;align-items:center;gap:10px}
+.wp-av{width:58px;height:58px;border-radius:999px;background:var(--wp-card);border:1.5px solid var(--wp-line);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.wp-av img{width:50px;height:50px;object-fit:contain}
+.wp-bubble{flex:1;padding:7px 11px;border-radius:14px;background:var(--wp-soft);border:1px solid var(--wp-line);display:grid;gap:2px}
+.wp-streak{display:flex;align-items:center;gap:5px;font-size:14px;color:var(--wp-ink)}
+.wp-streak img{width:20px;height:20px;object-fit:contain}
+.wp-cheer{font-size:11.5px;color:var(--wp-muted)}
+.wp-card{padding:11px 12px;border-radius:16px;background:var(--wp-card);border:1.2px solid var(--wp-line);display:grid;gap:4px}
+.wp-word-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wp-kanji{font-size:24px;line-height:1.15;color:var(--wp-ink)}
+.wp-read{font-size:12.5px;color:var(--wp-muted)}
+.wp-hv{margin-left:auto;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--wp-acc);color:var(--wp-acc-t)}
+.wp-mean{font-size:13.5px;font-weight:700;color:var(--wp-ink)}
+.wp-ex{font-size:11.5px;color:var(--wp-muted)}
+.wp-exvi{font-size:11px;font-style:italic;color:var(--wp-muted)}
+.wp-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wp-btn{border:1px solid var(--wp-line);background:var(--wp-soft);color:var(--wp-ink);padding:7px 12px;border-radius:11px;font-size:12px;font-weight:700}
+.wp-btn.sm{padding:5px 9px;font-size:11px}
+.wp-btn.accent{background:var(--wp-acc);color:var(--wp-acc-t);border-color:var(--wp-acc)}
+.wp-btn.accent-soft{background:var(--wp-asoft);color:var(--wp-asoft-t);border-color:var(--wp-acc)}
+.wp-qhdr{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:var(--wp-ink)}
+.wp-mini-av{width:22px;height:22px;object-fit:contain}
+.wp-qbox{font-size:13.5px;line-height:1.5;color:var(--wp-ink)}
+.wp-hl{color:var(--wp-asoft-t);font-weight:800}
+.wp-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.wp-choice{border:1.2px solid var(--wp-line);background:var(--wp-card);color:var(--wp-ink);padding:8px 9px;border-radius:11px;font-size:12px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-choice.is-ok{background:var(--wp-ok);border-color:var(--wp-ok-b);color:var(--wp-ok-t)}
+.wp-choice.is-bad{background:var(--wp-bad);border-color:var(--wp-bad-b);color:var(--wp-bad-t)}
+.wp-fb{font-size:11px;font-weight:700;line-height:1.3;flex:1}
+.wp-fb.ok{color:var(--wp-ok-t)}
+.wp-fb.bad{color:var(--wp-bad-t)}
+.wp-hint{font-size:11.5px;color:var(--wp-muted)}
+.wp-fc{min-height:152px;text-align:center;align-content:center;border-style:dashed}
+.wp-fc.is-back{border-color:var(--wp-acc)}
+.wp-fc-top{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;font-weight:700;color:var(--wp-muted)}
+.wp-fc-kanji{font-size:34px;font-weight:800;line-height:1.2;color:var(--wp-ink);margin:4px 0}
+.wp-fc-meta{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--wp-muted)}
+.wp-fc-meta .wp-hv{margin-left:0}
+.wp-fc-mean{font-size:14.5px;font-weight:800;color:var(--wp-ink)}
+.wp-stack-dots{position:absolute;right:-11px;top:50%;transform:translateY(-50%);display:grid;gap:5px}
+.wp-stack-dots i{width:5px;height:5px;border-radius:999px;background:var(--line);display:block}
+.wp-stack-dots i.on{background:var(--pink);height:8px}

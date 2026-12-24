@@ -105,6 +105,8 @@
       App.toast(`🍅 Xong 1 pomodoro! +${E.POMO_EXP} EXP · +${E.POMO_FERT_GAIN} bình nước · cây +${pts}`);
       App.announce('Hoàn thành phiên tập trung. Giờ nghỉ ' + s.settings.breakMin + ' phút.');
       notify('🍅 Hết giờ tập trung!', 'Nghỉ ' + s.settings.breakMin + ' phút nhé~');
+      if (root.N3NotifyClient) root.N3NotifyClient.recordStudyMilestone({ kind: 'pomo', completed: true });
+      if (root.N3WidgetClient) root.N3WidgetClient.checkMilestonePrompt();
     } else {
       App.toast('🌸 Hết giờ nghỉ, quay lại học nào!');
       notify('🌸 Hết giờ nghỉ', 'Quay lại ra khơi thôi!');

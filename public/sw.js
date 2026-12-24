@@ -12,7 +12,7 @@
  * Danh sách APP_SHELL phải khớp các file trong index.html. Đổi danh sách → tăng VERSION.
  * Gỡ service worker: xoá file này rồi deploy, trình duyệt nhận 404 và tự gỡ.
  */
-const VERSION = 'v98';
+const VERSION = 'v103';
 const APP_CACHE = 'n3-app-' + VERSION;
 const CDN_CACHE = 'n3-cdn-' + VERSION;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -20,8 +20,8 @@ const NETWORK_TIMEOUT_MS = 4000;
 const APP_SHELL = [
   './',
   'css/app.css', 'css/kanji.css', 'css/path.css', 'css/album.css', 'css/crew.css', 'css/boss.css', 'css/admin.css',
-  'js/lib/util.js', 'js/lib/name-filter.js', 'js/lib/romaji.js', 'js/lib/srs.js', 'js/lib/quiz.js', 'js/lib/albums.js', 'js/lib/progress.js', 'js/lib/economy.js', 'js/lib/crew.js', 'js/lib/voice.js', 'js/lib/ruby.js', 'js/lib/stroke-match.js', 'js/lib/plan.js', 'js/lib/studytime.js', 'js/lib/games.js', 'js/lib/path.js', 'js/lib/route.js', 'js/lib/boss.js', 'js/lib/leaderboard.js', 'js/lib/admin.js', 'js/lib/fx.js',
-  'js/core/art.js', 'js/core/data.js', 'js/core/store.js', 'js/core/app.js', 'js/core/router.js', 'js/core/firebase-config.js', 'js/core/cloud.js', 'js/core/main.js',
+  'js/lib/util.js', 'js/lib/name-filter.js', 'js/lib/romaji.js', 'js/lib/srs.js', 'js/lib/quiz.js', 'js/lib/albums.js', 'js/lib/progress.js', 'js/lib/economy.js', 'js/lib/crew.js', 'js/lib/voice.js', 'js/lib/ruby.js', 'js/lib/stroke-match.js', 'js/lib/plan.js', 'js/lib/studytime.js', 'js/lib/games.js', 'js/lib/path.js', 'js/lib/route.js', 'js/lib/boss.js', 'js/lib/leaderboard.js', 'js/lib/admin.js', 'js/lib/notify.js', 'js/lib/widget.js', 'js/lib/fx.js',
+  'js/core/art.js', 'js/core/data.js', 'js/core/store.js', 'js/core/app.js', 'js/core/router.js', 'js/core/firebase-config.js', 'js/core/cloud.js', 'js/core/notify-config.js', 'js/core/notify.js', 'js/core/widget-client.js', 'js/core/main.js',
   'js/components/strokes.js', 'js/components/album-picker.js', 'js/components/onboard.js', 'js/components/admin.js',
   'js/pages/flash-dict.js', 'js/pages/stats-settings.js', 'js/pages/pomo.js', 'js/pages/kanji.js', 'js/pages/path.js', 'js/pages/crew.js', 'js/pages/boss.js',
   'data/index.json', 'data/mondai1.json', 'data/mondai2.json', 'data/mondai3.json', 'data/mondai4.json', 'data/mondai5.json', 'data/tong-hop.json', 'data/furigana.json',
@@ -117,3 +117,39 @@ async function staleWhileRevalidate(req) {
   if (cached) { network.catch(() => { }); return cached; }
   return network;
 }
+
+/** Nhận Web Push từ Cloudflare Worker (kể cả khi trình duyệt / tab đã đóng) */
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; }
+  catch { data = { title: '⛵ Hải Trình N3', body: event.data ? event.data.text() : 'Đến giờ ôn JLPT N3 rồi~' }; }
+  const title = data.title || '⛵ Ra khơi ôn N3 thôi!';
+  const opts = {
+    body: data.body || 'Tàu Sunny đang chờ bạn ôn N3 hôm nay~',
+    icon: data.icon || 'icons/icon-192.png',
+    badge: data.badge || 'icons/favicon-64.png',
+    tag: data.tag || 'n3-notify',
+    renotify: true,
+    data: { url: data.url || '#/path', scenario: data.scenario || 'NOTI_01' }
+  };
+  event.waitUntil(self.registration.showNotification(title, opts));
+});
+
+/** Khi người dùng bấm vào thông báo → mở hoặc focus thẳng trang đích (#/path / #/boss / #/) */
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const rawHash = (event.notification.data && event.notification.data.url) || '#/path';
+  const hash = rawHash === '#home' ? '#/' : (/^#[a-z]/.test(rawHash) ? '#/' + rawHash.slice(1) : rawHash);
+  const targetUrl = new URL('./' + hash, self.location.origin + self.location.pathname.replace(/[^/]*$/, '')).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      for (const client of list) {
+        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+          client.navigate(targetUrl).catch(() => {});
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })
+  );
+});
