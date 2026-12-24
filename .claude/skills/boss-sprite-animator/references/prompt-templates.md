@@ -3,9 +3,12 @@
 > **Gemini Shared Style mặc định:** `https://gemini.google.com/shared-style/11274715-9a9c-4f29-b0d4-a7ce40ce6799.j--bEDfSsRHTs_d8PUNOtw`
 > Luôn bật hoặc tuân theo chất liệu/ánh sáng của style này khi gen ảnh để toàn bộ 159 frame của dự án đồng nhất 100%.
 
-## 1. Khối Art-Style chuẩn (dán cuối mọi prompt)
+## 1. Khối Art-Style & Khóa Đồng nhất Đôi mắt (dán trong mọi prompt)
 ```text
-Refined dark-brown hand-drawn ink outlines, warm pastel watercolor blended with soft volumetric cel-shading, warm sunlit rim highlights, tactile material textures (woven cloth, metal glint, fur/straw detail), authentic adorable Chiikawa (1.5-head round plush creature) meets One Piece anime-movie aesthetic, isolated on a pure solid flat white background (#FFFFFF) with no floor shadow and no text.
+EYE & PERSONALITY CONSISTENCY LOCK: Preserve 100% IDENTICAL eye design from the reference image across every frame (exact eye shape, pupil size, iris color, glossy catchlight placement, brow/lash style — or signature pink sunglasses for Doflamingo / hollow dark bone eye sockets for Brook). Only vary eyelid openness, brow angle, and facial intensity to convey the emotion while staying 100% true to the character's core One Piece personality (never break character tone; only use swirling spiral eyes on K.O. or canonical gag faces like Enel Face).
+```
+```text
+Refined dark-brown hand-drawn ink outlines, warm pastel watercolor blended with soft volumetric cel-shading, warm sunlit rim highlights, tactile material textures (woven cloth, metal glint, fur/straw detail), authentic adorable Chiikawa (1.5-head round plush creature) meets One Piece anime-movie aesthetic, isolated on a completely transparent background (true PNG alpha transparency, zero background fill, no white backdrop, no fake checkerboard pattern, no floor shadow, and no text).
 ```
 
 ## 2. Công thức Frame 0 (`Idle` — Master Reference, tỉ lệ `1:1`)

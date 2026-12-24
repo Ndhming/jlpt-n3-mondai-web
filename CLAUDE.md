@@ -16,6 +16,7 @@ Chi tiết trong skill `n3-mondai-web-dev`, mục "Test trước, code sau".
 
 ## Quy tắc đồng bộ hàng loạt (bắt buộc)
 Khi thay đổi icon, nhãn, thành phần giao diện hoặc quy ước dùng chung, **phải quét toàn bộ dự án** (`public/index.html`, `public/js/**/*.js`, `public/css/*.css`, `public/sw.js`) và cập nhật đồng bộ ở **mọi màn hình liên quan** (Trang chủ, Làm bài, Kết quả, Hộp thoại làm tiếp, Lộ trình, Luyện tập, Kanji, Flashcard, Pomodoro, Nhật ký, Cài đặt) để tránh thiếu sót.
+- **Đồng bộ Thông báo (Web Push):** Khi thêm/bớt/sửa **Nhân vật Băng Mũ Rơm** (danh sách, giọng thoại) hoặc **Đấu Boss** (tên Boss, lịch T2→CN, khung giờ vàng, điều kiện mở khóa) → bắt buộc cập nhật đồng bộ trong `docs/kich-ban-thong-bao.xlsx` (và cấu hình/thoại Web Push khi đã triển khai).
 
 ## Chủ đề & Thẩm mỹ dự án: Chiikawa × One Piece (bắt buộc)
 Đây là dự án gắn liền với **cả 2 yếu tố Chiikawa và One Piece** — luôn ghi nhớ khi **viết prompt gen nhân vật / VFX / bối cảnh, làm theme hoặc thiết kế UI**:
@@ -33,6 +34,12 @@ Khi thay đổi icon, nhãn, thành phần giao diện hoặc quy ước dùng c
     (2 dòng đầu mỗi sheet là tiêu đề/hướng dẫn, header thật ở dưới).
 - `tai-nguyen/mau-html/chiikawa-hai-trinh-n3-v3.html` — file HTML mẫu (bản "đẳng cấp") người dùng muốn dựa theo về giao diện / trải nghiệm.
 - `tai-nguyen/` là **tài liệu gốc riêng tư**: không sửa tay, không đưa thẳng lên web. Dữ liệu cho web tạo bằng script vào `public/data/`.
+- **Kho ảnh Google Drive `AI Gen (Onepiece APP)`** (`https://drive.google.com/drive/folders/1yQzkRsYruDQgQ8roZuICrC5-9TGYzxQd`, luôn scan trước khi hỏi/gen ảnh mới):
+  - `Nhân vật/` (`1vJ5vOKK0XJ5nU5uVLT6-Y-luOl7Qlkld`): `01. Mũ rơm Crew/`, `02. Boss/`, `03. NPC Hỗ trợ/` (chứa `NPC Booster/` & `Spirite Booster/` `1QqdZbrBjXOfii07_ggW55VdpKsOWq1DO`).
+  - `Nhà hàng Sanji/` (`1VC4pYD3XQ8-Sj-imy2XayrhBT4it4xNv`).
+  - `Item/` (`1MwG-fJFZ3uIXFFqfM8q__dIo-vtwABtk`): `Các hòn đảo/`, `Các nút/`, `Process Cây/`, `Streak học/`, `Thuyền + Nền/`, `Trái ác quỷ/`, `Lưu trữ/`.
+  - `Battle/` (`1qn0Y8efmn41dPfRjhHrgSaX9PbTPlgYi`): `01. Animation/`, `02. Battle Stage/`, `Processed/`.
+  - Ngoài kho tổng: `Font chữ/` (`1UqTPyoK4bYdVIu7XgSLTZJKxzxSEUkoo` — bộ font Linotte). Chi tiết ID từng thư mục con xem `PHIEN_GAN_NHAT.md`.
 
 ## Skill có sẵn trong project
 - `impeccable` — thiết kế / polish / audit giao diện (bên thứ ba; **không chạy file .exe nó tự tải**, chỉ đọc hướng dẫn).

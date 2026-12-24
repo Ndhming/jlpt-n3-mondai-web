@@ -11,18 +11,32 @@ Skill này gom toàn bộ quy trình đã kiểm chứng thực tế để sản
 
 0. **LUÔN SCAN KHO TÀI NGUYÊN GOOGLE DRIVE TRƯỚC KHI HỎI HOẶC GEN ELEMENT:**
    - Kho tổng chứa toàn bộ tài nguyên ảnh của dự án: **`AI Gen (Onepiece APP)`** — `https://drive.google.com/drive/folders/1yQzkRsYruDQgQ8roZuICrC5-9TGYzxQd`
-     - Các thư mục đã ghi nhận: `Nhân vật/` (`1vJ5vOKK0XJ5nU5uVLT6-Y-luOl7Qlkld`), `Nhà hàng Sanji/` (`1VC4pYD3XQ8-Sj-imy2XayrhBT4it4xNv`), `Item/` (`1MwG-fJFZ3uIXFFqfM8q__dIo-vtwABtk`), `Battle/` (`1qn0Y8efmn41dPfRjhHrgSaX9PbTPlgYi`), và `Spirite Booster/` (`1QqdZbrBjXOfii07_ggW55VdpKsOWq1DO`).
+     - 4 nhánh gốc đã xác minh (22/12/2026):
+       - `Nhân vật/` (`1vJ5vOKK0XJ5nU5uVLT6-Y-luOl7Qlkld`) — gồm `01. Mũ rơm Crew/`, `02. Boss/`, `03. NPC Hỗ trợ/` (chứa `NPC Booster/` & `Spirite Booster/` `1QqdZbrBjXOfii07_ggW55VdpKsOWq1DO`).
+       - `Nhà hàng Sanji/` (`1VC4pYD3XQ8-Sj-imy2XayrhBT4it4xNv`).
+       - `Item/` (`1MwG-fJFZ3uIXFFqfM8q__dIo-vtwABtk`) — 7 nhánh con: `Các hòn đảo/`, `Các nút/`, `Process Cây/`, `Streak học/`, `Thuyền + Nền/`, `Trái ác quỷ/`, `Lưu trữ/`.
+       - `Battle/` (`1qn0Y8efmn41dPfRjhHrgSaX9PbTPlgYi`) — 3 nhánh: `01. Animation/`, `02. Battle Stage/`, `Processed/`.
+     - Ngoài kho tổng: `Font chữ/` (`1UqTPyoK4bYdVIu7XgSLTZJKxzxSEUkoo`).
    - Trước mỗi yêu cầu liên quan tới element/sprite/UI/VFX, **bắt buộc quét lại kho Drive này** để kiểm tra file mới cập nhật hoặc thay đổi tổ chức thư mục, tránh gen trùng ảnh đã có sẵn.
 1. **LUÔN LUÔN bắt đầu bằng `/grill-me` (hỏi từng câu một bằng `ask_question`, có gợi ý `(Recommended)`):**
    - **Tuyệt đối không tự ý viết prompt hay gen ảnh ngay** khi chưa hỏi rõ 3 trụ cột: **(1) Art-Style**, **(2) Tính cách & Biểu cảm đặc trưng của nhân vật**, và **(3) Phạm vi số frame & chiêu thức**.
    - Nếu có câu hỏi có thể tự kiểm tra từ file dự án (danh sách nhân vật, lore, ảnh sẵn có), hãy tự đọc trước rồi mới hỏi người dùng những quyết định thiết kế thật sự.
-2. **ĐẶC BIỆT NHẤN MẠNH Tính cách & Biểu cảm nhân vật (Character Personality & Max Expression) trước khi viết prompt:**
-   - Mỗi nhân vật phải mang đúng **linh hồn & cá tính gốc** ở từng pose, đẩy biểu cảm lên mức sống động, hài hước hoặc bùng nổ nhất có thể (nhưng vẫn giữ nét dễ thương của art-style).
-   - Trước khi viết prompt cho nhân vật nào, bắt buộc chốt **Bảng Biểu Cảm Theo Trạng Thái** của nhân vật đó:
-     - *Ví dụ Luffy Stage 1:* ngây thơ máu lửa → `Idle` hăng hái vui tươi · `Atk 1` nghiến răng cau mày gồng lực + giọt mồ hôi · `Atk 2` há miệng gầm hô mắt rực sáng · `Atk 3` cười híp mắt `^ ^` mãn nguyện.
-     - *Ví dụ Buggy:* phô trương nhưng hèn nhát hài hước → `Idle` cười đểu xòe tay khiêu khích · `Hurt 1` mắt trợn lồi hoảng hốt bay mũ · `Hurt 2` ôm bụng khóc nhè chảy nước mũi · `Recover` tức tối chỉnh mũ · `Rage` bốc 4 cục khói + nổi gân khắp mặt · `K.O.` mắt xoáy ốc thè lưỡi u cục bốc khói.
-     - *Ví dụ Enel:* kiêu ngạo thần thánh → `Hurt 1` bắt buộc là *Enel Face* (mắt lồi hàm rớt kinh điển phiên bản Chiikawa).
-     - *Ví dụ Zoro:* lạnh lùng nghiêm nghị, cắn kiếm Wado Ichimonji, lúc ăn đòn chỉ nghiến răng bực tức chứ không khóc nhè.
+2. **ĐẶC BIỆT NHẤN MẠNH Bản chất Tính cách, Biểu cảm Cực đại & Khóa Đồng nhất Đôi mắt (Personality Core + Max Expression + Eye Consistency Lock):**
+   - **Bản chất tính cách (Personality Core):** Mỗi frame (kể cả khi đang tung chiêu hay bị đánh) đều phải toát ra đúng **bản chất & khí chất gốc** của nhân vật trong One Piece — không bao giờ vẽ chung chung một kiểu mặt giống nhau cho các nhân vật khác nhau:
+     - *Luffy S1:* ngây thơ máu lửa, gầm hô hết mình, cười toe toét `^ ^` mãn nguyện.
+     - *Buggy / Caesar:* phô trương hèn nhát hài hước → ăn đòn là hoảng loạn khóc nhè, nước mắt nước mũi ròng ròng.
+     - *Zoro / Crocodile / Doflamingo:* lạnh lùng kiêu ngạo / lì lợm → ăn đòn chỉ nghiến răng bực tức, cau mày nổi gân chứ **tuyệt đối không khóc nhè**.
+     - *Enel:* kiêu ngạo thần thánh → `Hurt 1` bắt buộc là *Enel Face* kinh điển (mắt trợn lồi, hàm rớt, lưỡi thè phiên bản Chiikawa).
+     - *Sanji:* lịch lãm hào hoa kiểu đầu bếp quý ông (lông mày xoắn đặc trưng), chiến đấu chỉ dùng chân.
+     - *Chopper:* ngây thơ dễ hoảng hốt, ăn đòn rưng rưng cực đáng yêu nhưng hồi thế lại dũng cảm.
+     - *Big Mom / Kaido:* uy áp Tứ Hoàng áp đảo, nổi điên cực gắt nhưng lúc K.O. vẫn giữ nét hài Chiikawa.
+   - **Khóa đồng nhất đôi mắt (Eye Consistency Lock — BẮT BUỘC ghi rõ trong mọi prompt):**
+     - Mọi frame của cùng 1 nhân vật **phải giữ 100% cùng một thiết kế đôi mắt từ ảnh gốc `Idle`**: hình dáng mắt, kích thước tròng đen, màu đồng tử/mống mắt, số lượng & vị trí điểm sáng (catchlight), độ dày hàng mi/lông mày.
+     - Chỉ thay đổi **độ mở mí mắt, góc nghiêng lông mày và sắc thái cảm xúc** — không để AI tự đổi sang kiểu mắt khác giữa các frame.
+     - **Quy tắc riêng cho nhân vật đặc biệt:**
+       - *Đeo kính (vd: Doflamingo đeo kính mát hồng):* giữ nguyên kính ở mọi frame (`Hurt 1` chỉ bật lệch/nứt nhẹ chứ không tháo hẳn; chỉ lộ mắt xoáy ốc qua tròng kính nứt khi `K.O.`).
+       - *Bộ xương không mắt thịt (vd: Brook):* luôn giữ hốc mắt xương đen rỗng đặc trưng, đẩy biểu cảm qua góc nghiêng xương mày, hàm răng & linh hồn xanh bay ra khi trúng đòn.
+     - **Chỉ cho phép phá khóa mắt ở 2 ngoại lệ có chủ đích:** (a) Frame `K.O.` dùng mắt xoáy ốc (`swirling spiral dizzy eyes`), và (b) Gag mặt kinh điển của lore (như `Enel Face` ở `enel-hurt-1`).
 
 ---
 
@@ -61,9 +75,13 @@ Hỏi người dùng **từng câu một** bằng `ask_question`:
    - **`1:1` (vuông):** dùng cho `Idle`, `Hurt 1`, `Hurt 2`, `Recover`, `Rage`, `K.O.`, `Win`, NPC Cameo.
 4. **Bộ frame chuẩn đầy đủ (2 chiều):**
    - **Hero (8 frame):** `Idle`, `Atk 1` (lấy đà), `Atk 2` (tung chiêu 16:9 chạm Target), `Atk 3` (thu tay/hồi thế), `Hurt 1` (trúng đòn văng lùi), `Hurt 2` (loạng choạng choáng), `Recover` (gượng dậy bực tức chỉnh trang phục), `Win` (ăn mừng thắng).
-   - **Boss (9 frame):** `Idle`, `Atk 1` (lấy đà phản đòn), `Atk 2` (tung chiêu 16:9 chạm Hero), `Atk 3` (thu tay cười khẩy), `Hurt 1` (trúng đòn văng nhấc chân), `Hurt 2` (ôm người/loạng choạng cực hài), `Recover` (tức tối chỉnh mũ/vũ khí), `Rage` (dưới 50% HP hoặc ăn CRIT — bốc khói nổi gân), `K.O.` (nằm bẹp mắt xoáy ốc u cục).
+   - **Boss 1-Phase (9 frame — T2→T7):** `Idle`, `Atk 1` (lấy đà phản đòn), `Atk 2` (tung chiêu 16:9 chạm Hero), `Atk 3` (thu tay cười khẩy), `Hurt 1` (trúng đòn văng nhấc chân), `Hurt 2` (ôm người/loạng choạng cực hài), `Recover` (tức tối chỉnh mũ/vũ khí), `Rage` (dưới 50% HP hoặc ăn CRIT — bốc khói nổi gân), `K.O.` (nằm bẹp mắt xoáy ốc u cục).
+   - **Boss Cuối Tuần 2-Phase (19 frame — CN · Tứ Hoàng Kaido):**
+     - *Phase 1 (`100% → >50% HP`, Dạng Người · 7 frame):* `p1-idle`, `p1-atk-1..3` (Raimei Hakke `16:9`), `p1-hurt-1..2`, `p1-recover` *(không cần Rage/K.O.)*.
+     - *Chuyển Phase (`≤ 50% HP` · 3 frame Transform `1:1`, tổng `~660ms` kèm chớp sấm tím & banner `⚡ PHASE 2: RỒNG XANH THỨC TỈNH!`):* `transform-1` (gầm tụ sét & mây lửa) → `transform-2` (bùng sáng hóa vảy rồng giữa xoáy mây) → `transform-3` (Rồng Xanh gầm vang lộ diện).
+     - *Phase 2 (`≤ 50% → 0% HP`, Dạng Rồng Xanh · 9 frame):* `p2-idle`, `p2-atk-1..3` (Bolo Breath `16:9`), `p2-hurt-1..2`, `p2-recover`, `p2-rage` (`≤ 25% HP` hoặc ăn CRIT), `p2-ko`.
    - **NPC Cameo (3 frame):** `Enter` (nhảy lướt vào), `Cast` (tung Booster phát sáng), `Exit` (chào kiểu cool rút lui).
-5. **Khóa sạch nền:** Mọi prompt phải chốt rõ `isolated on a pure solid flat white background (#FFFFFF) with no floor shadow and no text`.
+5. **Khóa sạch nền trong suốt:** Mọi prompt phải chốt rõ `isolated on a completely transparent background (true PNG alpha transparency, zero background fill, no white box, no fake checkerboard pattern, no floor shadow, and no text)`. *(Bước 3 vẫn giữ kiểm tra trên nền xanh navy `#183458` & defringe nếu model xuất ảnh còn sót nền hoặc viền halo).*
 
 ---
 
