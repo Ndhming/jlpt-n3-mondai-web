@@ -222,7 +222,7 @@ test('generateScriptableCode: sinh file JS hợp lệ, hỗ trợ Option 1 & Opt
   assert.ok(code.includes('widgetParameter'), 'phải đọc args.widgetParameter để hỗ trợ Option 3 Smart Stack');
   assert.ok(code.includes("'vocab'") && code.includes("'quiz'") && code.includes("'flash'"), 'hỗ trợ đủ 3 mặt vocab/quiz/flash');
   assert.ok(code.includes('box.setAction(') && !code.includes('box.addButton(') && code.includes('widgetAction'), 'hỗ trợ nút tương tác Scriptable 1.8+');
-  assert.ok(code.includes('URLScheme.forRunningScript()'), 'nút Tạo thẻ mở Scriptable để gõ thẻ (Giang duyệt bản ghép 24/12/2026, trước đó trỏ về #/flash)');
+  assert.ok(!/Tạo thẻ|URLScheme|addTextField/.test(code), 'đã bỏ tính năng tạo thẻ trên widget (Giang quyết định 25/12/2026)');
 });
 
 test('firestore.rules & cloud.js: bảo mật widget_snapshots (chỉ get bằng token, cấm list, chặn ghi khi Admin Sandbox)', () => {

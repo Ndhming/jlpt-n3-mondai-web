@@ -119,7 +119,7 @@ test('mọi chỗ trong widget đều nhận chạm, không chỗ nào rơi ra n
       const leaf = r.nodes.filter(n => n.kind !== 'stack' && n.parent);
       assert.deepEqual(leaf.filter(n => !acted(n).length).map(n => n.label || n.kind), [], at + ': chỗ chưa nhận chạm');
       assert.ok(leaf.every(n => acted(n).length < 2), at + ': nút lồng trong nút');
-      assert.ok(r.urls.every(u => u.includes('new=1')), at + ': chỉ nút Tạo thẻ được mở app');
+      assert.deepEqual(r.urls, [], at + ': không nút nào mở app');
     }
   }
 });
@@ -339,32 +339,33 @@ test('màu tự đổi theo máy sáng / tối: khung nào cũng có màu tối 
   }
 });
 
-test('tạo thẻ: nút mở Scriptable, gõ xong lưu vào bộ "Thẻ của tôi", còn nguyên khi mất mạng và khi xoá bộ nhớ đệm', async () => {
-  const ph = phone(); ph.net = online(base);
-  const r = await ph.run(code, 'tab_flash');
-  assert.ok(r.urls.includes('scriptable:///run/HaiTrinh?new=1'), String(r.urls));
-  await ph.run(code, null, '', { query: { new: '1' }, answers: [{ pick: 0, fields: [' 例えば ', 'たとえば', 'ví dụ'] }] });
-  const mine = await ph.run(code);
-  assert.match(flashDeck(mine), /Thẻ của tôi 1\/1/); assert.ok(mine.texts.includes('例えば'));
-  for (const k of Object.keys(ph.files)) if (k.startsWith('c/')) delete ph.files[k];
-  ph.net = {};
-  await ph.run(code, 'tab_flash');
-  let found = false;
-  for (let i = 0; i < 4 && !found; i++) found = /Thẻ của tôi/.test(flashDeck(await ph.run(code, 'fc_deck')));
-  assert.ok(found, 'mất thẻ đã viết');
+// Giang bỏ tính năng tạo thẻ trên widget 25/12/2026, giữ chọn album
+const oldCards = { 'docs/haitrinh-n3-the-cua-toi.json': JSON.stringify([{ id: 'my1', k: '例えば', r: 'たとえば', hv: '', m: 'ví dụ', ex: '', exVi: '' }]) };
+test('trang thẻ: không còn nút Tạo thẻ hay link mở app, nút chọn album chiếm cả hàng và vẫn đổi được bộ', async () => {
+  for (const param of ['', 'flash']) {
+    const ph = phone(); ph.net = online(base);
+    const r = await ph.run(code, 'tab_flash', param);
+    assert.ok(!r.texts.some(t => /Tạo thẻ/.test(t))); assert.deepEqual(r.urls, []);
+    const pill = r.nodes.find(n => n.act === 'fc_deck');
+    assert.equal(r.nodes.filter(n => n.parent === pill.parent).length, 1, 'hàng trên cùng chỉ còn nút chọn album');
+    assert.match(flashDeck(r), /Album A 1\/7/);
+    assert.match(flashDeck(await ph.run(code, 'fc_deck', param)), /Album B 1\/7/);
+    assert.match(flashDeck(await ph.run(code, 'fc_deck', param)), /Album A 1\/7/);
+  }
 });
 
-test('tạo thẻ: thiếu từ hoặc nghĩa thì hỏi lại và giữ chữ đã gõ; bấm Huỷ thì không lưu', async () => {
+test('menu ▶ không còn tạo thẻ; chưa từng viết thẻ thì không có mục xoá; link new=1 cũ không mở bảng gõ thẻ', async () => {
   const ph = phone(); ph.net = online(base);
-  await ph.run(code, null, '', { query: { new: '1' }, answers: [{ pick: 0, fields: ['例えば', '', ''] }, { pick: -1 }] });
-  assert.equal(ph.asked[1].defaults[0], '例えば');
-  assert.ok(!Object.keys(ph.files).some(k => k.includes('the-cua-toi')));
+  await ph.run(code, null, '', { query: { new: '1' }, answers: [{ pick: -1 }] });
+  assert.equal(ph.asked[0].title, 'Hải Trình N3'); assert.equal(ph.asked[0].defaults.length, 0);
+  assert.ok(!ph.asked[0].actions.some(t => /Tạo thẻ|Xoá thẻ/.test(t)), String(ph.asked[0].actions));
 });
 
-test('xoá thẻ đã viết trong Scriptable; hết thẻ thì bộ "Thẻ của tôi" biến mất, widget không lỗi', async () => {
-  const ph = phone(); ph.net = online(base);
-  await ph.run(code, null, '', { query: { new: '1' }, answers: [{ pick: 0, fields: ['例えば', '', 'ví dụ'] }] });
-  assert.match(flashDeck(await ph.run(code)), /Thẻ của tôi/);
+test('thẻ đã viết từ bản trước không bị mất: vẫn là một bộ, xoá được ở menu ▶, hết thẻ thì bộ biến mất', async () => {
+  const ph = phone(); Object.assign(ph.files, oldCards); ph.net = online(base);
+  await ph.run(code, 'tab_flash'); await ph.run(code, 'fc_deck');
+  const r = await ph.run(code, 'fc_deck');
+  assert.match(flashDeck(r), /Thẻ của tôi 1\/1/); assert.ok(r.texts.includes('例えば'));
   await ph.run(code, null, '', { answers: [{ pick: 'Xoá thẻ' }, { pick: '例えば' }, { pick: 0 }] });
   assert.doesNotMatch(flashDeck(await ph.run(code)), /Thẻ của tôi/);
 });

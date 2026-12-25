@@ -2,6 +2,11 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Bỏ tạo thẻ trên widget — 25/12/2026 (sw v113, đã lên web 25/12/2026, chỉ Admin)
+- Gỡ nút **Tạo thẻ**, bảng gõ thẻ trong Scriptable và mục tạo thẻ ở menu ▶. Nút chọn album chiếm cả hàng trên cùng của trang Thẻ. Trong widget không còn nút nào mở app.
+- Thẻ đã viết từ bản cũ vẫn là bộ "Thẻ của tôi"; menu ▶ chỉ hiện mục xoá khi còn thẻ.
+- Bản xem thử và hướng dẫn cài sửa theo. Phải dán lại mã; kiểu vuốt dọc thì tạo lại 3 script. Form viết thẻ trên web (v112) giữ nguyên.
+
 ## Viết thẻ và bộ "Thẻ của tôi" — 25/12/2026 (sw v112, đã lên web 25/12/2026, chỉ Admin)
 - Màn thêm từ của album có form viết thẻ: từ, cách đọc, nghĩa, ví dụ (thêm Hán Việt, dịch ví dụ nếu muốn), có thẻ xem trước lật được. Vẫn chọn được từ kho N3. Thẻ viết ở album nào thì vào luôn album đó.
 - Gõ từ đã có trong kho thì báo ngay (so chữ và cách đọc), cho dùng từ có sẵn hoặc vẫn viết riêng. Trùng thẻ đã viết thì mở thẻ cũ.

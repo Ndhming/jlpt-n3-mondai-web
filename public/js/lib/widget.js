@@ -450,7 +450,7 @@
  *
  * HAI CÁCH DÙNG (ô Parameter khi giữ widget -> Sửa tiện ích):
  * - Để trống → 1 widget cỡ Lớn có 3 tab: Từ vựng, Câu hỏi, Flashcard. CHẠM vào tên tab để đổi (iOS không cho vuốt bên trong widget).
- * - Bấm ▶ trong Scriptable: xem thử cả hai kiểu, tạo thẻ mới, xoá thẻ đã tạo.
+ * - Bấm ▶ trong Scriptable: xem thử cả hai kiểu.
  * - Muốn VUỐT: bấm ▶ → "Tạo 3 widget vuốt dọc", đặt 3 widget cỡ Lớn, mỗi widget chọn một script vừa tạo, rồi chồng lên nhau.
  *
  * BẮT BUỘC ĐỂ CHẠM ĐƯỢC NÚT (iOS 17+ / Scriptable 1.8+):
@@ -818,8 +818,7 @@ function addPillButton(parent, label, actionId, opts) {
   t.lineLimit = o.lines || 1;
   t.minimumScaleFactor = 0.7;
   if (o.width) box.addSpacer();
-  if (o.url) box.url = o.url;
-  else if (actionId && typeof box.setAction === 'function') box.setAction(o.name || label, { id: actionId });
+  if (actionId && typeof box.setAction === 'function') box.setAction(o.name || label, { id: actionId });
   return box;
 }
 
@@ -1048,10 +1047,7 @@ function renderTabQuiz(w, snap, state, imgs, quizzes, room, cw) {
 function renderTabFlash(w, state, imgs, decks, room, cw) {
   const deck = decks[state.deckIdx];
   const c = deck.cards[state.cardIdx];
-  const head = addFoot(w, cw);
-  addPillButton(head, deck.name + ' ' + (state.cardIdx + 1) + '/' + deck.cards.length, 'fc_deck', { name: 'Đổi bộ thẻ', width: cw < CW ? cw - 88 : 0 });
-  addHoldRow(head).addSpacer();
-  addPillButton(head, 'Tạo thẻ', '', { url: newCardUrl() });
+  addPillButton(addFoot(w, cw), deck.name + ' ' + (state.cardIdx + 1) + '/' + deck.cards.length, 'fc_deck', { name: 'Đổi bộ thẻ', width: cw });
 
   addGap(w, cw, GAP);
   const cardH = room - FOOT_H * 2 - GAP * 2;
@@ -1106,18 +1102,13 @@ function renderTabFlash(w, state, imgs, decks, room, cw) {
   addPillButton(foot, 'Thẻ tiếp', 'fc_next');
 }
 
-// ---------- Thẻ tự viết: lưu trong Documents của Scriptable (iOS không tự dọn như bộ nhớ đệm) ----------
+// ---------- Thẻ viết từ bản cũ (nay không tạo thêm trên widget): vẫn xem và xoá được ----------
 const MY_CARDS = FM.joinPath(FM.documentsDirectory(), 'haitrinh-n3-the-cua-toi.json');
-const MAX_MY_CARDS = 200;
 function readMyCards() {
   try {
     const list = FM.fileExists(MY_CARDS) ? JSON.parse(FM.readString(MY_CARDS)) : [];
     return Array.isArray(list) ? list.filter(c => c && c.k && c.m) : [];
   } catch { return []; }
-}
-function newCardUrl() {
-  const u = URLScheme.forRunningScript();
-  return u + (u.includes('?') ? '&' : '?') + 'new=1';
 }
 // ---------- Kiểu vuốt dọc: 3 script con, mỗi script một trang (chỉ cần chọn ở ô Script của widget) ----------
 const PAGE_SCRIPTS = [['vocab', 'Hải Trình 1 Từ vựng'], ['quiz', 'Hải Trình 2 Câu hỏi'], ['flash', 'Hải Trình 3 Thẻ']];
@@ -1147,36 +1138,8 @@ async function say(title, message, button) {
   a.addAction(button || 'Xong');
   return a.presentAlert();
 }
-async function createCard() {
-  let v = ['', '', ''];
-  let note = 'Cách đọc có thể bỏ trống.';
-  for (;;) {
-    const a = new Alert();
-    a.title = 'Tạo thẻ mới';
-    a.message = note;
-    a.addTextField('Từ (vd: 例えば)', v[0]);
-    a.addTextField('Cách đọc (vd: たとえば)', v[1]);
-    a.addTextField('Nghĩa (vd: ví dụ)', v[2]);
-    a.addAction('Lưu thẻ');
-    a.addCancelAction('Huỷ');
-    if ((await a.presentAlert()) !== 0) return;
-    v = [0, 1, 2].map(i => String(a.textFieldValue(i) || '').trim().slice(0, 80));
-    if (v[0] && v[2]) break;
-    note = 'Còn thiếu ' + (v[0] ? 'nghĩa' : 'từ') + '. Điền thêm rồi bấm Lưu nhé.';
-  }
-  const list = readMyCards();
-  if (list.length >= MAX_MY_CARDS) return say('Đã đủ ' + MAX_MY_CARDS + ' thẻ', 'Xoá bớt thẻ cũ rồi tạo thẻ mới nhé.');
-  list.push({ id: 'my' + Date.now(), k: v[0], r: v[1], hv: '', m: v[2], ex: '', exVi: '' });
-  FM.writeString(MY_CARDS, JSON.stringify(list));
-  // Lần vẽ sau, widget mở đúng thẻ vừa viết
-  for (const name of ['state-tabs.json', 'state-flash.json']) {
-    writeJSON(name, Object.assign(readJSON(name, {}), { tab: 'flash', deckId: 'mine', cardIdx: list.length - 1, flipped: false }));
-  }
-  await say('Đã lưu thẻ', 'Về màn hình chính, chạm tab Flashcard để thấy thẻ mới trong bộ "Thẻ của tôi".');
-}
 async function removeCard() {
   const list = readMyCards();
-  if (!list.length) return say('Chưa có thẻ nào', 'Bấm Tạo thẻ để viết thẻ đầu tiên.');
   const a = new Alert();
   a.title = 'Chọn thẻ muốn xoá';
   list.forEach(c => a.addAction(c.k + ' · ' + c.m));
@@ -1336,10 +1299,8 @@ async function runWidget(preview) {
       widget.addText('Widget gặp lỗi: ' + (e && e.message ? e.message : e));
     }
     Script.setWidget(widget);
-  } else if (args.queryParameters && args.queryParameters.new) {
-    await createCard();
   } else {
-    // Bấm ▶ trong app Scriptable: xem thử từng tab, thêm hoặc xoá thẻ
+    // Bấm ▶ trong app Scriptable: xem thử từng tab, tạo 3 script vuốt dọc
     const a = new Alert();
     a.title = 'Hải Trình N3';
     a.message = CONFIG.token ? 'Đã gắn mã kết nối của bạn.' : 'Chưa gắn mã kết nối nên đang dùng dữ liệu mẫu.';
@@ -1352,14 +1313,12 @@ async function runWidget(preview) {
     a.addAction('Vuốt dọc: Câu hỏi');
     a.addAction('Vuốt dọc: Thẻ');
     a.addAction('Chạm tab (1 widget)');
-    a.addAction('Tạo thẻ mới');
-    a.addAction('Xoá thẻ đã tạo');
+    if (readMyCards().length) a.addAction('Xoá thẻ đã tạo');
     a.addCancelAction('Đóng');
     const pick = await a.presentSheet();
     if (pick === 0) await createPageScripts();
     else if (pick > 0 && pick < 5) await (await runWidget({ lockedTab: ['vocab', 'quiz', 'flash', ''][pick - 1] })).presentLarge();
-    else if (pick === 5) await createCard();
-    else if (pick === 6) await removeCard();
+    else if (pick === 5) await removeCard();
   }
   Script.complete();
 })();

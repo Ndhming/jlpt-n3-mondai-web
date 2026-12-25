@@ -335,18 +335,12 @@
     '<b>Flashcard:</b> chạm vào thẻ để lật, chạm tên bộ thẻ để đổi bộ.',
     'Trả lời hay lật thẻ trên widget chỉ để tự ôn, không cộng vào tiến độ hay chuỗi ngày.'
   ];
-  const TUT_CARD = [
-    'Ở phần Flashcard trên widget, bấm <b>Tạo thẻ</b>. Scriptable mở ra bảng nhập từ, cách đọc và nghĩa. Gõ xong bấm <b>Lưu thẻ</b> rồi về màn hình chính.',
-    'Thẻ nằm trong bộ <b>Thẻ của tôi</b>. Widget chưa đổi thì bấm <b>Thẻ tiếp</b> một lần.',
-    'Muốn xoá: mở Scriptable, bấm <b>▶</b> ở Hải Trình N3, chọn <b>Xoá thẻ đã tạo</b>.',
-    'Thẻ tự viết chỉ nằm trên iPhone này, chưa lên web. Xoá app Scriptable là mất thẻ.'
-  ];
   const TUT_UPDATE = [
     'Học thêm trên web: widget tự lấy dữ liệu mới sau khoảng 15–30 phút, tuỳ iPhone. Không cần copy lại mã.',
-    'Khi web có bản widget mới, hoặc bạn bấm <b>Đổi mã mới</b>: copy lại mã, mở script <b>Hải Trình N3</b> cũ, xoá hết chữ rồi dán mã mới vào. Dùng kiểu vuốt lên xuống thì bấm <b>▶</b> → <b>Tạo 3 widget vuốt dọc</b> thêm một lần. Thẻ tự viết và widget ngoài màn hình vẫn giữ nguyên.'
+    'Khi web có bản widget mới, hoặc bạn bấm <b>Đổi mã mới</b>: copy lại mã, mở script <b>Hải Trình N3</b> cũ, xoá hết chữ rồi dán mã mới vào. Dùng kiểu vuốt lên xuống thì bấm <b>▶</b> → <b>Tạo 3 widget vuốt dọc</b> thêm một lần để 3 script con nhận mã mới. Widget ngoài màn hình vẫn giữ nguyên.'
   ];
   const TUT_FIX = [
-    '<b>Chạm vào viền ngoài cùng thì mở Scriptable:</b> iPhone quy định như vậy, không tắt được. Bên trong widget chỉ có nút <b>Tạo thẻ</b> mở app, vì iPhone không cho gõ chữ trong widget.',
+    '<b>Chạm vào viền ngoài cùng thì mở Scriptable:</b> iPhone quy định như vậy, không tắt được. Bên trong widget không có nút nào mở app.',
     '<b>Chạm nút không ăn, hoặc mở app Scriptable:</b> kiểm tra lại <b>Run Script</b> ở bước 7, và cập nhật Scriptable lên bản mới nhất. Sau đó mở Scriptable, bấm <b>▶</b>: dòng trên cùng ghi widget đã nhận lần bấm nào chưa.',
     '<b>Hiện "Dữ liệu mẫu, chưa đồng bộ":</b> trên web, đăng nhập Google, vào Cài đặt → Widget iPhone → <b>Đồng bộ ngay</b>. Vẫn vậy thì copy lại mã.',
     '<b>Widget vẫn là giao diện cũ:</b> đang chạy mã cũ. Copy và dán lại mã theo phần Cập nhật ở trên.',
@@ -378,8 +372,6 @@
       </div>
       <h3 class="wt-sub">Dùng thế nào?</h3>
       <ul class="wt-list small">${[...TUT_USE[tutMode], ...TUT_USE_COMMON].map(t => `<li>${t}</li>`).join('')}</ul>
-      <h3 class="wt-sub">Tạo thẻ của riêng bạn</h3>
-      <ul class="wt-list small">${TUT_CARD.map(t => `<li>${t}</li>`).join('')}</ul>
       <h3 class="wt-sub">Cập nhật</h3>
       <ul class="wt-list small">${TUT_UPDATE.map(t => `<li>${t}</li>`).join('')}</ul>
       <h3 class="wt-sub">Bị lỗi?</h3>
@@ -480,7 +472,6 @@
       body = `
         <div class="wp-foot">
           ${btn('wp-fc-deck', esc(deck.name) + ' ' + (idx + 1) + '/' + cards.length, 'wp-deck', 'aria-label="Đổi bộ thẻ"')}
-          ${btn('wp-new-card', 'Tạo thẻ')}
         </div>
         <button type="button" class="wp-fc${preview.flipped ? ' is-back' : ''}" data-action="wp-fc-flip">
           ${preview.flipped
@@ -696,7 +687,6 @@
       'wp-fc-flip': () => { preview.flipped = !preview.flipped; openPreviewPopup(); },
       'wp-fc-next': () => { preview.cardIdx++; preview.flipped = false; openPreviewPopup(); },
       'wp-fc-deck': () => { preview.deckIdx++; preview.cardIdx = 0; preview.flipped = false; openPreviewPopup(); },
-      'wp-new-card': () => a.toast('Trên iPhone, nút này mở Scriptable để bạn gõ từ, cách đọc và nghĩa.'),
       // Admin Sandbox
       'admin-widget-preset': el => applyAdminPreset(el.dataset.wpreset || 'active'),
       'admin-widget-invite': () => { if (root.N3AdminUI) root.N3AdminUI.closePanel(); openInvitePopup(true); },

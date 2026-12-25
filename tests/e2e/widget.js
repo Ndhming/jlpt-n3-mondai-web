@@ -50,7 +50,7 @@ const check = (ok, label) => { const pass = ok === true; console.log((pass ? 'OK
     check(tut.stack.on === 'stack' && tut.stack.n === 8 && tut.stack.warn === 1 && tut.stack.fit && every(tut.stack.steps, ['Tạo 3 widget vuốt dọc', 'Hải Trình 1 Từ vựng', 'Hải Trình 2 Câu hỏi', 'Hải Trình 3 Thẻ', 'Run Script', 'Chồng']) && !tut.stack.steps.includes('vocab'), 'Hướng dẫn mở sẵn kiểu vuốt dọc: 8 bước, chọn trang bằng ô Script, không cần gõ Parameter');
     check(!/chạm tab|đổi tab|tab 3|khung truyện/i.test(tut.stack.all), 'Hướng dẫn kiểu vuốt không còn lời chỉ dẫn của kiểu tab cũ');
     check(tut.tabs.on === 'tabs' && tut.tabs.n === 7 && tut.tabs.warn === 1 && tut.tabs.fit && every(tut.tabs.steps, ['để trống', 'Run Script']) && !tut.tabs.steps.includes('vocab'), 'Đổi sang kiểu chạm tab: 7 bước, Parameter để trống');
-    check([tut.stack.all, tut.tabs.all].every(t => every(t, ['Chạy thử', 'Tạo thẻ', 'Cập nhật', 'Thẻ của tôi'])) && tut.stack.steps.includes('Vuốt dọc: Từ vựng') && tut.tabs.steps.includes('chọn Chạm tab'), 'Cả hai kiểu đều có chạy thử, tạo thẻ, cập nhật mã');
+    check([tut.stack.all, tut.tabs.all].every(t => every(t, ['Chạy thử', 'Cập nhật', 'đổi bộ']) && !/Tạo thẻ/.test(t)) && tut.stack.steps.includes('Vuốt dọc: Từ vựng') && tut.tabs.steps.includes('chọn Chạm tab'), 'Cả hai kiểu đều có chạy thử, đổi bộ thẻ, cập nhật mã, không còn nhắc tạo thẻ');
     await click('[data-action="widget-preview-open"]');
     await sleep(120);
     check(await evalJs('document.getElementById("widgetPreviewDialog").open === true && !!document.querySelector(".wp-shell")'), 'Popup Xem thử Widget sống mở thành công');
@@ -68,6 +68,7 @@ const check = (ok, label) => { const pass = ok === true; console.log((pass ? 'OK
     await click('[data-action="wp-tab"][data-wtab="flash"]');
     await sleep(80);
     check(await evalJs('document.querySelector(".wp-fc").matches("button") && document.querySelector(".wp-fc").innerText.includes("Chạm để lật")'), 'Xem thử: cả tấm thẻ là nút lật');
+    check(await evalJs('!document.querySelector(\'[data-action="wp-new-card"]\') && !!document.querySelector(\'[data-action="wp-fc-deck"]\')'), 'Xem thử: không còn nút Tạo thẻ, vẫn đổi được bộ thẻ');
     await click('[data-action="wp-fc-flip"]');
     await sleep(80);
     check(await evalJs('document.querySelector(".wp-fc.is-back") !== null'), 'Xem thử Widget Tab 3 bấm lật Flashcard tại chỗ');
