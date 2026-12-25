@@ -118,15 +118,14 @@ test('Cổng mở khóa bậc thang featureGates: Lv.2 Nhân vật → Lv.3 BXH 
   assert.equal(g.boss.unlocked, true);
 });
 
-test('Progress schema 4: migrate từ schema 3 giữ nguyên dữ liệu + CRDT merge game.crew đối xứng & idempotent', () => {
-  assert.equal(P.SCHEMA, 4);
+test('Progress schema 3 → 4 → hiện tại: migrate từ schema 3 giữ nguyên dữ liệu + CRDT merge game.crew đối xứng & idempotent', () => {
   const old3 = P.empty();
   old3.schema = 3;
   delete old3.game.crew;
   delete old3.game.firstClear;
   P.addDaily(old3, 'd1', '2026-12-17', 'berry', 500);
   const up = P.normalize(old3);
-  assert.equal(up.schema, 4);
+  assert.equal(up.schema, P.SCHEMA);
   assert.equal(up.game.crew.active[0], 'luffy');
   assert.equal(up.game.crew.npcClaimed, false);
   assert.equal(P.totals(up).berry, 500);

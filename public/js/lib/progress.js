@@ -2,7 +2,7 @@
  * "Progress bundle" — mô hình tiến trình có số phiên bản (schema), gộp được giữa các thiết bị. UMD: window.N3Progress
  *
  * bundle = {
- *   schema: 3,
+ *   schema: 5,
  *   epoch:  lần "Xóa toàn bộ" gần nhất (ms) — gộp: bên có epoch lớn hơn thắng toàn bộ,
  *   q:      { [qid]: { n: {dev: số lần làm}, c: {dev: số lần đúng}, p: {"1".."4": {dev: số lần chọn sai phương án đó}},
  *                      last: lần làm gần nhất (ms), ok: lần đó đúng?, flag: [đánh dấu?, lúc đổi (ms)] } },
@@ -24,6 +24,8 @@
  *   daily[ngày][dev] += { sec: giây học thực, path: chặng xong, w: chữ tự viết xong }
  *   ── schema 3 (bản 2.4) ──
  *   albums:  { [albumId]: { c, del, ids: { [vocabId]: ±t }, name: [tên, t] } } — lib/albums.js; gộp từng trường, từng từ
+ *   ── schema 5 (thẻ tự viết) ──
+ *   cards:   { ["my_…"]: { c, t, del, k, r, m, hv, ex, exVi } }       — lib/cards.js; gộp từng thẻ, lịch ôn nằm chung ở srs
  * }
  *
  * Bộ đếm tách theo thiết bị (dev) và gộp bằng max → gộp đối xứng, làm lại nhiều lần không đổi (idempotent).
@@ -37,8 +39,9 @@
   const U = root.N3Util || req('./util.js');
   const SRS = root.N3SRS || req('./srs.js');
   const A = root.N3Albums || req('./albums.js');
+  const C = root.N3Cards || req('./cards.js');
 
-  const SCHEMA = 4;
+  const SCHEMA = 5;
   const MAX_RUNS = 30;
   const MAX_DAYS = 800;
   const TREE_GOAL = 500;
@@ -72,7 +75,9 @@
         crew: normCrew(isObj(b.game) ? b.game.crew : null),
         firstClear: normFirstClear(isObj(b.game) ? b.game.firstClear : null)
       })
-    })
+    }),
+    // 4 → 5: thêm thẻ tự viết. Không đổi dữ liệu cũ; tăng số để bản web cũ không ghi đè làm mất thẻ.
+    4: b => Object.assign({}, b, { schema: 5, cards: {} })
   };
 
   const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -85,7 +90,7 @@
       game: { companion: ['chiikawa', 0], treeType: ['sakura', 0], trees: [], unlocks: ['sakura'], seasons: false, boss: normBoss(), rankings: normRankings(), crew: normCrew(), firstClear: normFirstClear(), widget: normWidget(), doneFrom: '' },
       settings: Object.assign({}, DEFAULT_SETTINGS),
       profile: { onboarded: [false, 0] }, path: {}, review: {}, games: { race: {}, match: {} }, writing: {},
-      albums: {}
+      albums: {}, cards: {}
     };
   }
 
@@ -395,8 +400,10 @@
       if (!isObj(s)) return;
       sets[id] = { best: Math.min(100, num(s.best)), runs: normRuns(s.runs) };
     });
+    const cards = C.normalize(b.cards);
     const srs = {};
-    Object.keys(isObj(b.srs) ? b.srs : {}).sort().forEach(id => { if (isObj(b.srs[id])) srs[id] = Object.assign(SRS.newCard(), b.srs[id]); });
+    // Thẻ tự viết đã xoá thì bỏ luôn lịch ôn
+    Object.keys(isObj(b.srs) ? b.srs : {}).sort().forEach(id => { if (isObj(b.srs[id]) && (!C.isCard(id) || C.get(cards, id))) srs[id] = Object.assign(SRS.newCard(), b.srs[id]); });
     const g = isObj(b.game) ? b.game : {};
     const settings = Object.assign({}, DEFAULT_SETTINGS);
     if (isObj(b.settings)) Object.keys(DEFAULT_SETTINGS).forEach(k => {
@@ -416,7 +423,8 @@
       review: normReview(b.review),
       games: normGames(b.games),
       writing: normWriting(b.writing),
-      albums: A.normalize(b.albums)
+      albums: A.normalize(b.albums),
+      cards
     };
   }
 
@@ -517,7 +525,8 @@
       review: mergeTable(L.review, R.review, pickMax),
       games: { match: mergeTable(L.games.match, R.games.match, pickMin), race: mergeTable(L.games.race, R.games.race, pickMin) },
       writing: mergeTable(L.writing, R.writing, pickMax),
-      albums: A.merge(L.albums, R.albums)
+      albums: A.merge(L.albums, R.albums),
+      cards: C.merge(L.cards, R.cards)
     });
   }
 

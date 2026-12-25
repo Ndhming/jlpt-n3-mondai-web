@@ -5,6 +5,7 @@ const U = require('../public/js/lib/util.js');
 const SRS = require('../public/js/lib/srs.js');
 const P = require('../public/js/lib/progress.js');
 const A = require('../public/js/lib/albums.js');
+const C = require('../public/js/lib/cards.js');
 
 const T0 = new Date(2026, 10, 20, 9).getTime();
 const json = x => JSON.stringify(x);
@@ -60,6 +61,14 @@ function randomBundle(seed, dev) {
     if (r() > 0.85) A.remove(b.albums, id, T0 + Math.floor(r() * 1e7));
   }
   if (r() > 0.5) A.create(b.albums, 'Riêng ' + dev, T0 + Math.floor(r() * 1e7), () => dev.toLowerCase() + seed);
+  // schema 5: thẻ tự viết, id cố định để 2 thiết bị cùng sửa / xoá 1 thẻ
+  if (r() > 0.3) {
+    b.cards.my_shared = { c: 1000, t: 1000, del: 0, k: '語', m: 'gốc' };
+    if (r() > 0.4) C.update(b.cards, 'my_shared', { k: '語', m: 'sửa ' + dev + seed }, T0 + Math.floor(r() * 5) * 1000);
+    if (r() > 0.5) b.srs.my_shared = SRS.review(SRS.newCard(), r() > 0.5, T0 + Math.floor(r() * 4 * U.DAY));
+    if (r() > 0.8) C.remove(b.cards, 'my_shared', T0 + Math.floor(r() * 1e7));
+  }
+  if (r() > 0.5) C.create(b.cards, { k: dev, m: 'riêng' }, T0 + Math.floor(r() * 1e7), () => dev.toLowerCase() + seed);
   b.session = { id: `${dev}-s${seed}`, kind: 'set', setId: 'm1-de01', qids: qids.slice(0, 3), index: 1, answers: [{ choice: 2, correct: true }], savedAt: T0 + Math.floor(r() * 1e7) };
   return P.normalize(b);
 }

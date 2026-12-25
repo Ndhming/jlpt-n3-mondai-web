@@ -12,7 +12,7 @@
  * Danh sách APP_SHELL phải khớp các file trong index.html. Đổi danh sách → tăng VERSION.
  * Gỡ service worker: xoá file này rồi deploy, trình duyệt nhận 404 và tự gỡ.
  */
-const VERSION = 'v110';
+const VERSION = 'v111';
 const APP_CACHE = 'n3-app-' + VERSION;
 const CDN_CACHE = 'n3-cdn-' + VERSION;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -20,7 +20,7 @@ const NETWORK_TIMEOUT_MS = 4000;
 const APP_SHELL = [
   './',
   'css/app.css', 'css/kanji.css', 'css/path.css', 'css/album.css', 'css/crew.css', 'css/boss.css', 'css/admin.css',
-  'js/lib/util.js', 'js/lib/name-filter.js', 'js/lib/romaji.js', 'js/lib/srs.js', 'js/lib/quiz.js', 'js/lib/albums.js', 'js/lib/progress.js', 'js/lib/economy.js', 'js/lib/crew.js', 'js/lib/voice.js', 'js/lib/ruby.js', 'js/lib/stroke-match.js', 'js/lib/plan.js', 'js/lib/studytime.js', 'js/lib/games.js', 'js/lib/path.js', 'js/lib/route.js', 'js/lib/boss.js', 'js/lib/leaderboard.js', 'js/lib/admin.js', 'js/lib/notify.js', 'js/lib/widget.js', 'js/lib/fx.js',
+  'js/lib/util.js', 'js/lib/name-filter.js', 'js/lib/romaji.js', 'js/lib/srs.js', 'js/lib/quiz.js', 'js/lib/albums.js', 'js/lib/cards.js', 'js/lib/progress.js', 'js/lib/economy.js', 'js/lib/crew.js', 'js/lib/voice.js', 'js/lib/ruby.js', 'js/lib/stroke-match.js', 'js/lib/plan.js', 'js/lib/studytime.js', 'js/lib/games.js', 'js/lib/path.js', 'js/lib/route.js', 'js/lib/boss.js', 'js/lib/leaderboard.js', 'js/lib/admin.js', 'js/lib/notify.js', 'js/lib/widget.js', 'js/lib/fx.js',
   'js/core/art.js', 'js/core/data.js', 'js/core/store.js', 'js/core/app.js', 'js/core/router.js', 'js/core/firebase-config.js', 'js/core/cloud.js', 'js/core/notify-config.js', 'js/core/notify.js', 'js/core/widget-client.js', 'js/core/main.js',
   'js/components/strokes.js', 'js/components/album-picker.js', 'js/components/onboard.js', 'js/components/admin.js',
   'js/pages/flash-dict.js', 'js/pages/stats-settings.js', 'js/pages/pomo.js', 'js/pages/kanji.js', 'js/pages/path.js', 'js/pages/crew.js', 'js/pages/boss.js',

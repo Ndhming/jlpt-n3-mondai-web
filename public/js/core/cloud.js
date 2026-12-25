@@ -151,7 +151,7 @@
 
   function hasLocalProgress() {
     const b = Store.bundle;
-    return Object.keys(b.q).length > 0 || Object.keys(b.srs).length > 0;
+    return Object.keys(b.q).length > 0 || Object.keys(b.srs).length > 0 || Object.keys(b.cards).length > 0;
   }
 
   /** Áp dữ liệu đã gộp vào máy này (chỉ khi có thay đổi) */

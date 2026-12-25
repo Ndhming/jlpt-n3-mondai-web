@@ -2,6 +2,10 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Nền dữ liệu cho thẻ tự viết — 25/12/2026 (sw v111, đã lên web 25/12/2026)
+- Tiến trình có thêm nhánh `cards` (`lib/cards.js`): thẻ người học tự gõ, tối đa 300 thẻ và 200 KB, gộp nhiều máy theo từng thẻ, xoá thẻ thì mất luôn lịch ôn. Chưa có gì mới trên giao diện.
+- Schema 4 → 5. Máy còn chạy bản cũ sẽ báo tải lại trang và không ghi đè dữ liệu. Lên web rồi thì không quay về bản cũ được.
+
 ## Chạm vào chỗ trống trên widget không nhảy lên app nữa — 25/12/2026 (sw v110, đã lên web 25/12/2026)
 - Khung từ, nghĩa, câu hỏi, đáp án đã chấm, dòng chữ và khe hở đều nhận chạm và đứng yên. Bỏ link mở web ở nhân vật. Chỉ còn nút **Tạo thẻ** và viền ngoài cùng (iOS bắt buộc) mở app. Nút bấm đã chạy trên iPhone thật (video 25/12).
 
