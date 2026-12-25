@@ -330,7 +330,7 @@
     tabs: ['<b>Đổi tab:</b> chạm <b>Từ vựng</b>, <b>Câu hỏi</b> hoặc <b>Flashcard</b> ở đầu widget rồi chờ 1–2 giây.']
   };
   const TUT_USE_COMMON = [
-    '<b>Từ vựng:</b> mỗi ngày một từ mới, bấm <b>←</b> <b>→</b> để xem từ khác. Chạm nhân vật để mở web.',
+    '<b>Từ vựng:</b> mỗi ngày một từ mới, bấm <b>←</b> <b>→</b> để xem từ khác.',
     '<b>Câu hỏi:</b> bốc ngẫu nhiên trong các câu bạn đã làm, câu vừa sai gặp nhiều hơn. Chưa làm câu nào thì hiện câu gợi ý.',
     '<b>Flashcard:</b> chạm vào thẻ để lật, chạm tên bộ thẻ để đổi bộ.',
     'Trả lời hay lật thẻ trên widget chỉ để tự ôn, không cộng vào tiến độ hay chuỗi ngày.'
@@ -346,6 +346,7 @@
     'Khi web có bản widget mới, hoặc bạn bấm <b>Đổi mã mới</b>: copy lại mã, mở script <b>Hải Trình N3</b> cũ, xoá hết chữ rồi dán mã mới vào. Dùng kiểu vuốt lên xuống thì bấm <b>▶</b> → <b>Tạo 3 widget vuốt dọc</b> thêm một lần. Thẻ tự viết và widget ngoài màn hình vẫn giữ nguyên.'
   ];
   const TUT_FIX = [
+    '<b>Chạm vào viền ngoài cùng thì mở Scriptable:</b> iPhone quy định như vậy, không tắt được. Bên trong widget chỉ có nút <b>Tạo thẻ</b> mở app, vì iPhone không cho gõ chữ trong widget.',
     '<b>Chạm nút không ăn, hoặc mở app Scriptable:</b> kiểm tra lại <b>Run Script</b> ở bước 7, và cập nhật Scriptable lên bản mới nhất. Sau đó mở Scriptable, bấm <b>▶</b>: dòng trên cùng ghi widget đã nhận lần bấm nào chưa.',
     '<b>Hiện "Dữ liệu mẫu, chưa đồng bộ":</b> trên web, đăng nhập Google, vào Cài đặt → Widget iPhone → <b>Đồng bộ ngay</b>. Vẫn vậy thì copy lại mã.',
     '<b>Widget vẫn là giao diện cũ:</b> đang chạy mã cũ. Copy và dán lại mã theo phần Cập nhật ở trên.',

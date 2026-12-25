@@ -718,6 +718,28 @@ function waveImage(width, height) {
 }
 
 /** Khung thẻ viền mềm, kích thước cố định, nội dung canh giữa theo chiều dọc */
+// Chỗ không có nút: iOS mặc định mở app Scriptable. Gắn hành động "đứng yên" để chạm vào không bị nhảy đi.
+function hold(box) {
+  if (typeof box.setAction === 'function') box.setAction('Hải Trình N3', { id: 'stay' });
+  return box;
+}
+// Khe hở giữa các khung. Nền gần như trong suốt vì iOS bỏ qua cú chạm vào vùng không có gì.
+function addGap(parent, width, height) {
+  const g = parent.addStack();
+  g.size = new Size(width, height);
+  g.backgroundColor = Color.dynamic(new Color('#FFFDF8', 0.02), new Color('#091124', 0.02));
+  g.addSpacer();
+  hold(g);
+}
+// Phần giữa của hàng đầu / hàng cuối, giãn hết chỗ còn lại giữa các nút
+function addHoldRow(foot) {
+  const mid = foot.addStack();
+  mid.layoutHorizontally();
+  mid.centerAlignContent();
+  mid.size = new Size(0, FOOT_H);
+  mid.backgroundColor = Color.dynamic(new Color('#FFFDF8', 0.02), new Color('#091124', 0.02));
+  return hold(mid);
+}
 function addPanel(parent, width, height, opts) {
   const o = opts || {};
   const p = parent.addStack();
@@ -883,7 +905,7 @@ function renderTabVocab(w, snap, state, imgs, words, room, cw) {
   const topH = Math.round(side ? (panels - GAP) * 0.56 : panels * 0.55);
   const botH = panels - topH;
 
-  const top = addPanel(w, cw, topH, { wave: true, py: 4, px: 0 });
+  const top = hold(addPanel(w, cw, topH, { wave: true, py: 4, px: 0 }));
   top.layoutHorizontally();
   top.centerAlignContent();
   const art = Math.min(topH - 8, Math.round(cw * 0.44));
@@ -902,11 +924,10 @@ function renderTabVocab(w, snap, state, imgs, words, room, cw) {
   if (imgs.pose) {
     const im = top.addImage(imgs.pose);
     im.imageSize = new Size(art, art);
-    im.url = CONFIG.appUrl + '/#/'; // chạm nhân vật = mở web app
   }
 
   // Kiểu tab ngang: nghĩa và ví dụ nằm cạnh nhau. Kiểu vuốt: mỗi phần một hàng.
-  w.addSpacer(GAP);
+  addGap(w, cw, GAP);
   const two = side ? w : w.addStack();
   if (!side) {
     two.layoutHorizontally();
@@ -914,13 +935,13 @@ function renderTabVocab(w, snap, state, imgs, words, room, cw) {
   }
   const meanW = side || !hasEx ? cw : Math.round((cw - GAP) * 0.4);
   const meanH = side && hasEx ? 40 : botH;
-  const mean = addPanel(two, meanW, meanH, { bg: MEAN_BG, px: 8, py: 4 });
+  const mean = hold(addPanel(two, meanW, meanH, { bg: MEAN_BG, px: 8, py: 4 }));
   mean.addSpacer();
   addLine(mean, word.m, Font.boldSystemFont(15), INK, { align: 'center', lines: side && hasEx ? 2 : 4, scale: 0.65 });
   mean.addSpacer();
   if (hasEx) {
-    two.addSpacer(GAP);
-    const ex = addPanel(two, side ? cw : cw - GAP - meanW, side ? botH - GAP - meanH : botH, { px: 10, py: 4 });
+    addGap(two, side ? cw : GAP, side ? GAP : botH);
+    const ex = hold(addPanel(two, side ? cw : cw - GAP - meanW, side ? botH - GAP - meanH : botH, { px: 10, py: 4 }));
     ex.addSpacer();
     if (word.ex) addLine(ex, word.ex, Font.mediumSystemFont(13), INK, { lines: side ? 2 : 3, scale: 0.7 });
     if (word.exVi) {
@@ -930,19 +951,20 @@ function renderTabVocab(w, snap, state, imgs, words, room, cw) {
     ex.addSpacer();
   }
 
-  w.addSpacer(GAP);
+  addGap(w, cw, GAP);
   const foot = addFoot(w, cw);
   addPillButton(foot, '←', 'word_prev', { width: 38, px: 0, radius: 17, size: 15, bold: true, name: 'Từ trước' });
-  foot.addSpacer();
-  if (snap.isDemo) footText(foot, 'Dữ liệu mẫu, chưa đồng bộ');
+  const mid = addHoldRow(foot);
+  mid.addSpacer();
+  if (snap.isDemo) footText(mid, 'Dữ liệu mẫu, chưa đồng bộ');
   else {
-    footText(foot, state.wordIdx === state.homeIdx ? 'Từ hôm nay' : 'Từ khác');
-    foot.addSpacer(8);
-    if (imgs.flame) foot.addImage(imgs.flame).imageSize = new Size(18, 18);
-    foot.addSpacer(3);
-    footText(foot, snap.streak + ' ngày');
+    footText(mid, state.wordIdx === state.homeIdx ? 'Từ hôm nay' : 'Từ khác');
+    mid.addSpacer(8);
+    if (imgs.flame) mid.addImage(imgs.flame).imageSize = new Size(18, 18);
+    mid.addSpacer(3);
+    footText(mid, snap.streak + ' ngày');
   }
-  foot.addSpacer();
+  mid.addSpacer();
   addPillButton(foot, '→', 'word_next', { width: 38, px: 0, radius: 17, size: 15, bold: true, name: 'Từ tiếp' });
 }
 
@@ -965,6 +987,7 @@ function renderTabQuiz(w, snap, state, imgs, quizzes, room, cw) {
   head.layoutHorizontally();
   head.centerAlignContent();
   head.size = new Size(cw, headH);
+  hold(head);
   const hl = head.addText(snap.quizIsSample ? 'Câu gợi ý' : 'Câu bạn đã làm');
   hl.font = Font.boldSystemFont(13);
   hl.textColor = THEME.ink;
@@ -973,8 +996,8 @@ function renderTabQuiz(w, snap, state, imgs, quizzes, room, cw) {
   hr.font = Font.mediumSystemFont(12.5);
   hr.textColor = q.w > 0 ? THEME.badInk : THEME.ink;
 
-  w.addSpacer(GAP);
-  const box = addPanel(w, cw, boxH, { py: 7, px: 11 });
+  addGap(w, cw, GAP);
+  const box = hold(addPanel(w, cw, boxH, { py: 7, px: 11 }));
   if (pick || one) box.addSpacer();
   addLine(box, highlightTarget(q.p, q.t), Font.semiboldSystemFont(side ? 14.5 : 15.5), INK, { lines: long && !side ? 1 : 3, scale: 0.7 });
   if (pick) {
@@ -994,18 +1017,18 @@ function renderTabQuiz(w, snap, state, imgs, quizzes, room, cw) {
     }
   }
 
-  w.addSpacer(GAP);
+  addGap(w, cw, GAP);
   const cols = one ? 1 : 2;
   for (let i = 0; i < choices.length; i += cols) {
-    if (i) w.addSpacer(rowGap);
+    if (i) addGap(w, cw, rowGap);
     const r = w.addStack();
     r.layoutHorizontally();
     r.size = new Size(cw, cellH);
     for (let c = 0; c < cols && i + c < choices.length; c++) {
       const n = i + c + 1;
-      if (c) r.addSpacer(GAP);
+      if (c) addGap(r, GAP, cellH);
       const right = pick && n === q.ans, wrong = pick === n && !ok;
-      addPillButton(r, (right ? '✓ ' : wrong ? '✕ ' : '') + choices[n - 1], pick ? '' : 'quiz_ans_' + n, {
+      addPillButton(r, (right ? '✓ ' : wrong ? '✕ ' : '') + choices[n - 1], pick ? 'stay' : 'quiz_ans_' + n, {
         align: 'left', width: one ? cw : (cw - GAP) / 2, height: cellH, px: 11, lines: 2, size: long ? 11.5 : 14,
         bg: right ? THEME.okBg : wrong ? THEME.badBg : THEME.button, fg: right ? THEME.okText : wrong ? THEME.badText : INK,
         border: right ? THEME.okBorder : wrong ? THEME.badBorder : THEME.line
@@ -1013,10 +1036,11 @@ function renderTabQuiz(w, snap, state, imgs, quizzes, room, cw) {
     }
   }
 
-  w.addSpacer(GAP);
+  addGap(w, cw, GAP);
   const foot = addFoot(w, cw);
-  footText(foot, !pick ? 'Chạm một đáp án' : ok ? 'Chuẩn rồi!' : 'Đáp án: ' + (long ? 'câu có dấu ✓' : choices[q.ans - 1] || ''), !pick ? THEME.ink : ok ? THEME.okInk : THEME.badInk);
-  foot.addSpacer();
+  const mid = addHoldRow(foot);
+  footText(mid, !pick ? 'Chạm một đáp án' : ok ? 'Chuẩn rồi!' : 'Đáp án: ' + (long ? 'câu có dấu ✓' : choices[q.ans - 1] || ''), !pick ? THEME.ink : ok ? THEME.okInk : THEME.badInk);
+  mid.addSpacer();
   addPillButton(foot, pick ? 'Câu tiếp' : 'Đổi câu', 'quiz_next');
 }
 
@@ -1026,11 +1050,10 @@ function renderTabFlash(w, state, imgs, decks, room, cw) {
   const c = deck.cards[state.cardIdx];
   const head = addFoot(w, cw);
   addPillButton(head, deck.name + ' ' + (state.cardIdx + 1) + '/' + deck.cards.length, 'fc_deck', { name: 'Đổi bộ thẻ', width: cw < CW ? cw - 88 : 0 });
-  head.addSpacer(8);
-  head.addSpacer();
+  addHoldRow(head).addSpacer();
   addPillButton(head, 'Tạo thẻ', '', { url: newCardUrl() });
 
-  w.addSpacer(GAP);
+  addGap(w, cw, GAP);
   const cardH = room - FOOT_H * 2 - GAP * 2;
   const card = addPanel(w, cw, cardH, { radius: 18, wave: true });
   if (state.flipped) {
@@ -1075,10 +1098,11 @@ function renderTabFlash(w, state, imgs, decks, room, cw) {
   }
   if (typeof card.setAction === 'function') card.setAction(state.flipped ? 'Lật về mặt trước' : 'Lật thẻ', { id: 'fc_flip' });
 
-  w.addSpacer(GAP);
+  addGap(w, cw, GAP);
   const foot = addFoot(w, cw);
-  footText(foot, state.flipped ? 'Mặt sau' : 'Mặt trước');
-  foot.addSpacer();
+  const mid = addHoldRow(foot);
+  footText(mid, state.flipped ? 'Mặt sau' : 'Mặt trước');
+  mid.addSpacer();
   addPillButton(foot, 'Thẻ tiếp', 'fc_next');
 }
 
@@ -1288,14 +1312,14 @@ async function runWidget(preview) {
     row.layoutHorizontally();
     row.size = new Size(CW, room);
     addSideRail(row, state.tab, icons, room);
-    row.addSpacer(GAP);
+    addGap(row, GAP, room);
     cw = CW - RAIL_W - GAP;
     page = row.addStack();
     page.layoutVertically();
     page.size = new Size(cw, room);
   } else {
     addTopTabBar(w, state.tab);
-    w.addSpacer(GAP);
+    addGap(w, CW, GAP);
     room -= TAB_H + GAP;
   }
   if (state.tab === 'quiz') renderTabQuiz(page, snap, state, imgs, quizzes, room, cw);

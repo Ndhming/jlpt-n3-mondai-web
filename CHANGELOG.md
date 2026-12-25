@@ -2,6 +2,9 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Chạm vào chỗ trống trên widget không nhảy lên app nữa — 25/12/2026 (sw v110, đã lên web 25/12/2026)
+- Khung từ, nghĩa, câu hỏi, đáp án đã chấm, dòng chữ và khe hở đều nhận chạm và đứng yên. Bỏ link mở web ở nhân vật. Chỉ còn nút **Tạo thẻ** và viền ngoài cùng (iOS bắt buộc) mở app. Nút bấm đã chạy trên iPhone thật (video 25/12).
+
 ## Chọn trang widget bằng ô Script, không cần gõ Parameter — 24/12/2026 (sw v109, đã lên web 24/12/2026)
 - Nút ▶ trong Scriptable có thêm **Tạo 3 widget vuốt dọc**: tự sinh 3 script Từ vựng / Câu hỏi / Thẻ, mỗi widget chỉ cần chọn script. Cách gõ Parameter cũ vẫn chạy. Hướng dẫn cài sửa theo.
 - Sửa nút bấm trên widget: trạng thái chuyển sang thư mục Documents (thư mục đệm tách riêng giữa app và widget nên lần bấm có thể bị mất), lượt bấm nút không chờ mạng và không rơi vào hộp thoại. Thanh dọc bấm được. Nút ▶ cho biết lần bấm gần nhất. Chưa thử trên iPhone thật.

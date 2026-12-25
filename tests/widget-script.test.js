@@ -12,21 +12,23 @@ function phone() {
   class FakeDate extends Date { constructor(...a) { if (a.length) super(...a); else super(clock); } static now() { return clock; } }
   const files = {};
   const ph = { net: {}, files, asked: [], tick: ms => { clock += ms; } };
-  let texts, actions, plain, urls, drawn, colors;
-  const node = kind => {
-    const own = { kind };
+  let texts, actions, plain, urls, drawn, colors, nodes;
+  const node = (kind, parent) => {
+    const own = { kind, parent };
+    nodes.push(own);
     return new Proxy(own, {
       get(t, k) {
-        if (k === 'addText') return s => { texts.push(String(s)); return node('text'); };
-        if (k === 'addStack') return () => node('stack');
-        if (k === 'addImage') return () => node('image');
-        if (k === 'setAction') return (label, o) => { actions.push(o.id); };
+        if (k === 'addText') return s => { texts.push(String(s)); const n = node('text', own); nodes[nodes.length - 1].label = String(s); return n; };
+        if (k === 'addStack') return () => node('stack', own);
+        if (k === 'addImage') return () => node('image', own);
+        if (k === 'addSpacer') return n => { nodes.push({ kind: 'spacer', parent: own, label: 'khoảng trống ' + (n || 'co giãn') }); };
+        if (k === 'setAction') return (label, o) => { actions.push(o.id); own.act = o.id; };
         if (k === 'addButton') return (label, o) => { plain.push(o.id); };
         if (k === 'then') return undefined;
         if (k in t) return t[k];
         return () => undefined;
       },
-      set(t, k, v) { t[k] = v; if (k === 'url') urls.push(v); if (/olor$/.test(k)) colors.push([k, v]); return true; }
+      set(t, k, v) { t[k] = v; if (k === 'url') { urls.push(v); own.act = v; } if (/olor$/.test(k)) colors.push([k, v]); return true; }
     });
   };
   const Color = function (hex, alpha) { this.hex = hex; this.alpha = alpha; }; Color.dynamic = (light, dark) => ({ light, dark }); Color.clear = () => ({});
@@ -56,7 +58,7 @@ function phone() {
     textFieldValue(i) { return (this.a.fields || this.defaults)[i] || ''; }
   };
   ph.run = async (code, action, param, app) => {
-    texts = []; actions = []; plain = []; urls = []; drawn = 0; colors = []; ph.asked = [];
+    texts = []; actions = []; plain = []; urls = []; nodes = []; drawn = 0; colors = []; ph.asked = [];
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('script không chạy xong')), 2000);
       new Function('config', 'args', 'Script', 'FileManager', 'Color', 'Font', 'Size', 'ListWidget', 'LinearGradient', 'Request', 'Image', 'Alert', 'Date', 'DrawContext', 'Path', 'Point', 'Rect', 'URLScheme', 'Device', 'module', code)(
@@ -65,7 +67,7 @@ function phone() {
         function () { return node('widget'); }, function () { return node('grad'); }, Req, { fromData: () => null }, alertClass((app && app.answers) || []), FakeDate,
         Draw, FakePath, function () {}, function () {}, { forRunningScript: () => 'scriptable:///run/HaiTrinh' }, { screenSize: () => ({ width: 390, height: 844 }) }, { filename: 'docs/Hải Trình N3.js' });
     });
-    return { texts, actions, plain, urls, drawn, colors, opaque: Draw.opaque };
+    return { nodes, texts, actions, plain, urls, drawn, colors, opaque: Draw.opaque };
   };
   return ph;
 }
@@ -104,6 +106,31 @@ test('bấm nút ở tiến trình khác: lượt vẽ lại sau đó vẫn th�
   assert.ok((await press('fc_flip', 'flash')).texts.includes('Mặt sau'));
   assert.ok((await press('word_next', 'vocab')).texts.includes('Từ khác'));
   assert.ok((await press('tab_quiz', '')).actions.includes('quiz_ans_1'));
+});
+
+// Video iPhone 25/12: chạm vào chỗ không có nút thì iOS mở app Scriptable
+test('mọi chỗ trong widget đều nhận chạm, không chỗ nào rơi ra ngoài làm mở app', async () => {
+  const withEx = words.map(w => ({ ...w, ex: 'れい', exVi: 'ví dụ' }));
+  const acted = n => { const up = []; for (let p = n; p; p = p.parent) if (p.act) up.push(p.act); return up; };
+  for (const pool of [words, withEx]) for (const param of ['', 'vocab']) {
+    const ph = phone(); ph.net = online({ ...base, wordPool: pool });
+    for (const id of [null, 'tab_quiz', 'quiz_ans_2', 'quiz_ans_3', 'tab_flash', 'fc_flip']) {
+      const r = await ph.run(code, id, param), at = (param || 'tab ngang') + ' ' + id;
+      const leaf = r.nodes.filter(n => n.kind !== 'stack' && n.parent);
+      assert.deepEqual(leaf.filter(n => !acted(n).length).map(n => n.label || n.kind), [], at + ': chỗ chưa nhận chạm');
+      assert.ok(leaf.every(n => acted(n).length < 2), at + ': nút lồng trong nút');
+      assert.ok(r.urls.every(u => u.includes('new=1')), at + ': chỉ nút Tạo thẻ được mở app');
+    }
+  }
+});
+
+test('chạm vào chỗ trống: widget giữ nguyên trang, từ và đáp án', async () => {
+  const ph = phone(); ph.net = online(base);
+  const w = wordOf(await ph.run(code, 'word_next', 'vocab'));
+  assert.equal(wordOf(await ph.run(code, 'stay', 'vocab')), w);
+  await ph.run(code, 'tab_quiz', 'vocab');
+  const a = await ph.run(code, 'quiz_ans_2', 'vocab');
+  assert.deepEqual((await ph.run(code, 'stay', 'vocab')).texts, a.texts);
 });
 
 test('bấm nút khi dữ liệu đã cũ: dùng ngay bản đã lưu, không chờ mạng', async () => {
