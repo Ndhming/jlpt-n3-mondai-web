@@ -2,6 +2,13 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Viết thẻ và bộ "Thẻ của tôi" — 25/12/2026 (sw v112, đã lên web 25/12/2026, chỉ Admin)
+- Màn thêm từ của album có form viết thẻ: từ, cách đọc, nghĩa, ví dụ (thêm Hán Việt, dịch ví dụ nếu muốn), có thẻ xem trước lật được. Vẫn chọn được từ kho N3. Thẻ viết ở album nào thì vào luôn album đó.
+- Gõ từ đã có trong kho thì báo ngay (so chữ và cách đọc), cho dùng từ có sẵn hoặc vẫn viết riêng. Trùng thẻ đã viết thì mở thẻ cũ.
+- Bộ cố định "Thẻ của tôi": viết, sửa, xoá, ôn theo lịch như từ thường. Chữ đang gõ dở được nhớ trên máy. Link `#/flash/viet` mở thẳng form (dành cho widget ở bước 3).
+- Từ điển có mục "Từ mới thêm"; tra không ra thì có nút viết thẻ.
+- Thẻ tự viết chưa vào game Luyện Kanji và widget.
+
 ## Nền dữ liệu cho thẻ tự viết — 25/12/2026 (sw v111, đã lên web 25/12/2026)
 - Tiến trình có thêm nhánh `cards` (`lib/cards.js`): thẻ người học tự gõ, tối đa 300 thẻ và 200 KB, gộp nhiều máy theo từng thẻ, xoá thẻ thì mất luôn lịch ôn. Chưa có gì mới trên giao diện.
 - Schema 4 → 5. Máy còn chạy bản cũ sẽ báo tải lại trang và không ghi đè dữ liệu. Lên web rồi thì không quay về bản cũ được.

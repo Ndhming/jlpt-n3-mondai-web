@@ -54,6 +54,7 @@
       celebrated: typeof local.celebrated === 'string' ? local.celebrated : '', // ngày đã chúc mừng đạt mục tiêu phút (1 lần/ngày)
       kanjiSrc: typeof local.kanjiSrc === 'string' ? local.kanjiSrc : '',          // nguồn từ ở trang Luyện Kanji (bản 2.1)
       flashAlbum: typeof local.flashAlbum === 'string' ? local.flashAlbum : '',    // album đang xem ở Rương flashcard, '' = Tất cả (bản 2.4)
+      cardDraft: local.cardDraft && typeof local.cardDraft === 'object' && !Array.isArray(local.cardDraft) ? local.cardDraft : null, // thẻ đang viết dở
       pathSteps: local.pathSteps && typeof local.pathSteps === 'object' && !Array.isArray(local.pathSteps) ? local.pathSteps : {}, // bước đã xong của chặng (2.3)
       notify: local.notify && typeof local.notify === 'object' && !Array.isArray(local.notify) ? local.notify : null, // cấu hình & trạng thái nhắc học Web Push
       tester: !!local.tester, // máy từng mở được Admin → thấy tính năng đang thử cả ở chế độ thường (dữ liệu thật)

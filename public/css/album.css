@@ -71,3 +71,22 @@ button.album-row:hover{border-color:var(--pink-line)}
 .kt-why{margin:0;color:var(--muted)}
 .kt-album .album-chip-name{display:inline-block;vertical-align:bottom;max-width:16ch}
 @media(max-width:600px){.kt-album .album-chip-name{max-width:14ch}}
+
+/* Form viết thẻ (dùng chung: màn thêm từ của album + "Thẻ của tôi") */
+.card-modes{justify-content:flex-start}
+.card-form{display:grid;gap:12px}
+.card-form p{margin:0}
+.card-field{display:grid;gap:4px;min-width:0;font-weight:700;font-size:14px}
+.card-field b{color:var(--wrong)}
+.card-field .search{min-height:46px;font-weight:400;font-size:16px}
+.card-field [aria-invalid=true]{border-color:var(--wrong)}
+.card-k .search{font-size:22px}
+.card-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card-more summary{cursor:pointer;padding:6px 0;font-weight:700;font-size:14px;color:var(--sea)}
+#cardSame:empty,#cardPreview:empty{display:none}
+#cardSame{display:grid;gap:8px}
+.card-same{display:grid;gap:8px;padding:10px 12px;border-radius:14px;background:var(--honey-soft);color:var(--ink);font-size:14px}
+#cardPreview .flash-face{min-height:170px;padding:14px}
+#cardPreview .big{font-size:38px;overflow-wrap:anywhere}
+.card-btns{justify-content:flex-end;gap:8px}
+@media(max-width:600px){.card-pair{grid-template-columns:1fr}.card-btns .btn{flex:1 1 auto}}

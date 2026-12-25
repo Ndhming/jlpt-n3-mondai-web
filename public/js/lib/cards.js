@@ -88,6 +88,28 @@
   const count = cards => Object.keys(cards || {}).filter(id => get(cards, id)).length;
   const bytes = cards => bytesOf(cards || {});
 
+  /** Thẻ → cùng dạng với từ trong kho (db.vocab). Không ghi cách đọc thì lấy luôn chữ trên thẻ */
+  function toWord(id, card) {
+    const w = { id, mine: true, mondai: 0, kanji: card.k, reading: card.r || card.k, hanViet: card.hv || '', meaning: card.m };
+    if (card.ex) w.examples = [{ ja: card.ex, vi: card.exVi || '' }];
+    return w;
+  }
+
+  const plain = s => String(s || '').normalize('NFKC').replace(/[()~〜～・\s]/g, '').toLowerCase();
+  const kana = s => plain(s).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  /** 一般(に) → 一般に, 一般 */
+  const forms = s => [plain(s), plain(String(s || '').normalize('NFKC').replace(/\([^)]*\)/g, ''))].filter(Boolean);
+  /** Từ đang gõ { k, r } trùng từ nào: same = cùng chữ · sound = khác chữ nhưng cùng cách đọc */
+  function findSame(input, words) {
+    const mine = forms(input && input.k), read = kana((input && input.r) || (input && input.k));
+    const same = [], sound = [];
+    if (mine.length || read) for (const w of words) {
+      if (mine.length && forms(w.kanji).some(f => mine.includes(f))) same.push(w);
+      else if (read && kana(w.reading) === read) sound.push(w);
+    }
+    return { same, sound };
+  }
+
   // ---------------------------------------------------------------------------
   // Ghi (sửa trực tiếp bundle.cards đã chuẩn hoá). now: ms.
   // → { id } hoặc { error: 'k' | 'm' (thiếu ô) | 'full' (đủ thẻ) | 'size' (hết dung lượng) | 'gone' (thẻ không còn) }
@@ -127,7 +149,7 @@
     return true;
   }
 
-  const api = { LIMITS, FIELDS, isCard, normalize, merge, get, list, count, bytes, create, update, remove };
+  const api = { LIMITS, FIELDS, isCard, normalize, merge, get, list, count, bytes, textOf, toWord, findSame, create, update, remove };
   root.N3Cards = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

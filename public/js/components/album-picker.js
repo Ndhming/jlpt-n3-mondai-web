@@ -47,7 +47,7 @@
     const d = dlg();
     if (!d) return;
     const o = opts || {};
-    st.ids = [...new Set((ids || []).filter(id => App.db && App.db.vocab.has(id)))];
+    st.ids = [...new Set((ids || []).filter(id => App.db && App._.wordOf(id)))];
     if (!st.ids.length) { App.toast('Không có từ nào để lưu'); return; }
     if (Store.readOnly) { App.toast('Dữ liệu đang ở chế độ chỉ đọc — tải lại trang để cập nhật bản mới'); return; }
     st.title = o.title || (st.ids.length === 1 ? '📁 Lưu vào album' : `📁 Lưu ${st.ids.length} từ vào album`);

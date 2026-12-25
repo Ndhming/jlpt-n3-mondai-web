@@ -201,3 +201,28 @@ test('cloud: tài khoản lớn + album đầy + thẻ kín 200 KB vẫn dưới
   assert.equal(fit.trimmed, false);
   assert.ok(bytes <= 900000, String(bytes));
 });
+
+test('findSame: so chữ Hán bỏ ～ và phần trong ngoặc, phân biệt かんけい / がんけい', () => {
+  const words = [
+    { id: 'a', kanji: '一般(に)', reading: 'いっぱん(に)' }, { id: 'b', kanji: '～際', reading: '～さい' },
+    { id: 'c', kanji: '関係', reading: 'かんけい' }, { id: 'd', kanji: '転ぶ', reading: 'ころ(ぶ)' }, { id: 'e', kanji: 'カーテン', reading: 'カーテン' }
+  ];
+  const ids = (k, r) => { const x = C.findSame({ k, r }, words); return [x.same.map(w => w.id).join(''), x.sound.map(w => w.id).join('')]; };
+  assert.deepEqual(ids('一般'), ['a', '']);
+  assert.deepEqual(ids(' 一般に '), ['a', '']);
+  assert.deepEqual(ids('際'), ['b', '']);
+  assert.deepEqual(ids('転ぶ', 'ころぶ'), ['d', '']);
+  assert.deepEqual(ids('ころぶ'), ['', 'd'], 'gõ kana: trùng cách đọc');
+  assert.deepEqual(ids('環境', 'カンケイ'), ['', 'c'], 'khác chữ, cùng cách đọc');
+  assert.deepEqual(ids('岩渓', 'がんけい'), ['', '']);
+  assert.deepEqual(ids('カーテン'), ['e', '']);
+  assert.deepEqual(ids('', ''), ['', '']);
+  assert.deepEqual(ids('～'), ['', '']);
+});
+
+test('toWord: thẻ tự viết có cùng dạng với từ trong kho để dùng chung màn ôn', () => {
+  assert.deepEqual(C.toWord('my_1', { c: 1, t: 1, del: 0, k: '転勤', m: 'chuyển công tác' }), { id: 'my_1', mine: true, mondai: 0, kanji: '転勤', reading: '転勤', hanViet: '', meaning: 'chuyển công tác' });
+  const w = C.toWord('my_1', { k: '転勤', r: 'てんきん', m: 'x', hv: 'CHUYỂN CẦN', ex: '来月転勤する。', exVi: 'Tháng sau.' });
+  assert.equal(w.reading, 'てんきん');
+  assert.deepEqual(w.examples, [{ ja: '来月転勤する。', vi: 'Tháng sau.' }]);
+});

@@ -170,7 +170,15 @@
   const STREAK_RULE = 'Xong 1 bài hoặc 1 Pomodoro là giữ được chuỗi';
   const streakDays = () => U.streak(P.activeDays(B()));
   const todayCount = () => P.activity(B(), today());
-  const dueIds = () => SRS.dueIds(B().srs).filter(id => ctx.db.vocab.has(id));
+  /** Từ trong kho N3, hoặc thẻ tự viết (đang thử: chỉ máy đã mở Admin thấy) */
+  function wordOf(id) {
+    const w = ctx.db.vocab.get(id);
+    if (w || !Store.canPreview()) return w || null;
+    const card = root.N3Cards.get(B().cards, id);
+    return card ? Object.assign({ romaji: card.r ? root.N3Romaji.toRomaji(card.r) : '' }, root.N3Cards.toWord(id, card)) : null;
+  }
+  const wordSrc = w => (w.mine ? 'Thẻ của tôi' : 'Mondai ' + w.mondai);
+  const dueIds = () => SRS.dueIds(B().srs).filter(wordOf);
   const setBest = id => P.best(B(), id);
   const mondaiPct = m => Q.averageBest(ctx.db.allSetIds(m), Object.fromEntries(ctx.db.allSetIds(m).map(id => [id, setBest(id) || 0])));
   const islandStars = m => Q.starsFor(mondaiPct(m));
@@ -309,7 +317,7 @@
       <div class="panel metric metric-today"><span class="small muted">${A.uiIcon('timer')} Hôm nay</span>${todayRing()}<small class="muted">${P.dayTotals(B(), today()).path}/${S().pathPerDay} chặng · ${n} lượt · ${P.dayTotals(B(), today()).w} chữ viết</small></div>
       <div class="panel metric"><span class="small muted">${A.flame(streakDays())} Chuỗi học</span><strong>${streakDays()}</strong><small class="muted">ngày liên tiếp · ${esc(A.flameLabel(A.flameTier(streakDays())))}<br>${STREAK_RULE}</small></div>
       <div class="panel metric"><span class="small muted">${A.uiIcon('target')} Độ chính xác</span><strong>${acc ? acc.pct + '%' : '—'}</strong><small class="muted">trắc nghiệm</small></div>
-      <div class="panel metric"><span class="small muted">${A.uiIcon('chest')} Thẻ đến hạn</span><strong>${dueIds().length}</strong><small class="muted">${Object.keys(B().srs).length} thẻ trong rương</small></div>
+      <div class="panel metric"><span class="small muted">${A.uiIcon('chest')} Thẻ đến hạn</span><strong>${dueIds().length}</strong><small class="muted">${Object.keys(B().srs).filter(wordOf).length} thẻ trong rương</small></div>
     </div>`;
   }
 
@@ -1192,7 +1200,7 @@
     start, render, navigate, show, closeMenus, toast, announce, gainExp, addDaily, markStudyDone, level, crew, companion, face, button, progress, title, starHTML,
     finish, recordAnswer, startSession, speak, totals, persistSession, offerResume, changed,
     _: {
-      hud, dueIds, wordRuby, synonymHTML, ruby, kanaOf, hasKanji, jp, SRS_BADGE, DICT_LIMIT, flashFront, flashBack, flashCardHTML, flipCardDOM,
+      hud, dueIds, wordOf, wordSrc, wordRuby, synonymHTML, ruby, kanaOf, hasKanji, jp, SRS_BADGE, DICT_LIMIT, flashFront, flashBack, flashCardHTML, flipCardDOM,
       metrics, accuracy, islandStars, promptHTML, choiceHTML, correctHTML, viHTML, todaySec, jaVoices, viCount, showVi, startRetry,
       clearTimer: () => clearInterval(timer),
       autoWinQuiz: () => {
