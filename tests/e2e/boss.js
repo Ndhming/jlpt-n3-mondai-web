@@ -41,7 +41,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await send('Page.navigate', { url: BASE });
   check(await ready(), 'Tải xong app + N3BossPage');
 
-  // Giả lập user Lv ≥ 5 + ≥ 3 đề + bật quyền Admin Sandbox để test Đấu Boss & BXH (user thường bị khóa Sắp ra mắt)
+  // Giả lập user thường Lv ≥ 5 + ≥ 3 đề (KHÔNG bật Admin) để chứng minh Đấu Boss & BXH đã mở công khai cho user
   await evalJs(`(() => {
     N3Cloud.simulate({ uid: 'me', displayName: 'Luffy Test' });
     const b = N3Store.bundle;
@@ -51,8 +51,13 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
     b.sets['m1-de01'] = { best: 90, runs: [{ id: 'r1', t: 1, score: 9, total: 10, ms: 5000 }] };
     b.sets['m1-de02'] = { best: 80, runs: [{ id: 'r2', t: 2, score: 8, total: 10, ms: 5000 }] };
     b.sets['m1-de03'] = { best: 100, runs: [{ id: 'r3', t: 3, score: 10, total: 10, ms: 5000 }] };
-    N3Store.adminMode = true;
-    if (window.N3AdminUI) N3AdminUI.flags.bossAlwaysOpen = false;
+    // Sở hữu sẵn Zoro & Law để kiểm tra chọn Zoro vẫn ra trận bằng sprite Luffy
+    b.game.crew.owned = ['luffy', 'zoro'];
+    b.game.crew.active = ['zoro', Date.now()];
+    b.game.crew.npcs = ['law', 'jinbei', 'ace', 'boa', 'shirahoshi', 'shanks'];
+    b.game.crew.npc = ['law', Date.now()];
+    b.game.crew.npcClaimed = true;
+    b.game.crew.unlockSeen = { crew: true, rank: true, boss: true };
     if (window.N3CrewPage) N3CrewPage.syncNavGates();
     N3Cloud._setMockLeaderboard({
       boss: { '2026-12-17': [
@@ -86,10 +91,11 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   // Kiểm tra có 3 mục riêng trong menu Thêm: Băng Hải Tặc, Đấu Boss và Bảng Xếp Hạng
   check(await evalJs('!!document.querySelector("#moreMenu [data-page=crew]") && !!document.querySelector("#moreMenu [data-page=boss]") && !!document.querySelector("#moreMenu [data-page=rank]")'), 'Menu có đủ 3 tính năng: Băng Hải Tặc, Đấu Boss & Bảng Xếp Hạng');
 
-  // Bấm pop-up mở trang Đấu Boss (riêng)
+  // Bấm pop-up mở trang Đấu Boss (riêng) — user thường (không phải Admin)
   check(await click('[data-action="boss-fab-open"]') === 'ok', 'Bấm .boss-fab mở trang Đấu Boss');
   await sleep(250);
-  check(await evalJs('N3App.page === "boss" && document.getElementById("bossFab").hidden === true'), 'Vào trang Đấu Boss thì .boss-fab tự ẩn');
+  check(await evalJs('!N3Store.adminMode && N3App.page === "boss" && document.getElementById("bossFab").hidden === true'), 'User thường vào trang Đấu Boss thành công và .boss-fab tự ẩn');
+  check(await evalJs('document.body.textContent.includes("Luffy") && document.body.textContent.includes("Zoro")'), 'Sảnh Boss hiện ghi chú Đợt 1: Luffy xung phong, thưởng vẫn tính cho Zoro');
 
   // Chuyển sang trang Bảng Xếp Hạng riêng (rank) để kiểm tra 3 Tab
   await evalJs('N3App.navigate("rank"); "ok"');
@@ -118,6 +124,7 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   check(await click('[data-action="boss-start"]') === 'ok', 'Bấm Vào Trận Boss');
   await sleep(200);
   check(await evalJs('!!document.querySelector(".boss-arena")'), 'Hiển thị sân đấu Boss');
+  check(await evalJs('(() => { const img = document.querySelector("[data-hero-frame=idle]"); return !!(img && img.getAttribute("src").includes("luffy-s1-idle")); })()'), 'Đang chọn Zoro nhưng vào trận vẫn dùng bộ sprite động Luffy S1');
   check(await evalJs('N3Store.bundle.game.boss.lastDay === "2026-12-17"'), 'QA: vào trận là ghi lượt hôm nay ngay (F5 không đánh lại được)');
   check(await evalJs('N3BossPage._state().battle.boss.id === "buggy"'), 'QA: Thứ 5 chưa có ảnh Boss riêng → gặp Buggy');
   check(await evalJs('!!document.querySelector(".boss-stage .pk-box.player") && !!document.querySelector(".boss-stage .pk-box.boss") && !!document.querySelector(".boss-stage .rage-fill")'), '2 Box Pokémon + thanh Nộ nằm trong sân đấu .boss-stage');

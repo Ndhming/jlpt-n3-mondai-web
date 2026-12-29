@@ -171,7 +171,7 @@ test('Cài đặt thông báo: tạm ẩn với User thường khi chưa gắn W
   function makeEnv(opts) {
     const b = P.empty();
     for (let i = 0; i < (opts.streak || 0); i++) {
-      P.addDaily(b, 'pc', U.dayKey(Date.UTC(2026, 11, 24) - i * U.DAY), 'a', 10);
+      P.addDaily(b, 'pc', U.dayKey(Date.now() - i * U.DAY), 'a', 10);
     }
     const win = {
       N3Notify: N,

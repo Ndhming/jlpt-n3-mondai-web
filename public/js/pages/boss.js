@@ -845,7 +845,10 @@
     const lagPct = Math.max(hpPct, Math.round(((bt.lagHp != null ? bt.lagHp : bt.hp) * 100) / bt.maxHp));
     const ragePct = Boss.ragePercent(bt.combo);
     const spriteSrc = bt.boss.sprites[bt.spriteState] || bt.boss.sprites.idle;
-    const crewImg = root.N3Crew ? root.N3Crew.crewImage(bt.crewId, bt.crewStage || 1, bt.crewSkin || '') : `img/crew/${bt.crewId}.webp`;
+    const ownFrames = !Boss.hasOwnHeroFrames || Boss.hasOwnHeroFrames(bt.crewId);
+    const crewImg = ownFrames
+      ? (root.N3Crew ? root.N3Crew.crewImage(bt.crewId, bt.crewStage || 1, bt.crewSkin || '') : `img/crew/${bt.crewId}.webp`)
+      : 'img/crew/luffy.webp';
     const heartsHTML = heartsRowHTML(bt.hitPending ? bt.lagHearts : bt.hearts);
     const dayTag = bt.boss.dayOfWeek === 0 ? 'Tứ Hoàng CN' : `Boss T${bt.boss.dayOfWeek + 1}`;
     const overkill = '';
@@ -1066,6 +1069,12 @@
         ${state.lastResult.rewards.tooFew ? `<p class="small muted">Tự trả lời ít nhất ${Boss.MIN_ANSWERS} câu để nhận thưởng tham gia. Lượt sau hôm nay vẫn nhận được nhé!</p>` : ''}
       </div>` : '';
 
+    const activeCrew = root.N3CrewPage ? root.N3CrewPage.activeCrewId() : 'luffy';
+    const activeCrewObj = root.N3Crew ? root.N3Crew.crewById(activeCrew) : null;
+    const usingLuffyFallback = Boss.hasOwnHeroFrames && !Boss.hasOwnHeroFrames(activeCrew);
+    const rolloutNote = usingLuffyFallback
+      ? `Đợt 1: <b>Luffy</b> xung phong đấu Boss <b>${esc(boss.name)}</b> (các thành viên & 6 Boss khác sắp cập nhật). Thưởng Item & nội tại vẫn tính cho <b>${esc(activeCrewObj ? activeCrewObj.name : activeCrew)}</b>.`
+      : `Đợt 1: <b>Luffy</b> xung phong đấu Boss <b>${esc(boss.name)}</b> — các thành viên & 6 Boss khác sắp cập nhật.`;
     return `
       ${resultHTML}
       <div class="boss-hero ${boss.tier === 'yonko' ? 'yonko' : ''}">
@@ -1074,6 +1083,7 @@
           <span class="pill">${esc(boss.title)} · ${Boss.BOSS_HP_STEPS || 15}/${Boss.BOSS_HP_STEPS || 15} HP</span>
           <h2 style="margin:6px 0 4px">${esc(boss.name)}</h2>
           <p class="small muted" style="margin:0 0 8px">“${esc(boss.quote)}”</p>
+          <p class="small muted" style="margin:0 0 8px">🏴‍☠️ ${rolloutNote}</p>
           <p class="small" style="margin:0 0 10px">${bypass
             ? `⚡ <b>Admin Super Saiyan: Đang mở Đấu Boss Daily mọi lúc!</b>`
             : ws.open

@@ -74,11 +74,12 @@ const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if
   await sleep(60);
   check(await evalJs('N3Progress.profileName(N3Store.bundle) === "Phúc Long"'), 'Cài đặt chấp nhận tên Việt "Phúc Long" (không bắt nhầm)');
 
-  // Kiểm tra khóa Sắp ra mắt cho user thường
-  check(await evalJs('(() => { const b = document.querySelector("#moreMenu [data-page=boss]"); const r = document.querySelector("#moreMenu [data-page=rank]"); return b.disabled && r.disabled && b.textContent.includes("Sắp ra mắt") && r.textContent.includes("Sắp ra mắt"); })()'), 'User thường: Đấu Boss & BXH bị disabled kèm nhãn 🔒 Sắp ra mắt');
+  // Kiểm tra khóa bậc thang cho user thường Lv.1 (Đấu Boss & BXH đã mở công khai, không còn "Sắp ra mắt")
+  check(await evalJs('(() => { const b = document.querySelector("#moreMenu [data-page=boss]"); const r = document.querySelector("#moreMenu [data-page=rank]"); return !b.disabled && !r.disabled && !b.textContent.includes("Sắp ra mắt") && !r.textContent.includes("Sắp ra mắt") && b.textContent.includes("Lv.5") && r.textContent.includes("Lv.3"); })()'), 'User thường Lv.1: Đấu Boss (Lv.5) & BXH (Lv.3) hiện khóa bậc thang, không còn Sắp ra mắt');
   await evalJs('N3App.navigate("boss"); N3App.navigate("rank");');
   await sleep(80);
-  check(await evalJs('N3App.page !== "boss" && N3App.page !== "rank"'), 'User thường không thể truy cập trực tiếp #boss hoặc #rank');
+  check(await evalJs('N3App.page !== "boss" && N3App.page !== "rank"'), 'User thường Lv.1 chưa đủ cấp không vào được #boss hoặc #rank');
+  await evalJs('const g = document.getElementById("gateDialog"); if (g && g.open) g.close();');
 
   // 1) Nhấn Ctrl+Shift+Alt+A -> mở pop-up nhập password Super Saiyan
   await evalJs('document.dispatchEvent(new KeyboardEvent("keydown", { key: "A", code: "KeyA", ctrlKey: true, shiftKey: true, altKey: true, bubbles: true, cancelable: true }))');

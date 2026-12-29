@@ -173,7 +173,9 @@ test('heroFrames (Luffy S1 8f), Buggy 9f & heroHurtFrame (còn tim -> hurt1, h�
   for (const k of Object.keys(lf)) {
     assert.ok(fs.existsSync(path.join(PUB, lf[k])), `Thiếu sprite Luffy: ${lf[k]}`);
   }
-  assert.equal(Boss.heroFrames('zoro', 1), null);
+  assert.deepEqual(Boss.heroFrames('zoro', 1), lf);
+  assert.equal(Boss.hasOwnHeroFrames('luffy'), true);
+  assert.equal(Boss.hasOwnHeroFrames('zoro'), false);
 
   const buggy = Boss.BOSS_ROSTER[0];
   assert.ok(buggy.frames && buggy.frames.idle && buggy.frames.atk1 && buggy.frames.atk2 && buggy.frames.atk3 && buggy.frames.hurt1 && buggy.frames.hurt2 && buggy.frames.recover && buggy.frames.rage && buggy.frames.ko);

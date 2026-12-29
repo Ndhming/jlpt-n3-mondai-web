@@ -153,18 +153,14 @@ test('làm bài & kết quả (app.js) không hiện +0 EXP và truyền đủ t
   assert.ok(appJs.includes('s.expBreak && s.expBreak.incomplete'), 'results() thiếu câu chia buồn khi nộp non');
 });
 
-test('menu Thêm (#moreMenu) dùng lưới 3 cột kiểu App Launcher, tách 5 mục chính ở trên và 2 mục Sắp ra mắt ở dưới', () => {
+test('menu Thêm (#moreMenu) dùng lưới 3 cột kiểu App Launcher với đủ 7 mục chính (đã mở Đấu Boss & Xếp hạng)', () => {
   const pathCss = fs.readFileSync(path.join(PUB, 'css', 'path.css'), 'utf8');
-  assert.ok(html.includes('class="more-grid"') && html.includes('class="more-sep"'), 'index.html chưa chia lưới .more-grid & vạch ngăn .more-sep');
-  assert.ok(html.includes('class="more-ic"') && html.includes('class="more-lbl"'), 'index.html thiếu .more-ic và .more-lbl cho từng ô');
-  const sepIdx = html.indexOf('class="more-sep"');
-  for (const p of ['crew', 'garden', 'dict', 'stats', 'settings']) {
-    const i = html.indexOf(`data-page="${p}"`, html.indexOf('id="moreMenu"'));
-    assert.ok(i > 0 && i < sepIdx, `mục ${p} phải nằm phía trên vạch ngăn`);
-  }
-  for (const p of ['boss', 'rank']) {
-    const i = html.indexOf(`data-page="${p}"`, html.indexOf('id="moreMenu"'));
-    assert.ok(i > sepIdx, `mục Sắp ra mắt ${p} phải nằm phía dưới vạch ngăn`);
+  const menuHtml = html.slice(html.indexOf('id="moreMenu"'), html.indexOf('</nav>'));
+  assert.ok(menuHtml.includes('class="more-grid"'), 'index.html chưa có lưới .more-grid');
+  assert.ok(!menuHtml.includes('Sắp ra mắt'), 'index.html không còn nhóm Sắp ra mắt sau khi mở Đấu Boss & Xếp hạng');
+  assert.ok(menuHtml.includes('class="more-ic"') && menuHtml.includes('class="more-lbl"'), 'index.html thiếu .more-ic và .more-lbl cho từng ô');
+  for (const p of ['crew', 'boss', 'rank', 'garden', 'dict', 'stats', 'settings']) {
+    assert.ok(menuHtml.includes(`data-page="${p}"`), `menu Thêm thiếu mục ${p}`);
   }
   assert.ok(pathCss.includes('grid-template-columns:repeat(3,minmax(0,1fr))'), 'path.css thiếu lưới 3 cột cho .more-grid');
 });

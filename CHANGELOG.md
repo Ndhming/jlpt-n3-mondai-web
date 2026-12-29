@@ -2,6 +2,11 @@
 
 Mục mới ở trên. Số chính +1 khi đổi cấu trúc / định dạng dữ liệu; số phụ +1 mỗi lần lên web.
 
+## Mở công khai Đấu Boss (Đợt 1: Luffy × Buggy) & Bảng Xếp Hạng 3 Tab — 29/12/2026 (sw v114, đã lên web 29/12/2026)
+- Mở công khai **Đấu Boss Hằng Ngày** (Lv.5 & xong ≥ 3 đề/chặng) và **Bảng Xếp Hạng 3 Tab** (Lv.3) cho toàn bộ user thường: gỡ cổng `COMING_SOON`, đưa cả 2 mục lên nhóm *Tính năng chính* trong menu "Thêm" (bỏ nhóm *Sắp ra mắt*), bật lại pop-up `.boss-fab` giờ vàng (12:00–13:30 & 19:30–22:00 UTC+7, 3 lượt/ngày) và gỡ nhãn "(sắp ra mắt)" ở Boa Hancock.
+- **Đợt 1 ra trận với Luffy & Buggy:** mọi user (kể cả đang chọn Zoro/Nami/Sanji...) đều dùng bộ sprite động 8 frame của **Luffy** khi đánh **Buggy** kèm ghi chú gọn ở sảnh Boss; thưởng Item Level Up và nội tại vẫn tính đúng cho nhân vật user đang chọn.
+- Cập nhật `firestore.rules`: cho phép `update` điểm `boss_days/{dayKey}/scores/{uid}` khi `damage` mới cao hơn `damage` cũ để BXH lưu đúng thành tích tốt nhất trong 3 lượt/ngày.
+
 ## Bỏ tạo thẻ trên widget — 25/12/2026 (sw v113, đã lên web 25/12/2026, chỉ Admin)
 - Gỡ nút **Tạo thẻ**, bảng gõ thẻ trong Scriptable và mục tạo thẻ ở menu ▶. Nút chọn album chiếm cả hàng trên cùng của trang Thẻ. Trong widget không còn nút nào mở app.
 - Thẻ đã viết từ bản cũ vẫn là bộ "Thẻ của tôi"; menu ▶ chỉ hiện mục xoá khi còn thẻ.

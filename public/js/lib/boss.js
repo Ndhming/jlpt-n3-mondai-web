@@ -39,9 +39,14 @@
     }
   };
 
-  // Stage 2 chưa có bộ frame riêng → dùng tạm bộ Stage 1 (không để nhân vật đã tiến hoá bị "đứng hình")
+  // Kiểm tra nhân vật có bộ sprite animation riêng hay không
+  function hasOwnHeroFrames(crewId) {
+    return !!(HERO_ANIMATIONS[`${crewId}:1`] || HERO_ANIMATIONS[`${crewId}:2`]);
+  }
+
+  // Stage 2 chưa có bộ frame riêng → dùng tạm Stage 1; thành viên chưa có bộ sprite riêng → mặc định dùng bộ sprite động của Luffy S1
   function heroFrames(crewId, stage = 1) {
-    return HERO_ANIMATIONS[`${crewId}:${stage}`] || HERO_ANIMATIONS[`${crewId}:1`] || null;
+    return HERO_ANIMATIONS[`${crewId}:${stage}`] || HERO_ANIMATIONS[`${crewId}:1`] || HERO_ANIMATIONS['luffy:1'] || null;
   }
 
   // Mất máu còn tim -> Hurt 1; mất hết 3 tim (0 tim) -> Hurt 2 (choáng mắt xoáy thua trận)
@@ -346,7 +351,7 @@
     WINDOWS, BOSS_ROSTER, NPC_BOOSTERS, ARENA_BACKGROUNDS, ITEM_OVERFLOW_BERRY, MIN_ANSWERS,
     QUESTION_TIME_SEC, countdownTick, DAILY_MAX_TRIES, BOSS_HP_STEPS,
     isBossReady, scheduledBossForDay,
-    pickRandomArena, heroFrames, heroHurtFrame,
+    pickRandomArena, heroFrames, hasOwnHeroFrames, heroHurtFrame,
     bossForDay, windowStatus, isWindowOpen, formatCountdown,
     canEnterBoss, shouldShowBossPopup, buildBossDeck,
     calcDamage, applySafeSkip, calcBossRewards, calcDailyBestDelta, ragePercent

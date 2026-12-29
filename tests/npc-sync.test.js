@@ -58,9 +58,23 @@ test('Ảnh tham chiếu của Boss đã sẵn sàng (arena, popupRing nếu có
   }
 });
 
-test('heroFrames: Stage 2 dùng tạm frame Stage 1 khi chưa có bộ riêng', () => {
-  assert.deepEqual(Boss.heroFrames('luffy', 2), Boss.heroFrames('luffy', 1));
-  assert.equal(Boss.heroFrames('zoro', 2), null);
+test('heroFrames: Stage 2 dùng tạm Stage 1; thành viên chưa có sprite riêng fallback sang Luffy S1', () => {
+  const luffy1 = Boss.heroFrames('luffy', 1);
+  assert.ok(luffy1 && luffy1.idle && luffy1.atk1 && luffy1.win);
+  assert.deepEqual(Boss.heroFrames('luffy', 2), luffy1);
+  assert.deepEqual(Boss.heroFrames('zoro', 1), luffy1);
+  assert.deepEqual(Boss.heroFrames('zoro', 2), luffy1);
+  assert.equal(Boss.hasOwnHeroFrames('luffy'), true);
+  assert.equal(Boss.hasOwnHeroFrames('zoro'), false);
+});
+
+test('firestore.rules: boss_days cho phép update khi damage mới cao hơn damage cũ', () => {
+  const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
+  const m = rules.match(/match \/boss_days\/\{dayKey\}\/scores\/\{uid\}\s*\{[\s\S]*?\n    \}/);
+  assert.ok(m, 'Tìm thấy khối rule boss_days');
+  assert.match(m[0], /allow update:/, 'boss_days phải có allow update');
+  assert.match(m[0], /request\.resource\.data\.damage\s*>\s*resource\.data\.damage/, 'chỉ cho update khi damage tăng');
+  assert.match(m[0], /allow delete:\s*if false/, 'vẫn cấm delete');
 });
 
 test('lawEliminate: cắt đúng 2 đáp án sai, ngẫu nhiên (không luôn là 2 số nhỏ nhất)', () => {

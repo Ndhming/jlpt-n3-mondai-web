@@ -19,7 +19,7 @@
 
   const ui = { tab: 'strawhat', lockedModal: null, unlockBanner: null, pickNpc: 'law', selCrew: 'luffy', selNpc: 'law', selBag: 'luffy' };
   const NAKAMA = '<span class="jp" lang="ja">仲間</span>';
-  const COMING_SOON = { rank: true, boss: true };
+  const COMING_SOON = { rank: false, boss: false };
   const isComingSoon = key => !!(COMING_SOON[key] && !Store.adminMode);
 
   function crewState() {
